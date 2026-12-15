@@ -1,0 +1,119 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { browserClient } from "./supabase/client";
+import { clean } from "./engine";
+import { DEMO_TRIP, DEMO_MEMBERS, DEMO_RESPONSES, DEMO_EXPENSES } from "./demo";
+import type { Trip, Member, Response, Expense, TripDetails, Card, Answers, Peer } from "./types";
+
+export type TripStore = {
+  live: boolean;
+  trip: Trip;
+  members: Member[];
+  responses: Response[];
+  expenses: Expense[];
+  meId: string | null;
+  peers: Peer[];
+  saveAnswers: (a: Answers) => Promise<void>;
+  addExpense: (e: Omit<Expense, "id" | "createdAt">) => Promise<void>;
+  deleteExpense: (id: string) => Promise<void>;
+  updateDetails: (fn: (d: TripDetails) => TripDetails) => Promise<void>;
+  updateCard: (memberId: string, card: Card) => Promise<void>;
+  setTab: (tab: string) => void;
+};
+
+/* ---------------- Demo: everything stays in this browser tab ---------------- */
+function useDemoTrip(): TripStore {
+  const [trip, setTrip] = useState<Trip>(DEMO_TRIP);
+  const [members, setMembers] = useState<Member[]>(DEMO_MEMBERS);
+  const [responses, setResponses] = useState<Response[]>(DEMO_RESPONSES);
+  const [expenses, setExpenses] = useState<Expense[]>(DEMO_EXPENSES);
+  const meId = "m1";
+  return {
+    live: false, trip, members, responses, expenses, meId,
+    peers: [{ key: "me", name: "Max", me: true }],
+    saveAnswers: async (a) => setResponses((rs) => [...rs.filter((r) => r.userId !== meId), { ...clean(a), userId: meId }]),
+    addExpense: async (e) => setExpenses((xs) => [...xs, { ...e, id: "e" + Date.now(), createdAt: new Date().toISOString() }]),
+    deleteExpense: async (id) => setExpenses((xs) => xs.filter((x) => x.id !== id)),
+    updateDetails: async (fn) => setTrip((t) => ({ ...t, details: fn(t.details) })),
+    updateCard: async (id, card) => setMembers((ms) => ms.map((m) => (m.id === id ? { ...m, card } : m))),
+    setTab: () => {},
+  };
+}
+
+/* ---------------- Live: Supabase tables + realtime ---------------- */
+function useLiveTrip(initial: Trip, userId: string): TripStore {
+  const sb = browserClient()!;
+  const [trip, setTrip] = useState<Trip>(initial);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [responses, setResponses] = useState<Response[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [peers, setPeers] = useState<Peer[]>([]);
+  const channel = useRef<any>(null);
+  const tabRef = useRef("survey");
+  const id = initial.id;
+
+  const load = useCallback(async () => {
+    const [t, m, r, e] = await Promise.all([
+      sb.from("trips").select("id,name,join_code,owner,details").eq("id", id).single(),
+      sb.from("trip_members").select("user_id,display_name,role,card").eq("trip_id", id),
+      sb.from("responses").select("user_id,data").eq("trip_id", id),
+      sb.from("expenses").select("*").eq("trip_id", id).order("created_at"),
+    ]);
+    if (t.data) setTrip({ id: t.data.id, name: t.data.name, joinCode: t.data.join_code, ownerId: t.data.owner, details: t.data.details || {} });
+    if (m.data) setMembers(m.data.map((x: any) => ({ id: x.user_id, name: x.display_name, role: x.role, card: x.card || {} })));
+    if (r.data) setResponses(r.data.map((x: any) => ({ ...clean(x.data), userId: x.user_id })));
+    if (e.data) setExpenses(e.data.map((x: any) => ({ id: x.id, what: x.what, amount: Number(x.amount), cur: x.cur, paidBy: x.paid_by, split: x.split, createdAt: x.created_at })));
+  }, [id, sb]);
+
+  useEffect(() => {
+    load();
+    const me = { name: "", tab: tabRef.current };
+    const ch = sb.channel(`trip:${id}`, { config: { presence: { key: userId } } });
+    ["trips", "trip_members", "responses", "expenses"].forEach((table) =>
+      ch.on("postgres_changes", { event: "*", schema: "public", table, filter: table === "trips" ? `id=eq.${id}` : `trip_id=eq.${id}` }, () => load())
+    );
+    ch.on("presence", { event: "sync" }, () => {
+      const st = ch.presenceState() as Record<string, any[]>;
+      setPeers(Object.entries(st).map(([key, metas]) => ({ key, name: metas[0]?.name || "Rider", tab: metas[0]?.tab, me: key === userId })));
+    });
+    ch.subscribe(async (status: string) => {
+      if (status === "SUBSCRIBED") {
+        const { data } = await sb.from("trip_members").select("display_name").eq("trip_id", id).eq("user_id", userId).single();
+        me.name = data?.display_name || "Rider";
+        ch.track({ name: me.name, tab: tabRef.current });
+      }
+    });
+    channel.current = ch;
+    return () => { sb.removeChannel(ch); };
+  }, [id, userId, sb, load]);
+
+  return {
+    live: true, trip, members, responses, expenses, meId: userId, peers,
+    saveAnswers: async (a) => {
+      const { error } = await sb.from("responses").upsert({ trip_id: id, user_id: userId, data: clean(a), updated_at: new Date().toISOString() });
+      if (error) throw error; await load();
+    },
+    addExpense: async (e) => {
+      const { error } = await sb.from("expenses").insert({ trip_id: id, what: e.what, amount: e.amount, cur: e.cur, paid_by: e.paidBy, split: e.split });
+      if (error) throw error; await load();
+    },
+    deleteExpense: async (eid) => { await sb.from("expenses").delete().eq("id", eid); await load(); },
+    updateDetails: async (fn) => {
+      const next = fn(trip.details); setTrip((t) => ({ ...t, details: next }));
+      await sb.from("trips").update({ details: next }).eq("id", id);
+    },
+    updateCard: async (mid, card) => {
+      setMembers((ms) => ms.map((m) => (m.id === mid ? { ...m, card } : m)));
+      await sb.from("trip_members").update({ card }).eq("trip_id", id).eq("user_id", mid);
+    },
+    setTab: (tab) => { tabRef.current = tab; channel.current?.track?.({ name: peers.find((p) => p.me)?.name || "Rider", tab }); },
+  };
+}
+
+export function useTrip(opts: { mode: "demo" } | { mode: "live"; trip: Trip; userId: string }): TripStore {
+  // Hooks must run unconditionally; the mode never changes for a mounted page.
+  const isDemo = opts.mode === "demo";
+  const demo = isDemo ? useDemoTrip() : null; // eslint-disable-line react-hooks/rules-of-hooks
+  const live = !isDemo ? useLiveTrip((opts as any).trip, (opts as any).userId) : null; // eslint-disable-line react-hooks/rules-of-hooks
+  return useMemo(() => (demo || live)!, [demo, live]);
+}

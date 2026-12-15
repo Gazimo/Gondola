@@ -1,0 +1,104 @@
+-- BroSki schema. Run once in the Supabase SQL editor.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.trips (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  owner uuid not null references auth.users(id) on delete cascade,
+  join_code text not null unique default encode(gen_random_bytes(6), 'hex'),
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.trip_members (
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  display_name text not null default 'Rider',
+  role text not null default 'member',
+  card jsonb not null default '{}'::jsonb,
+  joined_at timestamptz not null default now(),
+  primary key (trip_id, user_id)
+);
+
+create table if not exists public.responses (
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (trip_id, user_id)
+);
+
+create table if not exists public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  what text not null check (char_length(what) <= 80),
+  amount numeric(10,2) not null check (amount > 0),
+  cur text not null default 'EUR' check (cur in ('EUR','USD','CHF','GBP','ILS')),
+  paid_by uuid not null references auth.users(id) on delete cascade,
+  split uuid[] not null,
+  created_by uuid not null default auth.uid() references auth.users(id),
+  created_at timestamptz not null default now()
+);
+
+-- Membership check used by every policy (security definer avoids RLS recursion).
+create or replace function public.is_member(t uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from trip_members where trip_id = t and user_id = auth.uid());
+$$;
+
+create or replace function public.create_trip(trip_name text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare tid uuid; nm text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select coalesce(raw_user_meta_data->>'full_name', split_part(email,'@',1)) into nm from auth.users where id = auth.uid();
+  insert into trips(name, owner) values (left(trip_name, 80), auth.uid()) returning id into tid;
+  insert into trip_members(trip_id, user_id, display_name, role) values (tid, auth.uid(), coalesce(nm,'Rider'), 'owner');
+  return tid;
+end $$;
+
+create or replace function public.join_trip(code text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare tid uuid; nm text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select id into tid from trips where join_code = code;
+  if tid is null then raise exception 'invalid code'; end if;
+  select coalesce(raw_user_meta_data->>'full_name', split_part(email,'@',1)) into nm from auth.users where id = auth.uid();
+  insert into trip_members(trip_id, user_id, display_name) values (tid, auth.uid(), coalesce(nm,'Rider'))
+    on conflict do nothing;
+  return tid;
+end $$;
+
+alter table public.trips enable row level security;
+alter table public.trip_members enable row level security;
+alter table public.responses enable row level security;
+alter table public.expenses enable row level security;
+
+drop policy if exists trips_read on public.trips;
+create policy trips_read on public.trips for select using (is_member(id));
+drop policy if exists trips_edit on public.trips;
+create policy trips_edit on public.trips for update using (is_member(id));
+
+drop policy if exists members_read on public.trip_members;
+create policy members_read on public.trip_members for select using (is_member(trip_id));
+drop policy if exists members_edit on public.trip_members;
+create policy members_edit on public.trip_members for update using (is_member(trip_id));
+
+drop policy if exists resp_read on public.responses;
+create policy resp_read on public.responses for select using (is_member(trip_id));
+drop policy if exists resp_write on public.responses;
+create policy resp_write on public.responses for insert with check (user_id = auth.uid() and is_member(trip_id));
+drop policy if exists resp_update on public.responses;
+create policy resp_update on public.responses for update using (user_id = auth.uid());
+
+drop policy if exists exp_read on public.expenses;
+create policy exp_read on public.expenses for select using (is_member(trip_id));
+drop policy if exists exp_add on public.expenses;
+create policy exp_add on public.expenses for insert with check (is_member(trip_id) and created_by = auth.uid());
+drop policy if exists exp_del on public.expenses;
+create policy exp_del on public.expenses for delete using (is_member(trip_id));
+
+-- Live updates
+alter publication supabase_realtime add table public.trips, public.trip_members, public.responses, public.expenses;

@@ -1,0 +1,147 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { TripStore } from "@/lib/useTrip";
+import type { Member, Card } from "@/lib/types";
+import Anthem from "./Anthem";
+
+const ATTRS = [
+  { k: "level", l: "Ski level", i: "🏔️" }, { k: "apres", l: "Après", i: "🍻" }, { k: "sleep", l: "Runs on no sleep", i: "😴" },
+  { k: "cook", l: "Cooking", i: "🍳" }, { k: "drive", l: "Driving", i: "🚗" }, { k: "fun", l: "Good-times meter", i: "🎉" },
+  { k: "funny", l: "Funny", i: "😂" }, { k: "nav", l: "Knows the way", i: "🧭" }, { k: "rely", l: "Reliability", i: "🛡️" },
+];
+const W: Record<string, number> = { level: 2, apres: 1.5, sleep: 0.8, cook: 0.8, drive: 1, fun: 1.4, funny: 1, nav: 1, rely: 1.2 };
+const ovrOf = (r: Record<string, number> = {}) => Math.round(Object.keys(W).reduce((a, k) => a + (r[k] ?? 75) * W[k], 0) / Object.values(W).reduce((a, b) => a + b, 0));
+const tierOf = (o: number) => (o >= 90 ? ["diamond", "Diamond"] : o >= 86 ? ["amethyst", "Amethyst"] : o >= 82 ? ["ruby", "Ruby"] : o >= 78 ? ["gold", "Gold"] : ["silver", "Silver"]);
+const barColor = (v: number) => (v >= 90 ? "#7FE7FF" : v >= 80 ? "#5BCF72" : v >= 60 ? "#F2C14E" : "#FF5D6C");
+// Anthem: Spotify's official embed; starts by itself once per session (see Anthem.tsx).
+const ANTHEM = "5IGUkmuTVroDG2PnaUiNFj";
+
+function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
+  const r = m.card.r || {};
+  const o = ovrOf(r); const [tc, tl] = tierOf(o);
+  const ref = useRef<HTMLElement>(null);
+  const tilt = (e: React.PointerEvent) => {
+    const el = ref.current; if (!el) return; const b = el.getBoundingClientRect();
+    const x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+    el.classList.add("live"); el.style.setProperty("--rx", `${(y * -9).toFixed(2)}deg`); el.style.setProperty("--ry", `${(x * 11).toFixed(2)}deg`);
+    el.style.setProperty("--px", `${(x * -10).toFixed(1)}px`); el.style.setProperty("--py", `${(y * -8).toFixed(1)}px`);
+  };
+  const reset = () => { const el = ref.current; if (!el) return; el.classList.remove("live"); ["--rx", "--ry", "--px", "--py"].forEach((p) => el.style.setProperty(p, "0")); };
+  return (
+    <article ref={ref} className={`pc t-${tc}`} onPointerMove={tilt} onPointerLeave={reset}>
+      <div className="inner">
+        <div className="phwrap">
+          <div className="ph"><div className="pimg">
+            {m.card.avatar ? <img src={m.card.avatar} alt={`${m.name}'s card photo`} /> : <div className="av-fallback">{m.name[0]}</div>}
+          </div></div>
+          <div className="ov"><div className="ovr">{o}<small>OVR</small></div><span className="tier">{tl}</span></div>
+          <div className="nm"><div className="pname">{m.name}</div><div className="ppos">{m.card.pos || "Rookie"}</div></div>
+        </div>
+        {m.card.meta && <div className="pmeta">{m.card.meta}</div>}
+        <div className="attrs">
+          {ATTRS.map((a) => (
+            <div className="at" key={a.k}><span className="lbl">{a.i} {a.l}</span><span className="v">{r[a.k] ?? 75}</span>
+              <span className="bar"><i style={{ width: `${r[a.k] ?? 75}%`, background: barColor(r[a.k] ?? 75) }} /></span></div>
+          ))}
+        </div>
+        <div className="badges">{(m.card.badges || []).map((b) => <span className="badge" key={b}>{b}</span>)}</div>
+        <div className="row" style={{ marginTop: 8 }}><button className="btn ghost small" type="button" onClick={onEdit}>Edit card</button></div>
+      </div>
+    </article>
+  );
+}
+
+function Editor({ m, onSave, onClose }: { m: Member; onSave: (c: Card) => void; onClose: () => void }) {
+  const [c, setC] = useState<Card>({ r: {}, badges: [], ...m.card });
+  const [badges, setBadges] = useState((m.card.badges || []).join(", "));
+  return (
+    <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
+      <h3>Edit {m.name}&apos;s card</h3>
+      <input className="field" placeholder="Position (e.g. Après Captain)" value={c.pos || ""} maxLength={40} onChange={(e) => setC({ ...c, pos: e.target.value })} />
+      <input className="field" placeholder="Height · ski/board · level" value={c.meta || ""} maxLength={60} onChange={(e) => setC({ ...c, meta: e.target.value })} />
+      <input className="field" placeholder="Photo link (https://…)" value={c.avatar || ""} onChange={(e) => setC({ ...c, avatar: e.target.value })} />
+      <input className="field" placeholder="Badges, comma separated (max 4)" value={badges} onChange={(e) => setBadges(e.target.value)} />
+      <div className="cardedit">
+        {ATTRS.map((a) => (
+          <label key={a.k} style={{ display: "contents" }}>
+            <span>{a.i} {a.l}: <b>{c.r?.[a.k] ?? 75}</b></span>
+            <input type="range" min={40} max={99} value={c.r?.[a.k] ?? 75} onChange={(e) => setC({ ...c, r: { ...c.r, [a.k]: +e.target.value } })} />
+          </label>
+        ))}
+      </div>
+      <div className="row">
+        <button className="btn small" type="button" onClick={() => {
+          const avatar = c.avatar && /^https:\/\//.test(c.avatar) ? c.avatar : undefined;
+          onSave({ ...c, avatar, badges: badges.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 4) });
+        }}>Save card</button>
+        <button className="btn ghost small" type="button" onClick={onClose}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Crew({ store }: { store: TripStore }) {
+  const members = store.members;
+  const N = Math.max(members.length, 1);
+  const [cur, setCur] = useState(0);
+  const [angle, setAngle] = useState(0);
+  const [edit, setEdit] = useState<string | null>(null);
+  const [h, setH] = useState(640);
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; base: number } | null>(null);
+  const [w, setW] = useState(320);
+  const step = 360 / N;
+  const radius = N < 3 ? 0 : Math.round(w / (2 * Math.tan(Math.PI / N)) + 8);
+
+  useEffect(() => {
+    const measure = () => {
+      if (!box.current) return; setW(box.current.clientWidth);
+      const hs = [...box.current.querySelectorAll(".pc")].map((el) => (el as HTMLElement).offsetHeight);
+      if (hs.length) setH(Math.max(...hs));
+    };
+    measure(); const t = setTimeout(measure, 300); window.addEventListener("resize", measure);
+    return () => { clearTimeout(t); window.removeEventListener("resize", measure); };
+  }, [members.length]);
+
+  const go = (i: number) => {
+    if (N < 3) { setCur(((i % N) + N) % N); return; }
+    let d = (((i - cur) % N) + N) % N; if (d > N / 2) d -= N;
+    setCur(((i % N) + N) % N); setAngle((a) => a - d * step);
+  };
+  const editing = members.find((m) => m.id === edit);
+
+  return (
+    <section className="sec">
+      <Anthem track={ANTHEM} />
+      {editing ? (
+        <Editor m={editing} onClose={() => setEdit(null)} onSave={async (c) => { await store.updateCard(editing.id, c); setEdit(null); }} />
+      ) : (
+        <>
+          <div className="cwrap">
+            <button type="button" className="side" style={{ left: "calc(50% - 230px)" }} aria-label="Previous player" onClick={() => go(cur - 1)}>‹</button>
+            <div className="crew" ref={box} style={{ height: h }} tabIndex={0}
+              onKeyDown={(e) => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); }}
+              onPointerDown={(e) => { drag.current = { x: e.clientX, base: angle }; }}
+              onPointerUp={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x; drag.current = null; if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); }}>
+              {N >= 3 ? (
+                <div className="prism" style={{ height: h, transform: `translateZ(-${radius}px) rotateY(${angle}deg)` }}>
+                  {members.map((m, i) => (
+                    <div className="face" key={m.id} style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}>
+                      <PlayerCard m={m} onEdit={() => setEdit(m.id)} />
+                    </div>
+                  ))}
+                </div>
+              ) : members[cur] ? <PlayerCard m={members[cur]} onEdit={() => setEdit(members[cur].id)} /> : null}
+            </div>
+            <button type="button" className="side" style={{ right: "calc(50% - 230px)" }} aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
+          </div>
+          <div className="cnav">
+            <button type="button" aria-label="Previous player" onClick={() => go(cur - 1)}>‹</button>
+            <div className="cdots">{members.map((m, i) => <button key={m.id} type="button" aria-current={i === cur} onClick={() => go(i)}>{m.name}</button>)}</div>
+            <button type="button" aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

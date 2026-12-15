@@ -1,0 +1,67 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useTrip } from "@/lib/useTrip";
+import type { Trip } from "@/lib/types";
+import Survey from "./Survey";
+import Ranking from "./Ranking";
+import Resorts from "./Resorts";
+import Bookings from "./Bookings";
+import Costs from "./Costs";
+import Crew from "./Crew";
+import Snow from "./Snow";
+
+const TABS = [
+  ["survey", "Survey"], ["rank", "Ranking"], ["resorts", "Resorts"], ["bookings", "Bookings"],
+  ["costs", "Costs"], ["crew", "Crew"], ["snow", "Snow"],
+] as const;
+
+type Props = { mode: "demo" } | { mode: "live"; trip: Trip; userId: string };
+
+export default function TripApp(props: Props) {
+  const store = useTrip(props as any);
+  const [tab, setTab] = useState<string>("survey");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    try { const t = localStorage.getItem("broski-tab"); if (t && TABS.some(([k]) => k === t)) setTab(t); } catch {}
+  }, []);
+  const go = (t: string) => { setTab(t); store.setTab(t); try { localStorage.setItem("broski-tab", t); } catch {} };
+
+  const invite = async () => {
+    if (!store.trip.joinCode) return;
+    const url = `${location.origin}/join/${store.trip.joinCode}`;
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { prompt("Invite link", url); }
+  };
+
+  return (
+    <div className="wrap">
+      <header>
+        <div className="topbar">
+          <Link className="brand" href="/">Bro<span>Ski</span></Link>
+          {store.live ? <button className="btn ghost small" onClick={invite}>{copied ? "Link copied ✓" : "Invite the crew"}</button>
+            : <span className="banner">Demo crew · changes stay in this tab</span>}
+        </div>
+        <h1>{store.trip.name}</h1>
+        {store.peers.length > 0 && (
+          <div className="online"><span className="dot" />
+            <span>{store.peers.length === 1 ? "Online now" : `${store.peers.length} online now`}</span>
+            {store.peers.map((p) => <span className="op" key={p.key}><i>{(p.name || "?")[0]}</i>{p.me ? `${p.name} (you)` : p.name}{p.tab ? <small> · {p.tab}</small> : null}</span>)}
+          </div>
+        )}
+      </header>
+
+      <nav role="tablist" aria-label="Sections">
+        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)}>{l}</button>)}
+      </nav>
+
+      {tab === "survey" && <Survey store={store} />}
+      {tab === "rank" && <Ranking store={store} />}
+      {tab === "resorts" && <Resorts store={store} />}
+      {tab === "bookings" && <Bookings store={store} />}
+      {tab === "costs" && <Costs store={store} />}
+      {tab === "crew" && <Crew store={store} />}
+      {tab === "snow" && <Snow store={store} />}
+    </div>
+  );
+}
