@@ -1,4 +1,4 @@
-# BroSki 🏂
+# Gondola 🚠
 
 **The group ski-trip planner.** Survey → ranking → booked trip, with split costs, live snow and crew cards.
 
@@ -17,7 +17,7 @@ npm install
 npm run dev     # http://localhost:3000
 ```
 
-With no environment variables, BroSki runs in **demo mode** (`/demo`): a fictional crew, nothing saved. That's enough to deploy and share.
+With no environment variables, Gondola runs in **demo mode** (`/demo`): a fictional crew, nothing saved. That's enough to deploy and share.
 
 ## Real trips (Supabase)
 
