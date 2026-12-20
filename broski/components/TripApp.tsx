@@ -10,9 +10,10 @@ import Bookings from "./Bookings";
 import Costs from "./Costs";
 import Crew from "./Crew";
 import Snow from "./Snow";
+import Travel from "./Travel";
 
 const TABS = [
-  ["survey", "Survey"], ["rank", "Ranking"], ["resorts", "Resorts"], ["bookings", "Bookings"],
+  ["survey", "Survey"], ["rank", "Ranking"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Bookings"],
   ["costs", "Costs"], ["crew", "Crew"], ["snow", "Snow"],
 ] as const;
 
@@ -58,6 +59,7 @@ export default function TripApp(props: Props) {
       {tab === "survey" && <Survey store={store} />}
       {tab === "rank" && <Ranking store={store} />}
       {tab === "resorts" && <Resorts store={store} />}
+      {tab === "travel" && <Travel store={store} />}
       {tab === "bookings" && <Bookings store={store} />}
       {tab === "costs" && <Costs store={store} />}
       {tab === "crew" && <Crew store={store} />}

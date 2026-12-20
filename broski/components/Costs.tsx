@@ -22,10 +22,19 @@ export default function Costs({ store }: { store: TripStore }) {
     store.expenses.forEach((x) => { const v = toEur(x), sp = x.split.length ? x.split : ids; bal[x.paidBy] = (bal[x.paidBy] || 0) + v; sp.forEach((n) => (bal[n] = (bal[n] || 0) - v / sp.length)); });
     const cred = Object.keys(bal).filter((n) => bal[n] > 0.01).map((n) => ({ n, v: bal[n] }));
     const debt = Object.keys(bal).filter((n) => bal[n] < -0.01).map((n) => ({ n, v: -bal[n] }));
-    const out: string[] = []; let i = 0, j = 0;
-    while (i < debt.length && j < cred.length) { const m = Math.min(debt[i].v, cred[j].v); out.push(`${name(debt[i].n)} owes ${name(cred[j].n)} ${money(m)}`); debt[i].v -= m; cred[j].v -= m; if (debt[i].v < 0.01) i++; if (cred[j].v < 0.01) j++; }
-    return { settle: out, total: store.expenses.reduce((a, x) => a + toEur(x), 0) };
+    const out: { from: string; to: string; v: number }[] = []; let i = 0, j = 0;
+    while (i < debt.length && j < cred.length) { const m = Math.min(debt[i].v, cred[j].v); out.push({ from: debt[i].n, to: cred[j].n, v: m }); debt[i].v -= m; cred[j].v -= m; if (debt[i].v < 0.01) i++; if (cred[j].v < 0.01) j++; }
+    return { settle: out, total: store.expenses.filter((x) => x.kind !== "payment").reduce((a, x) => a + toEur(x), 0) };
   }, [store.expenses, fx, ids.join(",")]); // eslint-disable-line
+
+  const [pay, setPay] = useState<{ from: string; to: string; amount: string; cur: string } | null>(null);
+  const recordPayment = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!pay) return;
+    const amount = Math.round(parseFloat(pay.amount) * 100) / 100;
+    if (!(amount > 0) || pay.from === pay.to) { setStatus("Pick two people and an amount."); return; }
+    try { await store.addExpense({ what: `${name(pay.from)} paid ${name(pay.to)} back`, amount, cur: pay.cur, paidBy: pay.from, split: [pay.to], kind: "payment" }); setPay(null); setStatus("Payment recorded."); }
+    catch { setStatus("Couldn't save."); }
+  };
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,15 +64,34 @@ export default function Costs({ store }: { store: TripStore }) {
           {store.expenses.length === 0 && <p className="hint">No expenses logged yet.</p>}
           {[...store.expenses].reverse().map((x) => (
             <div className="xrow" key={x.id}>
-              <span>{x.what} · paid by {name(x.paidBy)} · split {x.split.length} ways</span>
+              <span>{x.kind === "payment" ? <b className="up">💸 {x.what}</b> : <>{x.what} · paid by {name(x.paidBy)} · split {x.split.length} ways</>}</span>
               <span className="n">{x.cur !== "EUR" ? `${x.cur} ${x.amount.toFixed(2)} ≈ ` : ""}{money(toEur(x))}</span>
               <button type="button" aria-label={`Delete ${x.what}`} onClick={() => { if (armed === x.id) { setArmed(null); store.deleteExpense(x.id); } else { setArmed(x.id); setTimeout(() => setArmed(null), 3000); } }}>{armed === x.id ? "Delete?" : "×"}</button>
             </div>
           ))}
         </div>
         <h3 style={{ marginTop: 14 }}>Who owes whom</h3>
-        <div className="hint">{settle.length ? settle.map((s) => <div key={s}>{s}</div>) : "All square."}
-          <div style={{ opacity: 0.8 }}>Total {money(total)}{live ? "" : " · fallback exchange rates"}</div></div>
+        <div className="hint">{settle.length ? settle.map((s) => (
+          <div className="row" key={s.from + s.to}>
+            <span>{name(s.from)} owes {name(s.to)} <b className="money">{money(s.v)}</b>{fx.ILS ? ` (≈ ₪${Math.round(s.v * fx.ILS).toLocaleString("en-US")})` : ""}</span>
+            <button className="btn ghost small" type="button" onClick={() => setPay({ from: s.from, to: s.to, amount: s.v.toFixed(2), cur: "EUR" })}>Mark paid</button>
+          </div>
+        )) : "All square."}
+          <div style={{ opacity: 0.8 }}>Total spent {money(total)}{live ? "" : " · fallback exchange rates"}</div></div>
+        <div className="row" style={{ marginTop: 8 }}>
+          <button className="btn ghost small" type="button" onClick={() => setPay({ from: store.meId || ids[0] || "", to: ids.find((i) => i !== store.meId) || "", amount: "", cur: "EUR" })}>Record a payment</button>
+        </div>
+        {pay && (
+          <form className="xform" onSubmit={recordPayment} aria-label="Record a payment">
+            <select className="field" value={pay.from} onChange={(e) => setPay({ ...pay, from: e.target.value })} aria-label="Who paid">{store.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+            <span className="hint">paid</span>
+            <select className="field" value={pay.to} onChange={(e) => setPay({ ...pay, to: e.target.value })} aria-label="Who got paid">{store.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+            <input className="field" type="number" min="0" step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} aria-label="Amount" />
+            <select className="field" value={pay.cur} onChange={(e) => setPay({ ...pay, cur: e.target.value })} aria-label="Currency">{["EUR", "USD", "CHF", "GBP", "ILS"].map((c) => <option key={c}>{c}</option>)}</select>
+            <button className="btn small" type="submit">Save payment</button>
+            <button className="btn ghost small" type="button" onClick={() => setPay(null)}>Cancel</button>
+          </form>
+        )}
       </div>
     </section>
   );

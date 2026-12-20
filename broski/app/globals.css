@@ -317,3 +317,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .cardedit{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:13px}
 .spotify iframe{border:0;border-radius:12px;display:block;width:100%}
 .av-fallback{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);font-size:120px;font-weight:800;color:rgba(255,255,255,.9);background:radial-gradient(circle at 30% 20%,var(--t1),#0B1118 70%)}
+.thbtn{all:unset;cursor:pointer;font:inherit}
+.thbtn[aria-pressed="true"]{color:var(--accent)}
+details.panel>summary{cursor:pointer}

@@ -1,64 +1,132 @@
 "use client";
-import { useMemo } from "react";
-import { CRIT_LABEL, eur, groupParams, rankResorts, isGem } from "@/lib/engine";
+import { useMemo, useState } from "react";
+import { eur, groupParams, rankResorts, makeShortlist, pickWeek, weekLabel, tripWeeks, SHORTLIST_SIZE } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 
-export default function Ranking({ store }: { store: TripStore }) {
-  const locked = store.trip.details.locked;
-  const history = store.trip.details.history || {};
-  const nameOf = (r: any) => store.members.find((m) => m.id === r.userId)?.name || r.name || "Someone";
-  const { g, rows } = useMemo(() => {
-    const g = groupParams(store.responses);
-    const ranked = rankResorts(g, history).map((x: any, i: number) => ({ ...x, pos: i + 1 }));
-    const li = ranked.findIndex((x: any) => x.r.id === locked);
-    if (li > 0) ranked.unshift(ranked.splice(li, 1)[0]);
-    return { g, rows: ranked };
-  }, [store.responses, locked, history]);
+const EST_NOTE: Record<string, string> = {
+  snow: "Snow ranked by top altitude until snow history arrives",
+  apres: "No bar data yet",
+  price: "No priced airport within 5 h",
+};
 
-  const lock = (id: string | undefined) => store.updateDetails((d) => ({ ...d, locked: id }));
-  const style = ({ apt: "apartment", hotel: "spa hotel", both: "apartment + spa" } as any)[g.style];
+function Row({ x, pos, children, dim }: { x: any; pos: React.ReactNode; children?: React.ReactNode; dim?: boolean }) {
+  const { r, c } = x;
+  return (
+    <li className={`r ${dim ? "vetoed" : ""}`}>
+      <div className="pos">{pos}</div>
+      <div><div className="rname">{r.label}</div>
+        <div className="rsub">{r.countryName}{r.region ? ` · ${r.region}` : ""} · {Math.round(r.km.total)} km · top {r.maxEl?.toLocaleString("en-US") ?? "?"} m</div></div>
+      <div className="score"><b>{x.score}</b><small>/ 100</small></div>
+      <div className="rbody">
+        <div className="row" style={{ gap: "6px 14px" }}><span className="money"><b>{eur(c.total)}</b></span>
+          <span className="hint">per person, estimate{c.gateway ? ` · fly to ${c.gateway.code}, ${c.gateway.hours} h drive` : ""}</span></div>
+        <div className="chips">
+          {x.why.map((w: any) => <span key={w.k} className="chip good">+ {w.text}</span>)}
+          {x.been && <span className="chip">Been there</span>}
+          {x.over > 0 && <span className="chip warn">Over budget for {x.over}</span>}
+        </div>
+        <details><summary>Numbers behind the score</summary>
+          <div className="kv">
+            <span>Runs: easy / intermediate / advanced / freeride</span><span className="money">{Math.round(r.km.easy)} / {Math.round(r.km.inter)} / {Math.round(r.km.adv)} / {Math.round(r.km.free)} km</span>
+            <span>Elevation</span><span className="money">{r.minEl ?? "?"}–{r.maxEl ?? "?"} m</span>
+            <span>Lifts</span><span className="money">{r.lifts.total} ({r.lifts.cable} gondolas & cable cars)</span>
+            <span>Snowfall, upper mountain</span><span className="money">{r.snowHist ? `${r.snowHist.snowfall} cm avg, ${r.snowHist.poor} cm poor season` : "not measured yet"}</span>
+            <span>Bars within 5 km</span><span className="money">{r.bars ?? "not counted yet"}</span>
+            <span>Flight ({c.gateway?.code ?? "?"}) + transfer</span><span className="money">{eur(c.flight)} + {eur(c.transfer)}</span>
+            <span>Lift pass, {c.days} days</span><span className="money">{eur(c.pass)}{c.passSourced ? "" : " (est.)"}</span>
+            <span>Rental, lodging, food</span><span className="money">{eur(c.rent)} · {eur(c.lodge)} · {eur(c.food)}</span>
+          </div>
+          {x.est.length > 0 && <p className="hint">{x.est.map((k: string) => EST_NOTE[k]).filter(Boolean).join(". ")}.</p>}
+          <p className="src">Runs, lifts and elevation: OpenSkiData (© OpenStreetMap contributors). Costs are estimates except where a pass price is published{c.passSrc ? <> (<a href={c.passSrc} target="_blank" rel="noopener noreferrer">source</a>)</> : null}.</p>
+        </details>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+export default function Ranking({ store }: { store: TripStore }) {
+  const d = store.trip.details;
+  const stage = d.stage || "survey";
+  const me = store.members.find((m) => m.id === store.meId);
+  const isOwner = me?.role === "owner";
+  const nameOf = (id: string) => store.members.find((m) => m.id === id)?.name || "Someone";
+  const [showAll, setShowAll] = useState(false);
+  const { g, rows } = useMemo(() => {
+    const g = groupParams(store.responses, d);
+    return { g, rows: rankResorts(g, d) };
+  }, [store.responses, d]);
+  const save = (patch: any) => store.updateDetails((x) => ({ ...x, ...patch }));
+  const vetoes = d.vetoes || {};
+  const vetoedBy = (id: string) => Object.entries(vetoes).filter(([, v]) => v === id).map(([u]) => nameOf(u));
+  const myVeto = store.meId ? vetoes[store.meId] : undefined;
+  const week = d.week || pickWeek(g);
+
+  if (stage === "survey") {
+    const list = rows.slice(0, showAll ? 40 : 12);
+    return (
+      <section className="sec">
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <h2>Ranking</h2>
+          <span className="hint">{g.n ? `${g.n} answered` : "Neutral weights until answers come in"} · {rows.length} resorts</span>
+        </div>
+        <p className="lede">Live ranking of every Alpine ski area with 30 km of runs or more. When everyone has answered, make the shortlist; vetoes happen there.</p>
+        {isOwner && <div className="row"><button className="btn" type="button" disabled={!g.n} onClick={() => save({ stage: "shortlist", shortlist: makeShortlist(g, d), vetoes: {} })}>Make the shortlist ({SHORTLIST_SIZE})</button>
+          {!g.n && <span className="hint">Needs at least one answer.</span>}</div>}
+        <ol className="rank">{list.map((x: any, i: number) => <Row key={x.r.id} x={x} pos={i + 1} />)}</ol>
+        <button className="btn ghost small" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Show top 12" : "Show top 40"}</button>
+      </section>
+    );
+  }
+
+  const short = rows.filter((x: any) => (d.shortlist || []).includes(x.r.id));
+  const alive = short.filter((x: any) => vetoedBy(x.r.id).length === 0);
+  const dead = short.filter((x: any) => vetoedBy(x.r.id).length > 0);
+  const locked = d.locked ? rows.find((x: any) => x.r.id === d.locked) : null;
+  const weeks = tripWeeks(d);
 
   return (
     <section className="sec">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h2>Ranking</h2>
-        <span className="hint">{g.n ? `${g.n} answered` : "Neutral weights until answers come in"}</span>
+        <h2>{stage === "locked" ? "Locked in" : "Shortlist"}</h2>
+        {isOwner && <button className="btn ghost small" type="button" onClick={() => save({ stage: "survey", shortlist: [], vetoes: {}, locked: undefined })}>Start over</button>}
       </div>
+
+      {locked && (
+        <div className="panel">
+          <h3>🔒 {locked.r.label}{d.week ? ` · ${weekLabel(d.week, g.nights)}` : ""}</h3>
+          <p className="hint">{eur(locked.c.total)} per person, estimate. Next: flights and lodging in Travel.</p>
+          {isOwner && <button className="btn ghost small" type="button" onClick={() => save({ stage: "shortlist", locked: undefined })}>Unlock</button>}
+        </div>
+      )}
+
+      {stage === "shortlist" && (
+        <p className="lede">Everyone can veto one resort. A vetoed resort is out. {myVeto ? `Your veto: ${rows.find((x: any) => x.r.id === myVeto)?.r.label}.` : "You haven't used your veto."}</p>
+      )}
+
+      <div className="panel">
+        <h3>Week</h3>
+        <div className="chips">
+          {weeks.map((w) => <span key={w} className={"chip" + (w === week ? " good" : "")}>{weekLabel(w, g.nights)} · {g.weekVotes[w] || 0} votes</span>)}
+        </div>
+        {isOwner && week && <div className="row"><button className="btn ghost small" type="button" onClick={() => save({ week })}>{d.week === week ? "Week locked ✓" : `Lock ${weekLabel(week, g.nights)}`}</button></div>}
+      </div>
+
       <ol className="rank">
-        {rows.map((x: any) => {
-          const { r, c } = x; const isLocked = r.id === locked;
-          const top = Object.entries(x.contrib as Record<string, number>).sort((a, b) => b[1] - a[1]);
-          return (
-            <li key={r.id} className={`r ${isLocked ? "locked" : ""} ${x.vetoedBy.length ? "vetoed" : ""}`}>
-              <div className="pos">{isLocked ? "🔒" : x.pos}</div>
-              <div><div className="rname">{r.name}</div><div className="rsub">{r.country} · {r.runs.br} km blue+red · top {r.top.toLocaleString("en-US")} m</div></div>
-              <div className="score"><b>{x.score}</b><small>/ 100</small></div>
-              <div className="rbody">
-                <div className="row" style={{ gap: "6px 14px" }}><span className="money"><b>{eur(c.total)}</b></span><span className="hint">per person · {g.nights} nights · {style}</span></div>
-                <div className="chips">
-                  {isLocked && <span className="chip good">🔒 Locked in · #{x.pos} by the votes</span>}
-                  {x.vetoedBy.length > 0 && <span className="chip bad">Vetoed by {x.vetoedBy.map(nameOf).join(", ")}</span>}
-                  {isGem(r) && <span className="chip gem">Hidden gem</span>}
-                  {(history[r.id] || []).length > 0 && <span className="chip">Been: {history[r.id].join(", ")}</span>}
-                  {g.budgets.length > 0 && (x.over ? <span className="chip warn">Over budget for {x.over} of {g.budgets.length}</span> : <span className="chip good">Within everyone&apos;s budget</span>)}
-                  {top.slice(0, 2).filter((t) => t[1] > 0).map((t) => <span key={t[0]} className="chip good">+ {CRIT_LABEL[t[0]]}</span>)}
-                </div>
-                <details><summary>Cost breakdown</summary>
-                  <div className="kv">
-                    <span>Flight ({r.air})</span><span className="money">{eur(c.flight)}</span>
-                    <span>Transfer</span><span className="money">{eur(c.transfer)}</span>
-                    <span>Lift pass, {c.days} days</span><span className="money">{eur(c.pass)}</span>
-                    <span>Rental</span><span className="money">{eur(c.rent)}</span>
-                    <span>Lodging</span><span className="money">{eur(c.lodge)}</span>
-                    <span>Food & drink</span><span className="money">{eur(c.food)}</span>
-                  </div>
-                  <p className="hint">{r.note}</p>
-                </details>
-                <div className="row"><button className="btn ghost small" type="button" onClick={() => lock(isLocked ? undefined : r.id)}>{isLocked ? "Unlock" : "🔒 Lock this resort"}</button></div>
-              </div>
-            </li>
-          );
-        })}
+        {alive.map((x: any, i: number) => (
+          <Row key={x.r.id} x={x} pos={x.r.id === d.locked ? "🔒" : i + 1}>
+            <div className="row">
+              {stage === "shortlist" && <button className="btn ghost small" type="button" onClick={() => save({ vetoes: { ...vetoes, [store.meId!]: myVeto === x.r.id ? undefined : x.r.id } })}>{myVeto === x.r.id ? "Take back my veto" : "Veto"}</button>}
+              {isOwner && x.r.id !== d.locked && <button className="btn small" type="button" onClick={() => save({ stage: "locked", locked: x.r.id, week: d.week || week || undefined })}>🔒 Lock this resort</button>}
+            </div>
+          </Row>
+        ))}
+        {dead.map((x: any) => (
+          <Row key={x.r.id} x={x} pos="✕" dim>
+            <div className="chips"><span className="chip bad">Vetoed by {vetoedBy(x.r.id).join(", ")}</span></div>
+            {myVeto === x.r.id && stage === "shortlist" && <button className="btn ghost small" type="button" onClick={() => save({ vetoes: { ...vetoes, [store.meId!]: undefined } })}>Take back my veto</button>}
+          </Row>
+        ))}
       </ol>
     </section>
   );

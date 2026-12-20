@@ -35,7 +35,7 @@ async function snow(r) {
     start_date: START, end_date: END, daily: "snowfall_sum,temperature_2m_max", timezone: "UTC",
   });
   if (KEY) q.set("apikey", KEY);
-  const res = await fetch(`https://${host}/v1/archive?${q}`, { headers: UA });
+  const res = await fetch(`https://${host}/v1/archive?${q}`, { headers: UA, signal: AbortSignal.timeout(45000) });
   if (!res.ok) throw new Error(`open-meteo ${res.status}`);
   const [hi, md] = await res.json();
   const seasons = {}, march = [];
@@ -59,7 +59,7 @@ async function snow(r) {
 
 async function bars(r) {
   const q = `[out:json][timeout:25];(nwr(around:5000,${r.lat},${r.lon})[amenity~"^(bar|pub|nightclub)$"];);out count;`;
-  const res = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
+  const res = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(40000) });
   if (!res.ok) throw new Error(`overpass ${res.status}`);
   const j = await res.json();
   return +(j.elements?.[0]?.tags?.total || 0);

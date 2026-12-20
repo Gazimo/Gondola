@@ -38,8 +38,11 @@ create table if not exists public.expenses (
   paid_by uuid not null references auth.users(id) on delete cascade,
   split uuid[] not null,
   created_by uuid not null default auth.uid() references auth.users(id),
+  kind text not null default 'expense' check (kind in ('expense','payment')),
   created_at timestamptz not null default now()
 );
+-- For projects created before payments existed.
+alter table public.expenses add column if not exists kind text not null default 'expense' check (kind in ('expense','payment'));
 
 -- Membership check used by every policy (security definer avoids RLS recursion).
 create or replace function public.is_member(t uuid) returns boolean
@@ -99,6 +102,18 @@ drop policy if exists exp_add on public.expenses;
 create policy exp_add on public.expenses for insert with check (is_member(trip_id) and created_by = auth.uid());
 drop policy if exists exp_del on public.expenses;
 create policy exp_del on public.expenses for delete using (is_member(trip_id));
+
+-- Crew portraits: a private bucket. Files live under <trip id>/..., readable by that trip's members.
+insert into storage.buckets (id, name, public) values ('portraits', 'portraits', false) on conflict (id) do nothing;
+drop policy if exists portraits_read on storage.objects;
+create policy portraits_read on storage.objects for select
+  using (bucket_id = 'portraits' and public.is_member(((storage.foldername(name))[1])::uuid));
+drop policy if exists portraits_write on storage.objects;
+create policy portraits_write on storage.objects for insert
+  with check (bucket_id = 'portraits' and public.is_member(((storage.foldername(name))[1])::uuid));
+drop policy if exists portraits_delete on storage.objects;
+create policy portraits_delete on storage.objects for delete
+  using (bucket_id = 'portraits' and owner = auth.uid());
 
 -- Live updates
 alter publication supabase_realtime add table public.trips, public.trip_members, public.responses, public.expenses;

@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { serverClient } from "@/lib/supabase/server";
+import { portraitPrompt, posterPrompt, MAX_PHOTOS, MAX_BYTES, OK_TYPES } from "@/lib/portrait";
+
+// POST /api/portrait — makes a crew image with Gemini's image model and stores it in the
+// private "portraits" bucket under <trip id>/. Uploaded selfies are sent to the model and
+// not stored. Needs GEMINI_API_KEY; GEMINI_IMAGE_MODEL overrides the model.
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
+
+type Part = { text: string } | { inline_data: { mime_type: string; data: string } };
+
+async function generate(parts: Part[]) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw Object.assign(new Error("Image generation isn't set up yet (GEMINI_API_KEY is missing)."), { status: 501 });
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE"] } }),
+  });
+  if (!r.ok) throw Object.assign(new Error("The image model refused or failed. Try other photos."), { status: 502 });
+  const j = await r.json();
+  const out = (j.candidates?.[0]?.content?.parts || []).find((p: any) => p.inline_data || p.inlineData);
+  const img = out?.inline_data || out?.inlineData;
+  if (!img?.data) throw Object.assign(new Error("No image came back. Try other photos."), { status: 502 });
+  return { mime: img.mime_type || img.mimeType || "image/png", data: Buffer.from(img.data, "base64") };
+}
+
+export async function POST(req: Request) {
+  const sb = await serverClient();
+  if (!sb) return NextResponse.json({ error: "Sign-in isn't set up." }, { status: 501 });
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+
+  const form = await req.formData();
+  const tripId = String(form.get("tripId") || "");
+  const mode = String(form.get("mode") || "portrait");
+  const { data: member } = await sb.from("trip_members").select("user_id").eq("trip_id", tripId).eq("user_id", u.user.id).maybeSingle();
+  if (!member) return NextResponse.json({ error: "You're not on this trip." }, { status: 403 });
+
+  try {
+    const parts: Part[] = [];
+    if (mode === "poster") {
+      const { data: ms } = await sb.from("trip_members").select("card").eq("trip_id", tripId);
+      const paths = (ms || []).map((m: any) => m.card?.avatar).filter((a: any) => typeof a === "string" && a.startsWith("sb:")).map((a: string) => a.slice(3)).slice(0, 8);
+      if (paths.length < 2) return NextResponse.json({ error: "At least two crew members need a portrait first." }, { status: 400 });
+      parts.push({ text: posterPrompt(paths.length) });
+      for (const p of paths) {
+        const { data: blob } = await sb.storage.from("portraits").download(p);
+        if (blob) parts.push({ inline_data: { mime_type: blob.type || "image/png", data: Buffer.from(await blob.arrayBuffer()).toString("base64") } });
+      }
+    } else {
+      const files = form.getAll("photo").filter((f): f is File => typeof f === "object").slice(0, MAX_PHOTOS);
+      if (!files.length) return NextResponse.json({ error: "Add at least one photo of yourself." }, { status: 400 });
+      for (const f of files) {
+        if (!OK_TYPES.includes(f.type) || f.size > MAX_BYTES) return NextResponse.json({ error: "Photos must be JPEG, PNG or WebP, up to 5 MB each." }, { status: 400 });
+      }
+      parts.push({ text: portraitPrompt({ template: String(form.get("template") || "card"), jacket: String(form.get("jacket") || ""), prop: String(form.get("prop") || "none"), gear: form.get("gear") === "board" ? "board" : "ski" }) });
+      for (const f of files) parts.push({ inline_data: { mime_type: f.type, data: Buffer.from(await f.arrayBuffer()).toString("base64") } });
+    }
+    const img = await generate(parts);
+    const path = `${tripId}/${mode === "poster" ? "poster" : u.user.id}-${Date.now()}.${img.mime.includes("jpeg") ? "jpg" : "png"}`;
+    const up = await sb.storage.from("portraits").upload(path, img.data, { contentType: img.mime });
+    if (up.error) return NextResponse.json({ error: "Couldn't save the image. Is the portraits bucket set up?" }, { status: 500 });
+    const { data: signed } = await sb.storage.from("portraits").createSignedUrl(path, 3600);
+    return NextResponse.json({ path, url: signed?.signedUrl });
+  } catch (e: any) {
+    return NextResponse.json({ error: e.message || "Something went wrong." }, { status: e.status || 500 });
+  }
+}

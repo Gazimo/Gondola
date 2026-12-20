@@ -1,17 +1,27 @@
 import { NextResponse } from "next/server";
-import { COORDS } from "@/lib/coords";
+import DATA from "@/data/resorts.json";
 
-// GET /api/snow?ids=stanton,solden — 7-day forecast at riding altitude, cached for 3 hours.
+// GET /api/snow?ids=a,b — 7-day forecast at riding altitude, cached for 3 hours.
+// Open-Meteo's free tier is for non-commercial use; set OPEN_METEO_KEY for a commercial plan.
+const BY_ID = new Map((DATA as any).resorts.map((r: any) => [r.id, r]));
+
 export async function GET(req: Request) {
-  const ids = (new URL(req.url).searchParams.get("ids") || "stanton").split(",").filter((i) => COORDS[i]).slice(0, 6);
+  const ids = (new URL(req.url).searchParams.get("ids") || "").split(",").filter((i) => BY_ID.has(i)).slice(0, 6);
   if (!ids.length) return NextResponse.json({ spots: [] });
-  const c = ids.map((i) => COORDS[i]);
+  const c = ids.map((i) => {
+    const r: any = BY_ID.get(i);
+    const top = r.maxEl || 2200, base = r.minEl || top - 800;
+    return { lat: r.lat, lon: r.lon, el: Math.round(top - (top - base) / 3) };
+  });
+  const key = process.env.OPEN_METEO_KEY;
   const q = new URLSearchParams({
     latitude: c.map((x) => x.lat).join(","), longitude: c.map((x) => x.lon).join(","), elevation: c.map((x) => x.el).join(","),
     daily: "snowfall_sum,temperature_2m_max,temperature_2m_min", current: "temperature_2m,snow_depth", timezone: "Europe/Vienna", forecast_days: "7",
   });
+  if (key) q.set("apikey", key);
+  const host = key ? "customer-api.open-meteo.com" : "api.open-meteo.com";
   let r: Response;
-  try { r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { next: { revalidate: 10800 } }); }
+  try { r = await fetch(`https://${host}/v1/forecast?${q}`, { next: { revalidate: 10800 } }); }
   catch { return NextResponse.json({ error: "forecast unavailable" }, { status: 502 }); }
   if (!r.ok) return NextResponse.json({ error: "forecast unavailable" }, { status: 502 });
   const j = await r.json();
@@ -20,7 +30,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     at: new Date().toISOString(),
     spots: arr.map((d: any, k: number) => ({
-      id: ids[k], depth: d.current?.snow_depth ?? null, temp: d.current?.temperature_2m ?? null,
+      id: ids[k], el: c[k].el, depth: d.current?.snow_depth ?? null, temp: d.current?.temperature_2m ?? null,
       days: d.daily.time.map((t: string, i: number) => ({ t, snow: d.daily.snowfall_sum[i], hi: d.daily.temperature_2m_max[i], lo: d.daily.temperature_2m_min[i] })),
     })),
   });

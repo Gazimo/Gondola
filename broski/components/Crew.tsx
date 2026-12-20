@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import type { Member, Card } from "@/lib/types";
 import Anthem from "./Anthem";
+import { browserClient } from "@/lib/supabase/client";
+import { TEMPLATES, JACKETS, PROPS, MAX_PHOTOS } from "@/lib/portrait";
 
 const ATTRS = [
   { k: "level", l: "Ski level", i: "🏔️" }, { k: "apres", l: "Après", i: "🍻" }, { k: "sleep", l: "Runs on no sleep", i: "😴" },
@@ -13,11 +15,26 @@ const W: Record<string, number> = { level: 2, apres: 1.5, sleep: 0.8, cook: 0.8,
 const ovrOf = (r: Record<string, number> = {}) => Math.round(Object.keys(W).reduce((a, k) => a + (r[k] ?? 75) * W[k], 0) / Object.values(W).reduce((a, b) => a + b, 0));
 const tierOf = (o: number) => (o >= 90 ? ["diamond", "Diamond"] : o >= 86 ? ["amethyst", "Amethyst"] : o >= 82 ? ["ruby", "Ruby"] : o >= 78 ? ["gold", "Gold"] : ["silver", "Silver"]);
 const barColor = (v: number) => (v >= 90 ? "#7FE7FF" : v >= 80 ? "#5BCF72" : v >= 60 ? "#F2C14E" : "#FF5D6C");
-// Anthem: Spotify's official embed; starts by itself once per session (see Anthem.tsx).
-const ANTHEM = "5IGUkmuTVroDG2PnaUiNFj";
+// Anthem: each crew picks a Spotify track; it starts once per session (see Anthem.tsx).
+export const trackId = (s?: string) => (s || "").match(/track[/:]([A-Za-z0-9]{10,40})/)?.[1] || (/^[A-Za-z0-9]{22}$/.test(s || "") ? s : undefined);
+
+// Portraits live in a private bucket; the card stores "sb:<path>" and shows a short-lived link.
+function useImage(src?: string) {
+  const [url, setUrl] = useState<string | undefined>(src && !src.startsWith("sb:") ? src : undefined);
+  useEffect(() => {
+    if (!src) { setUrl(undefined); return; }
+    if (!src.startsWith("sb:")) { setUrl(src); return; }
+    const sb = browserClient(); if (!sb) return;
+    let alive = true;
+    sb.storage.from("portraits").createSignedUrl(src.slice(3), 3600).then(({ data }: any) => { if (alive) setUrl(data?.signedUrl); });
+    return () => { alive = false; };
+  }, [src]);
+  return url;
+}
 
 function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
   const r = m.card.r || {};
+  const avatar = useImage(m.card.avatar);
   const o = ovrOf(r); const [tc, tl] = tierOf(o);
   const ref = useRef<HTMLElement>(null);
   const tilt = (e: React.PointerEvent) => {
@@ -32,7 +49,7 @@ function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
       <div className="inner">
         <div className="phwrap">
           <div className="ph"><div className="pimg">
-            {m.card.avatar ? <img src={m.card.avatar} alt={`${m.name}'s card photo`} /> : <div className="av-fallback">{m.name[0]}</div>}
+            {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : <div className="av-fallback">{m.name[0]}</div>}
           </div></div>
           <div className="ov"><div className="ovr">{o}<small>OVR</small></div><span className="tier">{tl}</span></div>
           <div className="nm"><div className="pname">{m.name}</div><div className="ppos">{m.card.pos || "Rookie"}</div></div>
@@ -51,15 +68,52 @@ function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
   );
 }
 
-function Editor({ m, onSave, onClose }: { m: Member; onSave: (c: Card) => void; onClose: () => void }) {
+function PortraitMaker({ tripId, onMade, initial }: { tripId: string; onMade: (path: string, opts: any) => void; initial?: Card["portrait"] }) {
+  const [opts, setOpts] = useState({ template: initial?.template || "card", jacket: initial?.jacket || JACKETS[0], prop: initial?.prop || "none", gear: "board" });
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const make = async () => {
+    if (!files.length) { setMsg("Add at least one photo of yourself."); return; }
+    setBusy(true); setMsg("Making your portrait. This can take up to a minute.");
+    const fd = new FormData(); fd.set("tripId", tripId); Object.entries(opts).forEach(([k, v]) => fd.set(k, v)); files.forEach((f) => fd.append("photo", f));
+    try {
+      const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
+      if (!r.ok) { setMsg(j.error || "Couldn't make it."); return; }
+      setPreview(j.url); onMade(j.path, opts); setMsg("Done. Save the card to keep it, or make another.");
+    } catch { setMsg("Couldn't reach the server."); } finally { setBusy(false); }
+  };
+  return (
+    <div className="panel">
+      <b>Make my portrait</b>
+      <div className="hint">Upload 1 to {MAX_PHOTOS} photos of yourself only. They go to the image model and aren&apos;t stored; the finished portrait is visible to this crew only.</div>
+      <div className="xform">
+        <select className="field" value={opts.template} onChange={(e) => setOpts({ ...opts, template: e.target.value })} aria-label="Scene">{TEMPLATES.map((t) => <option key={t.v} value={t.v}>{t.e} {t.l}</option>)}</select>
+        <select className="field" value={opts.gear} onChange={(e) => setOpts({ ...opts, gear: e.target.value })} aria-label="Gear"><option value="board">🏂 Snowboard</option><option value="ski">🎿 Skis</option></select>
+        <select className="field" value={opts.jacket} onChange={(e) => setOpts({ ...opts, jacket: e.target.value })} aria-label="Jacket colour">{JACKETS.map((j) => <option key={j}>{j}</option>)}</select>
+        <select className="field" value={opts.prop} onChange={(e) => setOpts({ ...opts, prop: e.target.value })} aria-label="Prop">{PROPS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}</select>
+        <input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles([...(e.target.files || [])].slice(0, MAX_PHOTOS))} aria-label="Your photos" />
+        <button className="btn small" type="button" disabled={busy} onClick={make}>{busy ? "Working…" : "Make it"}</button>
+      </div>
+      {preview && <img src={preview} alt="Your new portrait" style={{ maxWidth: 220, borderRadius: 10 }} />}
+      <span className="hint">{msg}</span>
+    </div>
+  );
+}
+
+function Editor({ m, onSave, onClose, tripId, canMake }: { m: Member; onSave: (c: Card) => void; onClose: () => void; tripId: string; canMake: boolean }) {
   const [c, setC] = useState<Card>({ r: {}, badges: [], ...m.card });
   const [badges, setBadges] = useState((m.card.badges || []).join(", "));
+  const portrait = canMake
+    ? <PortraitMaker tripId={tripId} initial={c.portrait} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { template: opts.template, jacket: opts.jacket, prop: opts.prop } }))} />
+    : <input className="field" placeholder="Photo link (https://…)" value={c.avatar?.startsWith("sb:") ? "" : c.avatar || ""} onChange={(e) => setC({ ...c, avatar: e.target.value })} />;
   return (
     <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
       <h3>Edit {m.name}&apos;s card</h3>
       <input className="field" placeholder="Position (e.g. Après Captain)" value={c.pos || ""} maxLength={40} onChange={(e) => setC({ ...c, pos: e.target.value })} />
       <input className="field" placeholder="Height · ski/board · level" value={c.meta || ""} maxLength={60} onChange={(e) => setC({ ...c, meta: e.target.value })} />
-      <input className="field" placeholder="Photo link (https://…)" value={c.avatar || ""} onChange={(e) => setC({ ...c, avatar: e.target.value })} />
+      {portrait}
       <input className="field" placeholder="Badges, comma separated (max 4)" value={badges} onChange={(e) => setBadges(e.target.value)} />
       <div className="cardedit">
         {ATTRS.map((a) => (
@@ -71,7 +125,7 @@ function Editor({ m, onSave, onClose }: { m: Member; onSave: (c: Card) => void; 
       </div>
       <div className="row">
         <button className="btn small" type="button" onClick={() => {
-          const avatar = c.avatar && /^https:\/\//.test(c.avatar) ? c.avatar : undefined;
+          const avatar = c.avatar && (/^https:\/\//.test(c.avatar) || c.avatar.startsWith("sb:")) ? c.avatar : undefined;
           onSave({ ...c, avatar, badges: badges.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 4) });
         }}>Save card</button>
         <button className="btn ghost small" type="button" onClick={onClose}>Cancel</button>
@@ -112,9 +166,9 @@ export default function Crew({ store }: { store: TripStore }) {
 
   return (
     <section className="sec">
-      <Anthem track={ANTHEM} />
+      <CrewExtras store={store} />
       {editing ? (
-        <Editor m={editing} onClose={() => setEdit(null)} onSave={async (c) => { await store.updateCard(editing.id, c); setEdit(null); }} />
+        <Editor m={editing} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} onSave={async (c) => { await store.updateCard(editing.id, c); setEdit(null); }} />
       ) : (
         <>
           <div className="cwrap">
@@ -143,5 +197,44 @@ export default function Crew({ store }: { store: TripStore }) {
         </>
       )}
     </section>
+  );
+}
+
+function CrewExtras({ store }: { store: TripStore }) {
+  const d = store.trip.details;
+  const id = trackId(d.anthem);
+  const [link, setLink] = useState(d.anthem || "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const poster = useImage(d.poster);
+  const withPortrait = store.members.filter((m) => m.card.avatar?.startsWith("sb:")).length;
+  const makePoster = async () => {
+    setBusy(true); setMsg("Making the crew poster. This can take up to a minute.");
+    const fd = new FormData(); fd.set("tripId", store.trip.id); fd.set("mode", "poster");
+    try {
+      const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
+      if (!r.ok) { setMsg(j.error || "Couldn't make it."); return; }
+      await store.updateDetails((x) => ({ ...x, poster: "sb:" + j.path })); setMsg("");
+    } catch { setMsg("Couldn't reach the server."); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      {id && <Anthem track={id} />}
+      <details className="panel">
+        <summary><b>Crew anthem & poster</b></summary>
+        <div className="row">
+          <input className="field" placeholder="Spotify track link" value={link} onChange={(e) => setLink(e.target.value)} />
+          <button className="btn ghost small" type="button" disabled={!!link && !trackId(link)} onClick={() => store.updateDetails((x) => ({ ...x, anthem: link || undefined }))}>Save anthem</button>
+        </div>
+        <div className="hint">Plays once per visit to Crew. Anyone not signed in to Spotify hears a 30-second preview.</div>
+        {store.live ? (
+          <div className="row">
+            <button className="btn small" type="button" disabled={busy || withPortrait < 2} onClick={makePoster}>{busy ? "Working…" : "Make the crew poster"}</button>
+            <span className="hint">{withPortrait < 2 ? "Needs portraits from at least two of you (Edit card → Make my portrait)." : msg}</span>
+          </div>
+        ) : <div className="hint">Portraits and the crew poster work on real trips. Start one from the home page.</div>}
+      </details>
+      {poster && <img src={poster} alt="Crew poster" style={{ width: "100%", borderRadius: 12 }} />}
+    </>
   );
 }

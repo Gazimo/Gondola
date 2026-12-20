@@ -2,6 +2,7 @@ export type Ratings = Record<string, number>;
 
 export type Card = {
   pos?: string;
+  portrait?: { template?: string; jacket?: string; prop?: string };
   meta?: string;
   badges?: string[];
   r?: Ratings;
@@ -15,13 +16,12 @@ export type Answers = {
   budget: number;
   skill: number;
   ride: string;
-  offday: string;
+  gear: string;
   prio: Record<string, number>;
   weeks: string[];
   nights: number;
   lodging: string;
   novelty: string;
-  vetoes: string[];
 };
 
 export type Response = Answers & { userId: string };
@@ -34,6 +34,7 @@ export type Expense = {
   paidBy: string;
   split: string[];
   createdAt: string;
+  kind?: "expense" | "payment";
 };
 
 export type Booking = {
@@ -51,9 +52,18 @@ export type Booking = {
 };
 
 export type TripDetails = {
+  stage?: "survey" | "shortlist" | "locked";
+  home?: string;
+  weeks?: string[];
+  shortlist?: string[];
+  vetoes?: Record<string, string>;
   locked?: string;
+  week?: string;
   history?: Record<string, string[]>;
   bookings?: Booking[];
+  anthem?: string;
+  poster?: string;
+  travel?: { outLand?: string; backTakeoff?: string };
 };
 
 export type Trip = { id: string; name: string; joinCode?: string; ownerId?: string; details: TripDetails };

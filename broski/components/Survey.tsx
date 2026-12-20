@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { PRIO, SKILL, RIDE, OFFDAY, WEEKS, LODGING, NOVELTY, RESORTS, clean, eur, groupParams, rankResorts } from "@/lib/engine";
+import { PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOMES, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import type { Answers } from "@/lib/types";
 
@@ -21,13 +21,44 @@ function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onCha
   );
 }
 
+function Setup({ store }: { store: TripStore }) {
+  const d = store.trip.details;
+  const weeks = tripWeeks(d);
+  const [add, setAdd] = useState("");
+  const save = (patch: any) => store.updateDetails((x) => ({ ...x, ...patch }));
+  return (
+    <details className="panel">
+      <summary><b>Trip setup</b> <span className="hint">· candidate weeks and home airport</span></summary>
+      <div className="q"><div className="lbl">Candidate weeks (start dates)</div>
+        <div className="chips">
+          {weeks.map((w) => (
+            <span className="chip" key={w}>{weekLabel(w)}{" "}
+              <button type="button" className="ldel" aria-label={`Remove ${weekLabel(w)}`} onClick={() => save({ weeks: weeks.filter((x) => x !== w) })}>×</button></span>
+          ))}
+        </div>
+        <div className="row">
+          <input className="field" type="date" value={add} onChange={(e) => setAdd(e.target.value)} aria-label="Add a start date" />
+          <button className="btn ghost small" type="button" disabled={!add || weeks.includes(add)} onClick={() => { save({ weeks: [...weeks, add].sort() }); setAdd(""); }}>Add week</button>
+        </div>
+      </div>
+      <div className="q"><label htmlFor="f-home">Home airport (for flight estimates)</label>
+        <select id="f-home" className="field" value={d.home || "TLV"} onChange={(e) => save({ home: e.target.value })}>
+          {HOMES.map((h: string) => <option key={h}>{h}</option>)}
+        </select>
+        <div className="hint">More home airports are coming. Real fares go in Travel.</div>
+      </div>
+    </details>
+  );
+}
+
 export default function Survey({ store }: { store: TripStore }) {
   const mine = store.responses.find((r) => r.userId === store.meId);
   const me = store.members.find((m) => m.id === store.meId);
+  const details = store.trip.details;
+  const weeks = tripWeeks(details);
   const [a, setA] = useState<Answers>(() => clean(mine || { name: me?.name || "" }));
   const [status, setStatus] = useState("");
   const set = (k: keyof Answers, v: any) => setA((x) => ({ ...x, [k]: v }));
-  const history = store.trip.details.history || {};
 
   const dirty = useMemo(() => {
     if (!mine) return true;
@@ -37,12 +68,12 @@ export default function Survey({ store }: { store: TripStore }) {
 
   const preview = useMemo(() => {
     const others = store.responses.filter((r) => r.userId !== store.meId);
-    const base = rankResorts(groupParams(store.responses), history);
-    const next = rankResorts(groupParams([...others, clean(a)]), history);
+    const base = rankResorts(groupParams(store.responses, details), details);
+    const next = rankResorts(groupParams([...others, clean(a)], details), details);
     const pos: Record<string, { i: number; score: number }> = {};
     base.forEach((x: any, i: number) => (pos[x.r.id] = { i, score: x.score }));
     return next.slice(0, 5).map((x: any, i: number) => ({ ...x, mv: pos[x.r.id] ? pos[x.r.id].i - i : 0, ds: pos[x.r.id] ? x.score - pos[x.r.id].score : 0 }));
-  }, [a, store.responses, store.meId, history]);
+  }, [a, store.responses, store.meId, details]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,8 +83,11 @@ export default function Survey({ store }: { store: TripStore }) {
     catch { setStatus("Couldn't save. Try again."); }
   };
 
+  const isOwner = me?.role === "owner";
   return (
     <section className="sec">
+      {isOwner && <Setup store={store} />}
+      {details.stage && details.stage !== "survey" && <div className="editing">The shortlist is out. You can still change your answers; they move the order inside the shortlist.</div>}
       {mine && <div className="editing">✏️ <b>Your saved answers.</b> Tweak anything, watch the preview, then hit <b>Update</b>.</div>}
       <form className="sec" onSubmit={save} noValidate>
         <div className="panel">
@@ -64,14 +98,14 @@ export default function Survey({ store }: { store: TripStore }) {
             <div className="hint">Flights, lodging, pass, rental and food: <b className="money">{eur(a.budget)}</b></div></div>
           <div className="q"><div className="lbl">Your level</div><Opts list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /></div>
           <div className="q"><div className="lbl">Ski or snowboard?</div><Opts list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /></div>
-          <div className="q"><div className="lbl">Every day on the mountain?</div><Opts list={OFFDAY} value={a.offday} onChange={(v) => set("offday", v)} /></div>
+          <div className="q"><div className="lbl">Gear</div><Opts list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></div>
         </div>
         <div className="panel">
-          <div className="q"><div className="lbl">How much does each of these matter?</div><div className="hint">1 = don&apos;t care, 5 = deal-breaker</div></div>
+          <div className="q"><div className="lbl">How much does each of these matter?</div><div className="hint">1 = don&apos;t care, 5 = deal-breaker. Each one is scored from measured data.</div></div>
           <div className="prio">
             {PRIO.map((p: any) => (
               <div key={p.k} style={{ display: "contents" }}>
-                <label htmlFor={"pr-" + p.k}>{p.l}</label>
+                <label htmlFor={"pr-" + p.k} title={p.h}>{p.l}</label>
                 <div className="sl"><input id={"pr-" + p.k} type="range" min={1} max={5} step={1} value={a.prio[p.k]} onChange={(e) => set("prio", { ...a.prio, [p.k]: +e.target.value })} /></div>
                 <span className="v">{a.prio[p.k]}</span>
               </div>
@@ -79,14 +113,14 @@ export default function Survey({ store }: { store: TripStore }) {
           </div>
         </div>
         <div className="panel">
-          <div className="q"><div className="lbl">Which week works?</div><Opts list={WEEKS} value={a.weeks} multi onChange={(v) => set("weeks", v)} /></div>
+          <div className="q"><div className="lbl">Which weeks work for you?</div>
+            <Opts list={weeks.map((w) => ({ v: w, l: weekLabel(w, a.nights), e: "📅" }))} value={a.weeks.filter((w) => weeks.includes(w))} multi onChange={(v) => set("weeks", v)} /></div>
           <div className="q"><label htmlFor="f-nights">Trip length</label>
             <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>
-              <option value={3}>3 nights</option><option value={4}>4 nights</option><option value={5}>5 nights</option></select></div>
+              {[3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>
           <div className="q"><div className="lbl">Where should we sleep?</div><Opts list={LODGING} value={a.lodging} onChange={(v) => set("lodging", v)} /></div>
-          <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /></div>
-          <div className="q"><div className="lbl">Anywhere you refuse to go?</div>
-            <Opts list={RESORTS.map((r: any) => ({ v: r.id, l: r.name.split(" (")[0] }))} value={a.vetoes} multi onChange={(v) => set("vetoes", v)} /></div>
+          <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} />
+            <div className="hint">Mark where the crew has been in the Resorts tab.</div></div>
         </div>
 
         <aside className={"impact" + (dirty ? " dirty" : "")} aria-live="polite">
@@ -96,7 +130,7 @@ export default function Survey({ store }: { store: TripStore }) {
             {preview.map((x: any, i: number) => (
               <li key={x.r.id}><span className="hint">#{i + 1}</span>{" "}
                 {x.mv > 0 ? <span className="up">▲{x.mv}</span> : x.mv < 0 ? <span className="dn">▼{-x.mv}</span> : <span className="eq">–</span>}
-                <b>{x.r.name.split(" (")[0]}</b>{x.score} pts{x.ds ? <span className={x.ds > 0 ? "up" : "dn"}> {x.ds > 0 ? "+" : ""}{x.ds}</span> : null}</li>
+                <b>{x.r.label}</b>{x.score} pts{x.ds ? <span className={x.ds > 0 ? "up" : "dn"}> {x.ds > 0 ? "+" : ""}{x.ds}</span> : null}</li>
             ))}
           </ol>
         </aside>

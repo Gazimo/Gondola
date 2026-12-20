@@ -62,7 +62,7 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
     if (t.data) setTrip({ id: t.data.id, name: t.data.name, joinCode: t.data.join_code, ownerId: t.data.owner, details: t.data.details || {} });
     if (m.data) setMembers(m.data.map((x: any) => ({ id: x.user_id, name: x.display_name, role: x.role, card: x.card || {} })));
     if (r.data) setResponses(r.data.map((x: any) => ({ ...clean(x.data), userId: x.user_id })));
-    if (e.data) setExpenses(e.data.map((x: any) => ({ id: x.id, what: x.what, amount: Number(x.amount), cur: x.cur, paidBy: x.paid_by, split: x.split, createdAt: x.created_at })));
+    if (e.data) setExpenses(e.data.map((x: any) => ({ id: x.id, what: x.what, amount: Number(x.amount), cur: x.cur, paidBy: x.paid_by, split: x.split, createdAt: x.created_at, kind: x.kind === "payment" ? "payment" : "expense" })));
   }, [id, sb]);
 
   useEffect(() => {
@@ -94,7 +94,7 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
       if (error) throw error; await load();
     },
     addExpense: async (e) => {
-      const { error } = await sb.from("expenses").insert({ trip_id: id, what: e.what, amount: e.amount, cur: e.cur, paid_by: e.paidBy, split: e.split });
+      const { error } = await sb.from("expenses").insert({ trip_id: id, what: e.what, amount: e.amount, cur: e.cur, paid_by: e.paidBy, split: e.split, kind: e.kind || "expense" });
       if (error) throw error; await load();
     },
     deleteExpense: async (eid) => { await sb.from("expenses").delete().eq("id", eid); await load(); },
