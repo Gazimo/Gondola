@@ -44,6 +44,13 @@ export default function TripApp(props: Props) {
             : <span className="banner">Demo crew · changes stay in this tab</span>}
         </div>
         <h1>{store.trip.name}</h1>
+        {!store.live && (
+          <div className="guide">
+            <span>You&apos;re <b>Max</b>, the organizer. Leo and Sam already answered the survey.</span>
+            <span className="hint">Try it: open <b>Ranking</b>, make the shortlist, veto one resort, then lock the resort and the week.</span>
+            <Link className="btn small" href="/login?next=/new">Start a real trip</Link>
+          </div>
+        )}
         {store.peers.length > 0 && (
           <div className="online"><span className="dot" />
             <span>{store.peers.length === 1 ? "Online now" : `${store.peers.length} online now`}</span>

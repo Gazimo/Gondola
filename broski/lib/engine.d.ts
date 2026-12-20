@@ -4,7 +4,7 @@ export const RESORT_DATA: { builtAt: string; count: number; enrichNote: string }
 export const PRIO: any[]; export const SKILL: any[]; export const RIDE: any[]; export const GEAR: any[];
 export const LODGING: any[]; export const NOVELTY: any[]; export const SHORTLIST_SIZE: number;
 export const FLIGHTS: Record<string, Record<string, number>>; export const HOMES: string[];
-export const PASS_SOURCED: any[]; export const RESORTS: any[]; export const CRIT_LABEL: Record<string, string>;
+export const PASS_SOURCED: any[]; export function niceName(name: string): string; export const RESORTS: any[]; export const CRIT_LABEL: Record<string, string>;
 export function weekLabel(start: string, nights?: number): string;
 export function defaultWeeks(now?: Date): string[];
 export function tripWeeks(details?: TripDetails): string[];

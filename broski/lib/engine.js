@@ -69,9 +69,22 @@ const E = ENRICH.resorts || {};
 // Multi-resort pass networks that OpenSkiData lists as one area, but that aren't one connected
 // ski area. They would always win on size, so they stay out of the candidate pool.
 const UMBRELLA = /^(dolomiti-superski|ski-amade|zillertal-superskipass|ski-alpin-card)/;
+// OpenSkiData names list every village and language ("Seiser Alm - Mont de Sëuc - Alpe di Siusi, Seiser Alm, ...").
+// Keep the first name, at most two linked areas, and a short place in brackets.
+export function niceName(name) {
+  let n = String(name).trim(), tail = "";
+  const m = n.match(/\s*\(([^)]*)\)$/);
+  if (m) { n = n.slice(0, m.index); if (!/ [-–] /.test(m[1]) && m[1].length <= 20) tail = ` (${m[1]})`; }
+  n = n.split(", ")[0];
+  const parts = n.split(/\s+[-–]\s+/).map((x, i) => (i ? x.split("/")[0] : x).trim()).filter(Boolean);
+  const seen = new Set(); const out = [];
+  for (const x of parts) { const k = x.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(x); } }
+  return out.slice(0, 2).join(" – ").replace(/\u200b/g, "") + tail;
+}
+
 export const RESORTS = DATA.resorts.filter((r) => !UMBRELLA.test(r.id)).map((r) => {
   const e = E[r.id] || {};
-  return { ...r, snowHist: e.snow || null, bars: typeof e.bars === "number" ? e.bars : null, label: r.name.replace(/\s*\(.*\)$/, "") };
+  return { ...r, snowHist: e.snow || null, bars: typeof e.bars === "number" ? e.bars : null, label: niceName(r.name) };
 });
 export const byId = (id) => RESORTS.find((r) => r.id === id);
 

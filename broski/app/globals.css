@@ -320,3 +320,18 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .thbtn{all:unset;cursor:pointer;font:inherit}
 .thbtn[aria-pressed="true"]{color:var(--accent)}
 details.panel>summary{cursor:pointer}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:13px;color:var(--muted)}
+.fld>span{font-weight:600}
+.fld .field{width:100%;height:42px;box-sizing:border-box}
+.tgrid{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+@media (max-width:720px){.tgrid{grid-template-columns:1fr 1fr}.tgrid .wide{grid-column:1/-1}}
+.skidays{margin:0}.skidays .money{font-size:22px;margin-right:4px}
+.opt .e{margin-right:6px}
+details.panel{padding:14px 18px}
+details.panel>summary{list-style-position:inside}
+details.panel[open]>summary{margin-bottom:4px}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:4px 0}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.guide{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0 12px;font-size:14px}
+.guide .btn{margin-left:auto}
+@media (max-width:560px){.guide .btn{margin-left:0}}
