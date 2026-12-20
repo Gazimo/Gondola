@@ -44,7 +44,9 @@ With no environment variables, Gondola runs in **demo mode** (`/demo`): a fictio
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. In the SQL editor, run `supabase/schema.sql`. It creates the tables, row-level security, and the private `portraits` storage bucket. It's safe to run again after updates, except the last line (`alter publication`), which you can skip the second time.
-3. Authentication → Providers → **Google**: turn it on and add your Google OAuth client ID and secret.
+3. Authentication → Sign In / Providers → **Allow anonymous sign-ins**: on. Riders join with just a name on their device.
+   Email links work too, but Supabase's built-in mail only reaches your Supabase team until you add your own SMTP.
+   Google is optional: turn it on there with your OAuth client, then set `NEXT_PUBLIC_GOOGLE_AUTH=1` in Vercel.
 4. Authentication → URL configuration: set the Site URL to your Vercel URL and add `https://<your-domain>/auth/callback` to the redirect URLs.
 5. Copy `.env.example` to `.env.local` and fill in the values.
 
