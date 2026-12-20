@@ -1,0 +1,43 @@
+name: Refresh resort data
+
+# Rebuilds broski/data/resorts.json from OpenSkiData once a week.
+# OpenSkiData allows at most one automated download per day.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+  push:
+    paths:
+      - "broski/scripts/build-resorts.mjs"
+      - "broski/lib/geo.mjs"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: resorts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: broski
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: broski/package-lock.json
+      - run: npm ci
+      - run: node scripts/build-resorts.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "gondola-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/resorts.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Refresh resort data from OpenSkiData"
+          git push
