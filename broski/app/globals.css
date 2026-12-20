@@ -335,3 +335,5 @@ details.panel[open]>summary{margin-bottom:4px}
 .guide{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0 12px;font-size:14px}
 .guide .btn{margin-left:auto}
 @media (max-width:560px){.guide .btn{margin-left:0}}
+details.panel{display:block}
+details.panel[open]{display:flex}

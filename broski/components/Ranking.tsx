@@ -107,7 +107,7 @@ export default function Ranking({ store }: { store: TripStore }) {
       <div className="panel">
         <h3>Week</h3>
         <div className="chips">
-          {weeks.map((w) => <span key={w} className={"chip" + (w === week ? " good" : "")}>{weekLabel(w, g.nights)} · {g.weekVotes[w] || 0} votes</span>)}
+          {weeks.map((w) => <span key={w} className={"chip" + (w === week ? " good" : "")}>{weekLabel(w, g.nights)} · {g.weekVotes[w] || 0} {(g.weekVotes[w] || 0) === 1 ? "vote" : "votes"}</span>)}
         </div>
         {isOwner && week && <div className="row"><button className="btn ghost small" type="button" onClick={() => save({ week })}>{d.week === week ? "Week locked ✓" : `Lock ${weekLabel(week, g.nights)}`}</button></div>}
       </div>
@@ -117,7 +117,7 @@ export default function Ranking({ store }: { store: TripStore }) {
           <Row key={x.r.id} x={x} pos={x.r.id === d.locked ? "🔒" : i + 1}>
             <div className="row">
               {stage === "shortlist" && <button className="btn ghost small" type="button" onClick={() => save({ vetoes: { ...vetoes, [store.meId!]: myVeto === x.r.id ? undefined : x.r.id } })}>{myVeto === x.r.id ? "Take back my veto" : "Veto"}</button>}
-              {isOwner && x.r.id !== d.locked && <button className="btn small" type="button" onClick={() => save({ stage: "locked", locked: x.r.id, week: d.week || week || undefined })}>🔒 Lock this resort</button>}
+              {isOwner && x.r.id !== d.locked && <button className="btn small" type="button" onClick={() => save({ stage: "locked", locked: x.r.id, week: d.week || week || undefined })}>Lock this resort</button>}
             </div>
           </Row>
         ))}
