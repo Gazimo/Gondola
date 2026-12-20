@@ -1,6 +1,6 @@
 import type { Trip, Member, Response, Expense } from "./types";
 
-// A fictional crew so anyone can try BroSki without signing in. Nothing here is real.
+// A fictional crew so anyone can try Gondola without signing in. Nothing here is real.
 export const DEMO_TRIP: Trip = {
   id: "demo",
   name: "Alps 2027 · Demo crew",

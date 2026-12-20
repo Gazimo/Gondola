@@ -1,4 +1,4 @@
--- BroSki schema. Run once in the Supabase SQL editor.
+-- Gondola schema. Run once in the Supabase SQL editor.
 
 create extension if not exists pgcrypto;
 

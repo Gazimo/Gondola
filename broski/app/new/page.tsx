@@ -19,7 +19,7 @@ export default async function NewTrip() {
   if (!data.user) redirect("/login?next=/new");
   return (
     <div className="wrap">
-      <Link className="brand" href="/">Bro<span>Ski</span></Link>
+      <Link className="brand" href="/">Gon<span>dola</span></Link>
       <form action={create} className="panel" style={{ maxWidth: 480 }}>
         <h2>New trip</h2>
         <input className="field" name="name" placeholder="e.g. Alps 2027" maxLength={80} required />

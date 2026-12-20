@@ -40,4 +40,5 @@ jobs:
           git add data/resorts.json
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Refresh resort data from OpenSkiData"
+          git pull --rebase
           git push

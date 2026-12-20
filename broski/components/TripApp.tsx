@@ -24,9 +24,9 @@ export default function TripApp(props: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    try { const t = localStorage.getItem("broski-tab"); if (t && TABS.some(([k]) => k === t)) setTab(t); } catch {}
+    try { const t = localStorage.getItem("gondola-tab"); if (t && TABS.some(([k]) => k === t)) setTab(t); } catch {}
   }, []);
-  const go = (t: string) => { setTab(t); store.setTab(t); try { localStorage.setItem("broski-tab", t); } catch {} };
+  const go = (t: string) => { setTab(t); store.setTab(t); try { localStorage.setItem("gondola-tab", t); } catch {} };
 
   const invite = async () => {
     if (!store.trip.joinCode) return;
@@ -38,7 +38,7 @@ export default function TripApp(props: Props) {
     <div className="wrap">
       <header>
         <div className="topbar">
-          <Link className="brand" href="/">Bro<span>Ski</span></Link>
+          <Link className="brand" href="/">Gon<span>dola</span></Link>
           {store.live ? <button className="btn ghost small" onClick={invite}>{copied ? "Link copied ✓" : "Invite the crew"}</button>
             : <span className="banner">Demo crew · changes stay in this tab</span>}
         </div>

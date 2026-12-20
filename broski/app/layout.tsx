@@ -2,7 +2,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "BroSki · group ski-trip planner",
+  title: "Gondola · group ski-trip planner",
   description: "Survey → ranking → booked trip, with split costs, live snow and crew cards.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
