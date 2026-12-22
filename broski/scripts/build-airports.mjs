@@ -2,7 +2,7 @@
 // from OurAirports (public domain). Runs in GitHub Actions; the result is committed.
 import { writeFileSync } from "node:fs";
 
-const URL = "https://davidmegginson.github.io/ourairports-data/airports.csv";
+const SRC = "https://davidmegginson.github.io/ourairports-data/airports.csv";
 const MIN = 300;
 
 function parseCsv(text) {
@@ -19,7 +19,7 @@ function parseCsv(text) {
   return rows;
 }
 
-const res = await fetch(URL);
+const res = await fetch(SRC);
 if (!res.ok) throw new Error(`download failed: ${res.status}`);
 const [head, ...rows] = parseCsv(await res.text());
 const col = Object.fromEntries(head.map((h, i) => [h, i]));
