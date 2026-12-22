@@ -440,3 +440,4 @@ th.n .thbtn{align-items:flex-end}
 .triplist{display:flex;flex-direction:column;gap:6px}
 .tripitem{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
 .tripitem:hover{border-color:var(--accent)}
+.day .tt i{display:inline;width:auto;height:auto;background:none;border-radius:0}

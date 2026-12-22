@@ -12,7 +12,7 @@ export default async function Home() {
     <div className="wrap">
       <div className="topbar">
         <Link className="brand" href="/">Gon<span>dola</span></Link>
-        {hasSupabase && <AccountMenu />}
+        {hasSupabase && <AccountMenu initial={user ? { name: user.user_metadata?.full_name || user.email?.split("@")[0] || "You", email: user.email || undefined, anon: !!(user as any).is_anonymous } : null} />}
       </div>
       {trips.length > 0 && (
         <section className="panel">

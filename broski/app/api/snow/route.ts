@@ -35,7 +35,7 @@ export async function GET(req: Request) {
         const fl = (d.hourly?.freezing_level_height || []).slice(i * 24, i * 24 + 24).filter((v: any) => v != null);
         return {
           t, snow: d.daily.snowfall_sum[i], hi: d.daily.temperature_2m_max[i], lo: d.daily.temperature_2m_min[i],
-          code: d.daily.weather_code?.[i] ?? null, wind: d.daily.wind_speed_10m_max?.[i] ?? null, rain: Math.max(0, (d.daily.precipitation_sum?.[i] ?? 0) - (d.daily.snowfall_sum[i] ?? 0) / 7),
+          code: d.daily.weather_code?.[i] ?? null, wind: d.daily.wind_speed_10m_max?.[i] ?? null, rain: Math.max(0, (d.daily.precipitation_sum?.[i] ?? 0) - (d.daily.snowfall_sum[i] ?? 0) / 0.7),
           freeze: fl.length ? Math.round(Math.max(...fl) / 50) * 50 : null,
         };
       }),

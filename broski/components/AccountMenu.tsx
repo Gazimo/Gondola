@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 
-type U = { name: string; email?: string; anon: boolean };
+export type U = { name: string; email?: string; anon: boolean };
 
 // The signed-in rider's menu in the top bar: who you are, keep your account on other devices, sign out.
-export default function AccountMenu({ next }: { next?: string }) {
+export default function AccountMenu({ next, initial }: { next?: string; initial?: U | null }) {
   const sb = browserClient();
-  const [u, setU] = useState<U | null | undefined>(undefined);
+  const [u, setU] = useState<U | null | undefined>(initial);
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
   const ref = useRef<HTMLDetailsElement>(null);

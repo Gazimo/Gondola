@@ -48,7 +48,7 @@ export default function Snow({ store }: { store: TripStore }) {
           const next3 = sum(sp.days.slice(0, 3)), later = sum(sp.days.slice(3));
           const best = sp.days.reduce((a, d) => (d.snow > (a?.snow || 0) ? d : a), null as Day | null);
           const mx = Math.max(10, ...sp.days.map((d) => d.snow || 0));
-          const rainy = sp.days.filter((d) => d.rain >= 2 && (d.freeze ?? 0) > sp.el);
+          const rainy = sp.days.filter((d) => d.rain >= 2 && d.hi > 1 && (d.freeze ?? 0) > sp.el);
           return (
             <article className="sr" key={sp.id} data-locked={sp.id === locked || undefined}>
               <header className="sr-h"><b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b><span className="hint">forecast at {sp.el.toLocaleString("en-US")} m</span></header>
@@ -64,7 +64,7 @@ export default function Snow({ store }: { store: TripStore }) {
                   <div className={"day" + (i === 0 ? " today" : "")} key={d.t}>
                     <span className="wd">{i === 0 ? "Today" : wd(d.t)}</span>
                     <span className="sky" aria-hidden>{sky(d.code)}</span>
-                    <span className="barbox"><span className="bar" style={{ height: `${Math.round(6 + (94 * (d.snow || 0)) / mx)}%` }} /></span>
+                    <span className="barbox">{d.snow >= 0.5 && <span className="bar" style={{ height: `${Math.round(8 + (92 * d.snow) / mx)}%` }} />}</span>
                     <span className="cm">{d.snow >= 0.5 ? `${Math.round(d.snow)} cm` : "–"}</span>
                     <span className="tt">{Math.round(d.hi)}° <i>{Math.round(d.lo)}°</i></span>
                     {d.wind != null && <span className="wind" title="Max wind">{Math.round(d.wind)} km/h</span>}
