@@ -41,7 +41,7 @@ export function topTraits(r: Record<string, number> = {}, n = 2) {
   return Object.entries(r).filter(([k, v]) => TRAIT_PROPS[k] && typeof v === "number" && v > 75).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
 }
 
-const STYLE = "Photorealistic, like a sports-brand campaign photo: shot on a full-frame camera with an 85mm lens, real skin texture, real fabric with light snow dust and grime on the jacket, sharp detail, rich saturated colour. Not a 3D render, not CGI, not a video-game character, not an illustration, not airbrushed. Keep the person's face, age, skin tone, hair and facial hair exactly as in the reference photos. No text, no letters, no logos, no brand names, no watermarks.";
+const STYLE = "Photorealistic, like a sports-brand campaign photo: shot on a full-frame camera with an 85mm lens, real skin texture, sharp detail, rich saturated colour. Snow everywhere: flakes falling through the air in front of and behind the person, some caught sharp and glowing in the rim light, others soft out-of-focus bokeh; a dusting of snow on the hair, shoulders and backpack straps; small sparkles where the light catches ice crystals and the goggle lenses. Real fabric with snow and grime on the jacket. Not a 3D render, not CGI, not a video-game character, not an illustration, not airbrushed. The face must be instantly recognisable as the same person: keep the face shape, features, age, skin tone, hair colour, hair length and facial hair exactly as in the reference photos, and keep the true hair colour even under coloured light. No text, no letters, no logos, no brand names, no watermarks.";
 
 export type PortraitOpts = { background: string; light: string; kit: string; gear: "ski" | "board"; traits: string[] };
 

@@ -32,6 +32,23 @@ function useImage(src?: string) {
   return url;
 }
 
+// Falling snow over the card photo, in two layers (behind and in front of the rider). Seeded by name
+// so the server and the browser draw the same flakes.
+function Snow({ layer, seed }: { layer: "back" | "front"; seed: string }) {
+  let h = 0; for (const ch of seed + layer) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 2 ** 32; };
+  const n = layer === "back" ? 26 : 14;
+  return (
+    <svg className={`snow ${layer}`} viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => {
+        const r = layer === "back" ? 0.6 + rnd() * 1.1 : 1.2 + rnd() * 1.8;
+        const dur = (layer === "back" ? 9 : 5) + rnd() * 5;
+        return <circle key={i} className="flake" cx={(rnd() * 200).toFixed(1)} cy={(rnd() * 30 - 20).toFixed(1)} r={r.toFixed(2)} fill="#fff" opacity={(0.45 + rnd() * 0.5).toFixed(2)} style={{ animationDuration: `${dur.toFixed(1)}s`, animationDelay: `-${(rnd() * dur).toFixed(1)}s` }} />;
+      })}
+    </svg>
+  );
+}
+
 function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
   const r = m.card.r || {};
   const avatar = useImage(m.card.avatar);
@@ -41,16 +58,23 @@ function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
     const el = ref.current; if (!el) return; const b = el.getBoundingClientRect();
     const x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
     el.classList.add("live"); el.style.setProperty("--rx", `${(y * -9).toFixed(2)}deg`); el.style.setProperty("--ry", `${(x * 11).toFixed(2)}deg`);
-    el.style.setProperty("--px", `${(x * -10).toFixed(1)}px`); el.style.setProperty("--py", `${(y * -8).toFixed(1)}px`);
+    el.style.setProperty("--px", `${(x * -10).toFixed(1)}px`); el.style.setProperty("--gx", `${Math.round((x + 0.5) * 100)}%`); el.style.setProperty("--py", `${(y * -8).toFixed(1)}px`);
   };
   const reset = () => { const el = ref.current; if (!el) return; el.classList.remove("live"); ["--rx", "--ry", "--px", "--py"].forEach((p) => el.style.setProperty(p, "0")); };
   return (
     <article ref={ref} className={`pc t-${tc}`} onPointerMove={tilt} onPointerLeave={reset}>
       <div className="inner">
         <div className="phwrap">
-          <div className="ph"><div className="pimg">
-            {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : <div className="av-fallback">{m.name[0]}</div>}
-          </div></div>
+          <div className="ph">
+            <Snow layer="back" seed={m.name} />
+            <div className="pimg">
+              {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : <div className="av-fallback">{m.name[0]}</div>}
+            </div>
+            <i className="sweep" />
+            <i className="glare" style={{ left: "72%", top: "18%" }} />
+            <i className="glare" style={{ left: "24%", top: "62%", animationDelay: "1.7s" }} />
+            <Snow layer="front" seed={m.name} />
+          </div>
           <div className="ov"><div className="ovr">{o}<small>OVR</small></div><span className="tier">{tl}</span></div>
           <div className="nm"><div className="pname">{m.name}</div><div className="ppos">{m.card.pos || "Rookie"}</div></div>
         </div>
