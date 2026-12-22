@@ -339,3 +339,6 @@ details.panel{display:block}
 details.panel[open]{display:flex}
 details.more{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 details.more>summary{cursor:pointer;color:var(--muted);font-size:13px}
+.panel>.btn{align-self:flex-start}
+.steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.steps{grid-template-columns:1fr 1fr}}
