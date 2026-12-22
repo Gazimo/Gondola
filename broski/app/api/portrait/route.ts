@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { serverClient } from "@/lib/supabase/server";
-import { portraitPrompt, posterPrompt, MAX_PHOTOS, MAX_BYTES, OK_TYPES } from "@/lib/portrait";
+import { portraitPrompt, posterPrompt, topTraits, DEFAULTS, MAX_PHOTOS, MAX_BYTES, OK_TYPES } from "@/lib/portrait";
 
 // POST /api/portrait — makes a crew image with Gemini's image model and stores it in the
 // private "portraits" bucket under <trip id>/. Uploaded selfies are sent to the model and
@@ -83,7 +83,10 @@ export async function POST(req: Request) {
       for (const f of files) {
         if (!OK_TYPES.includes(f.type) || f.size > MAX_BYTES) return NextResponse.json({ error: "Photos must be JPEG, PNG or WebP, up to 5 MB each." }, { status: 400 });
       }
-      parts.push({ text: portraitPrompt({ template: String(form.get("template") || "card"), jacket: String(form.get("jacket") || ""), prop: String(form.get("prop") || "none"), gear: form.get("gear") === "board" ? "board" : "ski" }) });
+      const { data: trip } = await sb.from("trips").select("details").eq("id", tripId).single();
+      let stats: Record<string, number> = {};
+      try { stats = JSON.parse(String(form.get("stats") || "{}")); } catch {}
+      parts.push({ text: portraitPrompt({ background: String(form.get("background") || DEFAULTS.background), light: String(form.get("light") || DEFAULTS.light), kit: String((trip?.details as any)?.crewKit || DEFAULTS.kit), gear: form.get("gear") === "board" ? "board" : "ski", traits: topTraits(stats) }) });
       for (const f of files) parts.push({ inline_data: { mime_type: f.type, data: Buffer.from(await f.arrayBuffer()).toString("base64") } });
     }
     const img = await generate(parts);

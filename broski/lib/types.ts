@@ -2,7 +2,7 @@ export type Ratings = Record<string, number>;
 
 export type Card = {
   pos?: string;
-  portrait?: { template?: string; jacket?: string; prop?: string };
+  portrait?: { background?: string; light?: string; gear?: string };
   meta?: string;
   badges?: string[];
   r?: Ratings;
@@ -62,6 +62,7 @@ export type TripDetails = {
   history?: Record<string, string[]>;
   bookings?: Booking[];
   anthem?: string;
+  crewKit?: string;
   poster?: string;
   travel?: { outLand?: string; backTakeoff?: string };
 };

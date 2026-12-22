@@ -4,7 +4,7 @@ import type { TripStore } from "@/lib/useTrip";
 import type { Member, Card } from "@/lib/types";
 import Anthem from "./Anthem";
 import { browserClient } from "@/lib/supabase/client";
-import { TEMPLATES, JACKETS, PROPS, MAX_PHOTOS } from "@/lib/portrait";
+import { BACKGROUNDS, LIGHTS, KITS, DEFAULTS, topTraits, MAX_PHOTOS } from "@/lib/portrait";
 
 const ATTRS = [
   { k: "level", l: "Ski level", i: "🏔️" }, { k: "apres", l: "Après", i: "🍻" }, { k: "sleep", l: "Runs on no sleep", i: "😴" },
@@ -86,22 +86,25 @@ function useImagesReady() {
   return ready;
 }
 
-function PortraitMaker({ tripId, onMade, initial }: { tripId: string; onMade: (path: string, opts: any) => void; initial?: Card["portrait"] }) {
-  const [opts, setOpts] = useState({ template: initial?.template || "card", jacket: initial?.jacket || JACKETS[0], prop: initial?.prop || "none", gear: "board" });
+const TRAIT_LABEL: Record<string, string> = Object.fromEntries(ATTRS.map((x) => [x.k, x.l]));
+
+function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string; onMade: (path: string, opts: any) => void; initial?: Card["portrait"]; stats: Record<string, number>; kit: string }) {
+  const [opts, setOpts] = useState({ background: initial?.background || DEFAULTS.background, light: initial?.light || DEFAULTS.light, gear: initial?.gear || "board" });
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const ready = useImagesReady();
+  const traits = topTraits(stats);
   const make = async () => {
     if (busy) return;
     if (!files.length) { setMsg("Add at least one photo of yourself."); return; }
     setBusy(true); setMsg("Making your portrait. This can take up to a minute.");
-    const fd = new FormData(); fd.set("tripId", tripId); Object.entries(opts).forEach(([k, v]) => fd.set(k, v)); files.forEach((f) => fd.append("photo", f));
+    const fd = new FormData(); fd.set("tripId", tripId); Object.entries(opts).forEach(([k, v]) => fd.set(k, v)); fd.set("stats", JSON.stringify(stats)); files.forEach((f) => fd.append("photo", f));
     try {
       const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
       if (!r.ok) { setMsg(j.error || "Couldn't make it."); return; }
-      setPreview(j.url); onMade(j.path, opts); setMsg("Done. Save the card to keep it, or make another.");
+      setPreview(j.url); setFiles([]); onMade(j.path, opts); setMsg("Done. Save the card to keep it.");
     } catch { setMsg("Couldn't reach the server."); } finally { setBusy(false); }
   };
   return (
@@ -109,13 +112,14 @@ function PortraitMaker({ tripId, onMade, initial }: { tripId: string; onMade: (p
       <b>Make my portrait</b>
       <div className="hint">Upload 1 to {MAX_PHOTOS} photos of yourself only. They go to the image model and aren&apos;t stored; the finished portrait is visible to this crew only.</div>
       <div className="tgrid">
-        <label className="fld"><span>Scene</span><select className="field" value={opts.template} onChange={(e) => setOpts({ ...opts, template: e.target.value })}>{TEMPLATES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
+        <label className="fld"><span>Background</span><select className="field" value={opts.background} onChange={(e) => setOpts({ ...opts, background: e.target.value })}>{BACKGROUNDS.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
+        <label className="fld"><span>Light</span><select className="field" value={opts.light} onChange={(e) => setOpts({ ...opts, light: e.target.value })}>{LIGHTS.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
         <label className="fld"><span>Gear</span><select className="field" value={opts.gear} onChange={(e) => setOpts({ ...opts, gear: e.target.value })}><option value="board">Snowboard</option><option value="ski">Skis</option></select></label>
-        <label className="fld"><span>Jacket</span><select className="field" value={opts.jacket} onChange={(e) => setOpts({ ...opts, jacket: e.target.value })}>{JACKETS.map((j) => <option key={j}>{j}</option>)}</select></label>
-        <label className="fld"><span>Prop</span><select className="field" value={opts.prop} onChange={(e) => setOpts({ ...opts, prop: e.target.value })}>{PROPS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}</select></label>
+        <div className="fld"><span>Crew kit</span><div className="field" style={{ display: "flex", alignItems: "center" }}>{(KITS.find((k) => k.v === kit) || KITS[0]).l}</div></div>
       </div>
+      <div className="hint">{traits.length ? `Details from your top traits: ${traits.map((t) => TRAIT_LABEL[t]).join(" and ")}.` : "Rate yourself above 75 on a trait below, and your portrait gets a detail that shows it."} The organizer picks the crew kit for everyone.</div>
       <label className="fld"><span>Your photos</span><input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => setFiles(await Promise.all([...(e.target.files || [])].slice(0, MAX_PHOTOS).map(shrink)))} /></label>
-      <div className="row"><button className="btn small" type="button" disabled={busy || ready === false} onClick={make}>{busy ? "Working…" : "Make my portrait"}</button>
+      <div className="row"><button className="btn small" type="button" disabled={busy || ready === false || !files.length} onClick={make}>{busy ? "Working…" : "Make my portrait"}</button>
         {ready === false && <span className="hint">Not switched on yet: the organizer needs to add an image-model key.</span>}</div>
       {preview && <img src={preview} alt="Your new portrait" style={{ maxWidth: 220, borderRadius: 10 }} />}
       <span className="hint">{msg}</span>
@@ -123,11 +127,11 @@ function PortraitMaker({ tripId, onMade, initial }: { tripId: string; onMade: (p
   );
 }
 
-function Editor({ m, onSave, onClose, tripId, canMake }: { m: Member; onSave: (c: Card) => void; onClose: () => void; tripId: string; canMake: boolean }) {
+function Editor({ m, onSave, onClose, tripId, canMake, kit }: { m: Member; onSave: (c: Card) => void; onClose: () => void; tripId: string; canMake: boolean; kit: string }) {
   const [c, setC] = useState<Card>({ r: {}, badges: [], ...m.card });
   const [badges, setBadges] = useState((m.card.badges || []).join(", "));
   const portrait = canMake
-    ? <PortraitMaker tripId={tripId} initial={c.portrait} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { template: opts.template, jacket: opts.jacket, prop: opts.prop } }))} />
+    ? <PortraitMaker tripId={tripId} initial={c.portrait} stats={c.r || {}} kit={kit} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { background: opts.background, light: opts.light, gear: opts.gear } }))} />
     : <input className="field" placeholder="Photo link (https://…)" value={c.avatar?.startsWith("sb:") ? "" : c.avatar || ""} onChange={(e) => setC({ ...c, avatar: e.target.value })} />;
   return (
     <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
@@ -189,7 +193,7 @@ export default function Crew({ store }: { store: TripStore }) {
     <section className="sec">
       <CrewExtras store={store} />
       {editing ? (
-        <Editor m={editing} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} onSave={async (c) => { await store.updateCard(editing.id, c); setEdit(null); }} />
+        <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} onSave={async (c) => { await store.updateCard(editing.id, c); setEdit(null); }} />
       ) : (
         <>
           <div className="cwrap">
@@ -225,11 +229,17 @@ function CrewExtras({ store }: { store: TripStore }) {
   const d = store.trip.details;
   const id = trackId(d.anthem);
   const [link, setLink] = useState(d.anthem || "");
+  const isOwner = store.members.find((m) => m.id === store.meId)?.role === "owner";
   return (
     <>
       {id && <Anthem track={id} />}
       <details className="panel">
-        <summary><b>Crew anthem</b></summary>
+        <summary><b>Crew look & anthem</b></summary>
+        <label className="fld"><span>Crew kit, the outfit in everyone&apos;s portrait</span>
+          <select className="field" value={d.crewKit || DEFAULTS.kit} disabled={!isOwner} onChange={(e) => store.updateDetails((x) => ({ ...x, crewKit: e.target.value }))}>
+            {KITS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
+          </select></label>
+        <div className="hint">{isOwner ? "Pick it before the crew makes portraits, so everyone matches." : "The organizer picks this for the whole crew."}</div>
         <div className="row">
           <input className="field" placeholder="Spotify track link" value={link} onChange={(e) => setLink(e.target.value)} />
           <button className="btn ghost small" type="button" disabled={!!link && !trackId(link)} onClick={() => store.updateDetails((x) => ({ ...x, anthem: link || undefined }))}>Save anthem</button>
