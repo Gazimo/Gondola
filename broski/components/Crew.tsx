@@ -68,6 +68,18 @@ function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
   );
 }
 
+// Phone photos are often 5+ MB. Shrink to 1600 px JPEG in the browser before upload, honouring EXIF rotation.
+async function shrink(f: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: "from-image" } as any);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
+    return blob ? new File([blob], f.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : f;
+  } catch { return f; }
+}
+
 function useImagesReady() {
   const [ready, setReady] = useState<boolean | null>(null);
   useEffect(() => { fetch("/api/portrait").then((r) => r.json()).then((j) => setReady(!!j.ready)).catch(() => setReady(null)); }, []);
@@ -82,6 +94,7 @@ function PortraitMaker({ tripId, onMade, initial }: { tripId: string; onMade: (p
   const [preview, setPreview] = useState<string | null>(null);
   const ready = useImagesReady();
   const make = async () => {
+    if (busy) return;
     if (!files.length) { setMsg("Add at least one photo of yourself."); return; }
     setBusy(true); setMsg("Making your portrait. This can take up to a minute.");
     const fd = new FormData(); fd.set("tripId", tripId); Object.entries(opts).forEach(([k, v]) => fd.set(k, v)); files.forEach((f) => fd.append("photo", f));
@@ -101,7 +114,7 @@ function PortraitMaker({ tripId, onMade, initial }: { tripId: string; onMade: (p
         <label className="fld"><span>Jacket</span><select className="field" value={opts.jacket} onChange={(e) => setOpts({ ...opts, jacket: e.target.value })}>{JACKETS.map((j) => <option key={j}>{j}</option>)}</select></label>
         <label className="fld"><span>Prop</span><select className="field" value={opts.prop} onChange={(e) => setOpts({ ...opts, prop: e.target.value })}>{PROPS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}</select></label>
       </div>
-      <label className="fld"><span>Your photos</span><input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles([...(e.target.files || [])].slice(0, MAX_PHOTOS))} /></label>
+      <label className="fld"><span>Your photos</span><input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => setFiles(await Promise.all([...(e.target.files || [])].slice(0, MAX_PHOTOS).map(shrink)))} /></label>
       <div className="row"><button className="btn small" type="button" disabled={busy || ready === false} onClick={make}>{busy ? "Working…" : "Make my portrait"}</button>
         {ready === false && <span className="hint">Not switched on yet: the organizer needs to add an image-model key.</span>}</div>
       {preview && <img src={preview} alt="Your new portrait" style={{ maxWidth: 220, borderRadius: 10 }} />}
@@ -212,44 +225,17 @@ function CrewExtras({ store }: { store: TripStore }) {
   const d = store.trip.details;
   const id = trackId(d.anthem);
   const [link, setLink] = useState(d.anthem || "");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const ready = useImagesReady();
-  const poster = useImage(d.poster);
-  const withPortrait = store.members.filter((m) => m.card.avatar?.startsWith("sb:")).length;
-  const canPoster = withPortrait > 0 || files.length > 0;
-  const makePoster = async () => {
-    setBusy(true); setMsg("Making the crew poster. This can take up to a minute.");
-    const fd = new FormData(); fd.set("tripId", store.trip.id); fd.set("mode", "poster"); files.forEach((f) => fd.append("photo", f));
-    try {
-      const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
-      if (!r.ok) { setMsg(j.error || "Couldn't make it."); return; }
-      await store.updateDetails((x) => ({ ...x, poster: "sb:" + j.path })); setMsg("");
-    } catch { setMsg("Couldn't reach the server."); } finally { setBusy(false); }
-  };
   return (
     <>
       {id && <Anthem track={id} />}
       <details className="panel">
-        <summary><b>Crew anthem & poster</b></summary>
+        <summary><b>Crew anthem</b></summary>
         <div className="row">
           <input className="field" placeholder="Spotify track link" value={link} onChange={(e) => setLink(e.target.value)} />
           <button className="btn ghost small" type="button" disabled={!!link && !trackId(link)} onClick={() => store.updateDetails((x) => ({ ...x, anthem: link || undefined }))}>Save anthem</button>
         </div>
         <div className="hint">Plays once per visit to Crew. Anyone not signed in to Spotify hears a 30-second preview.</div>
-        {store.live ? (ready === false ? <div className="hint">Portraits and the poster aren&apos;t switched on yet: the organizer needs to add an image-model key.</div> : (
-          <div className="sec" style={{ gap: 8 }}>
-            <label className="fld"><span>Crew photos (optional if you have portraits)</span>
-              <input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles([...(e.target.files || [])].slice(0, MAX_PHOTOS))} /></label>
-            <div className="row">
-              <button className="btn small" type="button" disabled={busy || !canPoster} onClick={makePoster}>{busy ? "Working…" : "Make the crew poster"}</button>
-              <span className="hint">{msg || (canPoster ? `Uses ${withPortrait} portrait${withPortrait === 1 ? "" : "s"}${files.length ? ` and ${files.length} photo${files.length === 1 ? "" : "s"}` : ""}.` : "Add a crew photo, or make a portrait first (Edit card).")}</span>
-            </div>
-          </div>
-        )) : <div className="hint">Portraits and the crew poster work on real trips. Start one from the home page.</div>}
       </details>
-      {poster && <img src={poster} alt="Crew poster" style={{ width: "100%", borderRadius: 12 }} />}
     </>
   );
 }

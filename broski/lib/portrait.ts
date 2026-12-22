@@ -1,5 +1,5 @@
 // Crew image templates. One house style, a few fixed scenes; members only pick from closed lists,
-// so every card in a crew looks like it comes from the same game and nobody types a free prompt.
+// so every portrait in a crew looks like the same photo shoot and nobody types a free prompt.
 
 export const TEMPLATES = [
   { v: "card", l: "Player card", e: "🃏" },
@@ -16,23 +16,23 @@ export const PROPS = [
   { v: "camera", l: "Action camera", p: "holding a small action camera on a stick" },
 ];
 
-const STYLE = "Gondola house style: a polished 3D video-game character render, soft cinematic rim light, crisp detail, deep navy background with gently falling snow. Keep each person's face, skin tone, hair and facial hair true to the reference photos. No text, no letters, no logos, no brand names, no watermarks.";
+const STYLE = "Photorealistic, indistinguishable from a real photograph: shot on a full-frame camera with an 85mm lens, natural daylight on snow, real skin texture with pores and fine lines, real fabric and gear, shallow depth of field, true-to-life colour. Not a 3D render, not CGI, not a video-game character, not an illustration, not airbrushed. Keep the person's face, age, skin tone, hair and facial hair exactly as in the reference photos. No text, no letters, no logos, no brand names, no watermarks.";
 
 export type PortraitOpts = { template: string; jacket: string; prop: string; gear: "ski" | "board" };
 
 export function portraitPrompt(o: PortraitOpts) {
   const jacket = JACKETS.includes(o.jacket) ? o.jacket : JACKETS[0];
   const prop = PROPS.find((p) => p.v === o.prop && p.p)?.p;
-  const gear = o.gear === "board" ? "a snowboard standing upright behind them" : "a pair of skis standing upright behind them";
+  const gear = o.gear === "board" ? "a snowboard" : "a pair of skis";
   if (o.template === "apres") {
-    return `Turn the person in the reference photos into a waist-up character on a sunny après-ski terrace, wearing an open ${jacket} ski jacket with goggles pushed up on the forehead, ${gear}${prop ? `, ${prop}` : ""}, laughing. Vertical 3:4 portrait. ${STYLE}`;
+    return `A candid waist-up photo of the person in the reference photos on a sunny après-ski terrace in the Alps, wearing an open ${jacket} ski jacket, goggles pushed up on the forehead, ${gear} leaning on the railing behind them${prop ? `, ${prop}` : ""}, laughing. Vertical 3:4 photo. ${STYLE}`;
   }
-  return `Turn the person in the reference photos into a head-and-shoulders video-game player card portrait, wearing a ${jacket} ski jacket with goggles pushed up on the forehead, ${gear}${prop ? `, ${prop}` : ""}, confident smile. Vertical 3:4 portrait. ${STYLE}`;
+  return `A head-and-shoulders portrait photo of the person in the reference photos on a ski slope in the Alps, wearing a ${jacket} ski jacket, goggles pushed up on the forehead, ${gear} over the shoulder${prop ? `, ${prop}` : ""}, confident natural smile, snowy peaks softly out of focus behind. Vertical 3:4 photo. ${STYLE}`;
 }
 
 export function posterPrompt(portraits: number, photos = 0) {
-  const src = [portraits ? `${portraits} character portrait${portraits === 1 ? "" : "s"}` : "", photos ? `${photos} photo${photos === 1 ? "" : "s"} of the crew` : ""].filter(Boolean).join(" and ");
-  return `Make one crew poster from these ${src}: every person shown, together inside a red gondola cabin high above snowy Alpine peaks, smiling at the camera. Keep each person's face and hair exactly as in their image, and give everyone ski or snowboard gear and bright ski jackets. Don't add people who aren't in the images. Wide 16:9 image. ${STYLE}`;
+  const src = [portraits ? `${portraits} portrait${portraits === 1 ? "" : "s"}` : "", photos ? `${photos} photo${photos === 1 ? "" : "s"} of the crew` : ""].filter(Boolean).join(" and ");
+  return `One group photo made from these ${src}: every person shown, together inside a red gondola cabin high above snowy Alpine peaks, smiling at the camera. Keep each person's face and hair exactly as in their image. Don't add people who aren't in the images. Wide 16:9 photo. ${STYLE}`;
 }
 
 export const MAX_PHOTOS = 3;
