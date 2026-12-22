@@ -20,11 +20,25 @@ async function generate(parts: Part[]) {
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE"] } }),
   });
-  if (!r.ok) throw Object.assign(new Error("The image model refused or failed. Try other photos."), { status: 502 });
+  if (!r.ok) {
+    let detail = "";
+    try { detail = String((await r.json())?.error?.message || "").slice(0, 240); } catch {}
+    console.error("gemini", r.status, detail);
+    const why = r.status === 429 ? "The Google key is out of quota. Image generation needs billing turned on for that key."
+      : r.status === 403 || r.status === 401 ? "The Google key was refused. Check that it's a Gemini API key from Google AI Studio."
+      : r.status === 404 ? `The image model ${MODEL} isn't available to this key.`
+      : "The image model couldn't make this one.";
+    throw Object.assign(new Error(`${why} (Google said ${r.status}${detail ? `: ${detail}` : ""})`), { status: 502 });
+  }
   const j = await r.json();
-  const out = (j.candidates?.[0]?.content?.parts || []).find((p: any) => p.inline_data || p.inlineData);
+  const cand = j.candidates?.[0];
+  const out = (cand?.content?.parts || []).find((p: any) => p.inline_data || p.inlineData);
   const img = out?.inline_data || out?.inlineData;
-  if (!img?.data) throw Object.assign(new Error("No image came back. Try other photos."), { status: 502 });
+  if (!img?.data) {
+    const reason = j.promptFeedback?.blockReason || cand?.finishReason || "no image";
+    console.error("gemini empty", reason);
+    throw Object.assign(new Error(`No image came back (${reason}). Try another photo, face clearly visible.`), { status: 502 });
+  }
   return { mime: img.mime_type || img.mimeType || "image/png", data: Buffer.from(img.data, "base64") };
 }
 

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOMES, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, seasonSaturdays } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import type { Answers } from "@/lib/types";
@@ -29,8 +29,9 @@ function Setup({ store }: { store: TripStore }) {
   const toggle = (w: string) => save({ weeks: weeks.includes(w) ? weeks.filter((x) => x !== w) : [...weeks, w].sort() });
   const today = new Date().toISOString().slice(0, 10);
   const quick = seasonSaturdays();
+  const [startOpen] = useState(!weeks.length);
   return (
-    <details className="panel" open={!weeks.length}>
+    <details className="panel" open={startOpen || undefined}>
       <summary><b>Trip setup</b> <span className="hint">· {weeks.length ? `${weeks.length} candidate week${weeks.length === 1 ? "" : "s"}` : "pick the candidate weeks first"} · home airport</span></summary>
       <div className="q"><div className="lbl">Which weeks could work? The crew votes on these.</div>
         <div className="hint">Tap a few Saturdays, or add any start date.</div>
@@ -59,6 +60,7 @@ export default function Survey({ store }: { store: TripStore }) {
   const details = store.trip.details;
   const weeks = tripWeeks(details);
   const [a, setA] = useState<Answers>(() => clean(mine || { name: me?.name || "" }));
+  useEffect(() => { if (!mine && me?.name) setA((x) => (x.name ? x : { ...x, name: me.name })); }, [mine, me?.name]);
   const [status, setStatus] = useState("");
   const set = (k: keyof Answers, v: any) => setA((x) => ({ ...x, [k]: v }));
 
