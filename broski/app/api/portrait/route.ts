@@ -9,6 +9,8 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
+const PER_USER_DAY = Number(process.env.IMAGES_PER_USER_DAY || 4);
+const PER_TRIP_DAY = Number(process.env.IMAGES_PER_TRIP_DAY || 20);
 
 type Part = { text: string } | { inline_data: { mime_type: string; data: string } };
 
@@ -59,6 +61,15 @@ export async function POST(req: Request) {
   const { data: member } = await sb.from("trip_members").select("user_id").eq("trip_id", tripId).eq("user_id", u.user.id).maybeSingle();
   if (!member) return NextResponse.json({ error: "You're not on this trip." }, { status: 403 });
 
+  // Daily limits: every image bills the site owner's Gemini key.
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const [mine, trip] = await Promise.all([
+    sb.from("image_log").select("id", { count: "exact", head: true }).eq("user_id", u.user.id).gte("created_at", since),
+    sb.from("image_log").select("id", { count: "exact", head: true }).eq("trip_id", tripId).gte("created_at", since),
+  ]);
+  if ((mine.count ?? 0) >= PER_USER_DAY) return NextResponse.json({ error: `That's ${PER_USER_DAY} images for you today. Try again tomorrow.` }, { status: 429 });
+  if ((trip.count ?? 0) >= PER_TRIP_DAY) return NextResponse.json({ error: `This trip made ${PER_TRIP_DAY} images today. Try again tomorrow.` }, { status: 429 });
+
   try {
     const parts: Part[] = [];
     if (mode === "poster") {
@@ -86,14 +97,22 @@ export async function POST(req: Request) {
       const { data: trip } = await sb.from("trips").select("details").eq("id", tripId).single();
       let stats: Record<string, number> = {};
       try { stats = JSON.parse(String(form.get("stats") || "{}")); } catch {}
-      parts.push({ text: portraitPrompt({ background: String(form.get("background") || DEFAULTS.background), light: String(form.get("light") || DEFAULTS.light), kit: String((trip?.details as any)?.crewKit || DEFAULTS.kit), gear: form.get("gear") === "board" ? "board" : "ski", traits: topTraits(stats) }) });
       for (const f of files) parts.push({ inline_data: { mime_type: f.type, data: Buffer.from(await f.arrayBuffer()).toString("base64") } });
+      parts.push({ text: portraitPrompt({ background: String(form.get("background") || DEFAULTS.background), light: String(form.get("light") || DEFAULTS.light), kit: String((trip?.details as any)?.crewKit || DEFAULTS.kit), gear: form.get("gear") === "board" ? "board" : "ski", traits: topTraits(stats) }) });
     }
     const img = await generate(parts);
-    const path = `${tripId}/${mode === "poster" ? "poster" : u.user.id}-${Date.now()}.${img.mime.includes("jpeg") ? "jpg" : "png"}`;
-    const up = await sb.storage.from("portraits").upload(path, img.data, { contentType: img.mime });
+    // Store a 900 px WebP (about a tenth of the PNG) so cards load fast.
+    let body: Buffer = img.data, type = img.mime, ext = img.mime.includes("jpeg") ? "jpg" : "png";
+    try {
+      const sharp = (await import("sharp")).default;
+      body = await sharp(img.data).resize({ width: 900, height: 1350, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+      type = "image/webp"; ext = "webp";
+    } catch (e) { console.error("webp", e); }
+    const path = `${tripId}/${mode === "poster" ? "poster" : u.user.id}-${Date.now()}.${ext}`;
+    const up = await sb.storage.from("portraits").upload(path, body, { contentType: type, cacheControl: "31536000" });
     if (up.error) return NextResponse.json({ error: "Couldn't save the image. Is the portraits bucket set up?" }, { status: 500 });
-    const { data: signed } = await sb.storage.from("portraits").createSignedUrl(path, 3600);
+    await sb.from("image_log").insert({ trip_id: tripId, user_id: u.user.id, kind: mode });
+    const { data: signed } = await sb.storage.from("portraits").createSignedUrl(path, 86400);
     return NextResponse.json({ path, url: signed?.signedUrl });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || "Something went wrong." }, { status: e.status || 500 });

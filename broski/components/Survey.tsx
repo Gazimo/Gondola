@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOMES, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, seasonSaturdays } from "@/lib/engine";
+import { PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, seasonSaturdays } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import type { Answers } from "@/lib/types";
 
@@ -17,6 +17,25 @@ function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onCha
           </label>
         );
       })}
+    </div>
+  );
+}
+
+function HomePicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+  const cur = homeAirport(value);
+  const [q, setQ] = useState(cur ? `${cur.city || cur.name} (${cur.code})` : value);
+  const hits = useMemo(() => {
+    const t = q.trim().toLowerCase(); if (t.length < 2) return [];
+    return HOME_AIRPORTS.filter((a) => a.code.toLowerCase() === t || a.city.toLowerCase().includes(t) || a.name.toLowerCase().includes(t)).slice(0, 6);
+  }, [q]);
+  const show = hits.length > 0 && !(cur && q === `${cur.city || cur.name} (${cur.code})`);
+  return (
+    <div className="q"><label htmlFor="f-home">Home airport (for flight estimates)</label>
+      <input id="f-home" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="City or airport code, e.g. London or LHR" autoComplete="off" />
+      {show && <div className="opts">{hits.map((a) => (
+        <button key={a.code} type="button" className="btn ghost small" onClick={() => { onChange(a.code); setQ(`${a.city || a.name} (${a.code})`); }}>{a.city || a.name} ({a.code})</button>
+      ))}</div>}
+      <div className="hint">Fares from Tel Aviv come from a price table. From anywhere else they&apos;re estimated from distance. Real fares go in Travel.</div>
     </div>
   );
 }
@@ -45,11 +64,7 @@ function Setup({ store }: { store: TripStore }) {
           <button className="btn ghost small" type="button" disabled={!add || weeks.includes(add)} onClick={() => { save({ weeks: [...weeks, add].sort() }); setAdd(""); }}>Add date</button>
         </div>
       </div>
-      <div className="q"><label htmlFor="f-home">Home airport (for flight estimates)</label>
-        <select id="f-home" className="field" value={d.home || "TLV"} onChange={(e) => save({ home: e.target.value })}>
-          {HOMES.map((h: string) => <option key={h}>{h}</option>)}
-        </select>
-      </div>
+      <HomePicker value={d.home || "TLV"} onChange={(home) => save({ home })} />
     </details>
   );
 }

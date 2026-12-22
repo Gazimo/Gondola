@@ -7,6 +7,7 @@ export type Card = {
   badges?: string[];
   r?: Ratings;
   avatar?: string;
+  flight?: { airport?: string; land?: string; takeoff?: string; note?: string };
 };
 
 export type Member = { id: string; name: string; role: string; card: Card };

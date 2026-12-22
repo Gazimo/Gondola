@@ -5,6 +5,7 @@
 // @ts-nocheck
 import DATA from "../data/resorts.json";
 import ENRICH from "../data/enrich.json";
+import AIRPORT_DATA from "../data/airports.json";
 import { AIRPORTS, haversine, driveHours } from "./geo.mjs";
 
 export const RESORT_DATA = { builtAt: DATA.builtAt, count: DATA.count, enrichNote: ENRICH.note };
@@ -57,7 +58,20 @@ const isLate = (iso) => { const mo = +iso.slice(5, 7), day = +iso.slice(8, 10); 
 /* ---------- Cost tables (estimates, € per person) ---------- */
 // Return flights from a home airport to each gateway. Estimates; real fares go in Bookings.
 export const FLIGHTS = { TLV: { ZRH: 505, BSL: 480, GVA: 520, INN: 450, SZG: 450, MUC: 420, MXP: 400, BGY: 400, TRN: 400, VRN: 430, VCE: 450, LYS: 480, LJU: 450 } };
-export const HOMES = Object.keys(FLIGHTS);
+// Home airports: the world's large airports (OurAirports). Fares from a home without a row in
+// FLIGHTS are estimated from great-circle distance, roughly a return economy fare, and flagged.
+export const HOME_AIRPORTS = AIRPORT_DATA.airports.some((a) => a.code === "TLV") ? AIRPORT_DATA.airports : [{ code: "TLV", name: "Ben Gurion International Airport", city: "Tel Aviv", country: "IL", lat: 32.0114, lon: 34.8867 }, ...AIRPORT_DATA.airports];
+export const HOMES = HOME_AIRPORTS.map((a) => a.code);
+export const homeAirport = (code) => HOME_AIRPORTS.find((a) => a.code === code);
+export function fareFor(home, gw) {
+  const known = FLIGHTS[home]?.[gw];
+  if (known) return { amount: known, est: false };
+  const h = homeAirport(home), g = AIRPORTS.find((a) => a.code === gw);
+  if (!h || !g) return null;
+  const km = haversine(h.lat, h.lon, g.lat, g.lon);
+  if (km < 150) return { amount: 0, est: true, near: true };
+  return { amount: Math.round((80 + 0.16 * km) / 10) * 10, est: true };
+}
 const PASS_DAY = { AT: 78, CH: 85, FR: 70, IT: 72, DE: 55, SI: 48, LI: 55 };
 const RENT_DAY = { AT: 42, CH: 50, FR: 38, IT: 36, DE: 35, SI: 30, LI: 45 };
 const LODGE = { AT: [130, 190], CH: [150, 220], FR: [125, 200], IT: [110, 170], DE: [90, 140], SI: [70, 110], LI: [120, 180] };
@@ -102,11 +116,12 @@ export const RESORTS = DATA.resorts.filter((r) => !UMBRELLA.test(r.id)).map((r) 
 export const byId = (id) => RESORTS.find((r) => r.id === id);
 
 export function gatewayFor(r, home = "TLV") {
-  const fares = FLIGHTS[home] || {};
-  const opts = AIRPORTS.filter((a) => fares[a.code]).map((a) => {
+  const opts = AIRPORTS.map((a) => {
+    const fare = fareFor(home, a.code);
+    if (!fare) return null;
     const hours = driveHours(haversine(r.lat, r.lon, a.lat, a.lon));
-    return { code: a.code, name: a.name, hours, flight: fares[a.code], transfer: Math.round(35 + 25 * hours) };
-  }).filter((a) => a.hours <= 5);
+    return { code: a.code, name: a.name, hours, flight: fare.amount, flightEst: fare.est, transfer: Math.round(35 + 25 * hours) };
+  }).filter((a) => a && a.hours <= 5);
   if (!opts.length) return null;
   return opts.sort((a, b) => a.flight + a.transfer + 40 * a.hours - (b.flight + b.transfer + 40 * b.hours))[0];
 }

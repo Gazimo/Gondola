@@ -18,15 +18,30 @@ const barColor = (v: number) => (v >= 90 ? "#7FE7FF" : v >= 80 ? "#5BCF72" : v >
 // Anthem: each crew picks a Spotify track; it starts once per session (see Anthem.tsx).
 export const trackId = (s?: string) => (s || "").match(/track[/:]([A-Za-z0-9]{10,40})/)?.[1] || (/^[A-Za-z0-9]{22}$/.test(s || "") ? s : undefined);
 
-// Portraits live in a private bucket; the card stores "sb:<path>" and shows a short-lived link.
+// Portraits live in a private bucket; the card stores "sb:<path>". Signed links last a day and are
+// reused until near expiry (in memory and localStorage), so the browser cache keeps the image too.
+const signed = new Map<string, { url: string; exp: number }>();
+function cachedLink(path: string) {
+  const hit = signed.get(path);
+  if (hit && hit.exp > Date.now()) return hit.url;
+  try { const v = JSON.parse(localStorage.getItem(`gondola-img:${path}`) || "null"); if (v && v.exp > Date.now()) { signed.set(path, v); return v.url as string; } } catch {}
+  return undefined;
+}
 function useImage(src?: string) {
   const [url, setUrl] = useState<string | undefined>(src && !src.startsWith("sb:") ? src : undefined);
   useEffect(() => {
     if (!src) { setUrl(undefined); return; }
     if (!src.startsWith("sb:")) { setUrl(src); return; }
+    const path = src.slice(3);
+    const hit = cachedLink(path); if (hit) { setUrl(hit); return; }
     const sb = browserClient(); if (!sb) return;
     let alive = true;
-    sb.storage.from("portraits").createSignedUrl(src.slice(3), 3600).then(({ data }: any) => { if (alive) setUrl(data?.signedUrl); });
+    sb.storage.from("portraits").createSignedUrl(path, 86400).then(({ data }: any) => {
+      if (!data?.signedUrl) return;
+      const v = { url: data.signedUrl, exp: Date.now() + 23 * 3600e3 };
+      signed.set(path, v); try { localStorage.setItem(`gondola-img:${path}`, JSON.stringify(v)); } catch {}
+      if (alive) setUrl(v.url);
+    });
     return () => { alive = false; };
   }, [src]);
   return url;

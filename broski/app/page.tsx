@@ -33,6 +33,7 @@ export default async function Home() {
           {trips.map((t: any) => <div key={t.id}><Link href={`/trip/${t.id}`}>{t.name}</Link></div>)}
         </section>
       )}
+      <p className="hint" style={{ marginTop: 24 }}><Link href="/privacy">Privacy</Link> · Resort data © OpenSkiData contributors (ODbL) · Weather by Open-Meteo</p>
     </div>
   );
 }

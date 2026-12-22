@@ -50,7 +50,7 @@ const pick = <T extends { v: string; p: string }>(list: readonly T[], v: string)
 export function portraitPrompt(o: PortraitOpts) {
   const gear = o.gear === "board" ? "a snowboard with a mountain graphic slung on the back, rising behind one shoulder" : "a pair of skis on the back, rising behind one shoulder";
   const details = o.traits.map((t) => TRAIT_PROPS[t]).filter(Boolean);
-  return `A chest-up portrait photo of the person in the reference photos, shot from slightly below, filling the frame, with a serious confident look or a half smile, not grinning. They wear ${pick(KITS, o.kit)}, with ${gear}${details.length ? `, and ${details.join(" and ")}` : ""}. Background: ${pick(BACKGROUNDS, o.background)}. Light: ${pick(LIGHTS, o.light)}. Vertical 2:3 photo. ${STYLE}`;
+  return `Edit the reference photo into a new portrait of the same person. The face is the most important thing: it must stay the same real person, recognisable at a glance by their partner or friends, with their exact eyes, nose, mouth, jawline, skin and hair colour. Frame it chest-up and tight: the head and shoulders fill the upper two thirds, shot from slightly below, with a serious confident look or a half smile, not grinning. They wear ${pick(KITS, o.kit)}, with ${gear}${details.length ? `, and ${details.join(" and ")}` : ""}. Background: ${pick(BACKGROUNDS, o.background)}. Light: ${pick(LIGHTS, o.light)}. Vertical 2:3 photo. ${STYLE}`;
 }
 
 export function posterPrompt(portraits: number, photos = 0) {

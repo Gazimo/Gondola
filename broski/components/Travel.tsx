@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { AIRPORTS, haversine, driveHours } from "@/lib/geo.mjs";
-import { FLIGHTS, byId, groupParams, pickWeek, rankResorts, weekLabel, eur } from "@/lib/engine";
+import { fareFor, byId, groupParams, pickWeek, rankResorts, weekLabel, eur } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 
 const LIFTS_OPEN = 8.5, LIFTS_CLOSE = 16.5;
@@ -29,9 +29,8 @@ export default function Travel({ store }: { store: TripStore }) {
   const out = week, back = week ? addDays(week, nights) : "";
   const people = Math.max(1, store.members.length);
   const home = d.home || "TLV";
-  const fares = (FLIGHTS as any)[home] || {};
-  const gateways = useMemo(() => (r ? AIRPORTS.map((a: any) => ({ ...a, hours: driveHours(haversine(r.lat, r.lon, a.lat, a.lon)), fare: fares[a.code] }))
-    .filter((a: any) => a.hours <= 4).sort((a: any, b: any) => a.hours - b.hours).slice(0, 5) : []), [r, fares]);
+  const gateways = useMemo(() => (r ? AIRPORTS.map((a: any) => ({ ...a, hours: driveHours(haversine(r.lat, r.lon, a.lat, a.lon)), fare: fareFor(home, a.code)?.amount || 0 }))
+    .filter((a: any) => a.hours <= 4).sort((a: any, b: any) => a.hours - b.hours).slice(0, 5) : []), [r, home]);
   const [ap, setAp] = useState<string>(gateways[0]?.code || "");
   const [landing, setLanding] = useState(d.travel?.outLand || "08:40");
   const [takeoff, setTakeoff] = useState(d.travel?.backTakeoff || "21:00");
@@ -74,11 +73,56 @@ export default function Travel({ store }: { store: TripStore }) {
         <p className="src">Drive times are estimates from distance. Compare a couple of airports: an earlier landing often beats a cheaper fare.</p>
       </div>
 
+      <Arrivals store={store} gateways={gateways} />
+
       <div className="panel">
         <h3>🏠 Lodging</h3>
         <p className="hint">Searches open with your dates and group size. Add what you find in Bookings, with its free-cancellation date in the notes.</p>
         <div className="row">{stays.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}</div>
       </div>
     </section>
+  );
+}
+
+// Each rider logs their own flight, so the crew can plan the car pickup.
+function Arrivals({ store, gateways }: { store: TripStore; gateways: any[] }) {
+  const me = store.members.find((m) => m.id === store.meId);
+  const f = me?.card.flight || {};
+  const [airport, setAirport] = useState(f.airport || gateways[0]?.code || "");
+  const [land, setLand] = useState(f.land || "");
+  const [takeoff, setTakeoff] = useState(f.takeoff || "");
+  const [note, setNote] = useState(f.note || "");
+  const [saved, setSaved] = useState("");
+  const rows = store.members.map((m) => ({ m, f: m.card.flight || {} }));
+  const lands = rows.filter((x) => x.f.land).sort((a, b) => String(a.f.land).localeCompare(String(b.f.land)));
+  const last = lands[lands.length - 1];
+  const fmt = (v?: string) => (v ? new Date(v).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "not set");
+  if (!me) return null;
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await store.updateCard(me.id, { ...me.card, flight: { airport, land, takeoff, note: note.slice(0, 60) } });
+    setSaved("Saved.");
+  };
+  return (
+    <div className="panel">
+      <h3>🛬 Crew flights</h3>
+      <div className="xlist">
+        {rows.map(({ m, f }) => (
+          <div className="xrow" key={m.id}><span><b>{m.name}</b>{f.note ? <span className="hint"> · {f.note}</span> : null}</span>
+            <span className="hint">{f.airport || "?"} · lands {fmt(f.land)}</span><span className="hint">leaves {fmt(f.takeoff)}</span></div>
+        ))}
+      </div>
+      {last && lands.length > 1 && <p className="hint">Last to land: <b>{last.m.name}</b>, {fmt(last.f.land)} at {last.f.airport}. Plan the car pickup around that.</p>}
+      <form className="tgrid" onSubmit={save}>
+        <label className="fld wide"><span>Your arrival airport</span>
+          <select className="field" value={airport} onChange={(e) => setAirport(e.target.value)}>
+            {[...new Set([airport, ...gateways.map((g) => g.code)])].filter(Boolean).map((c) => <option key={c} value={c}>{gateways.find((g) => g.code === c)?.name || c} ({c})</option>)}
+          </select></label>
+        <label className="fld"><span>You land</span><input className="field" type="datetime-local" value={land} onChange={(e) => setLand(e.target.value)} /></label>
+        <label className="fld"><span>You take off home</span><input className="field" type="datetime-local" value={takeoff} onChange={(e) => setTakeoff(e.target.value)} /></label>
+        <label className="fld"><span>Flight no. or note</span><input className="field" maxLength={60} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. LY 345" /></label>
+      </form>
+      <div className="row"><button className="btn small" type="button" onClick={save as any}>Save my flight</button><span className="hint">{saved}</span></div>
+    </div>
   );
 }

@@ -51,6 +51,7 @@ function Login() {
                 <button className="btn" type="submit" disabled={state === "busy" || !name.trim()}>{state === "busy" ? "One sec…" : next.startsWith("/join/") ? "Join the trip" : "Continue"}</button>
                 {err && <p className="hint" role="alert" style={{ color: "var(--red)", margin: 0 }}>{err}</p>}
               </form>
+              <p className="hint" style={{ margin: 0 }}>By continuing you agree that your trip data is shared with your crew. <Link href="/privacy">Privacy</Link></p>
               <details className="more">
                 <summary>Use Gondola on more than one device? Sign in with email</summary>
                 <form className="sec" style={{ gap: 10, marginTop: 10 }} onSubmit={magic}>

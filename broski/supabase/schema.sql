@@ -115,5 +115,50 @@ drop policy if exists portraits_delete on storage.objects;
 create policy portraits_delete on storage.objects for delete
   using (bucket_id = 'portraits' and owner = auth.uid());
 
--- Live updates
-alter publication supabase_realtime add table public.trips, public.trip_members, public.responses, public.expenses;
+-- Trip management: the organizer renames, removes riders or deletes the trip; anyone else can leave.
+create or replace function public.remove_member(tid uuid, uid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if not exists (select 1 from trips where id = tid and owner = auth.uid()) then raise exception 'only the organizer can remove riders'; end if;
+  if uid = auth.uid() then raise exception 'the organizer cannot remove themselves'; end if;
+  delete from responses where trip_id = tid and user_id = uid;
+  delete from trip_members where trip_id = tid and user_id = uid;
+end $$;
+
+create or replace function public.leave_trip(tid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if exists (select 1 from trips where id = tid and owner = auth.uid()) then raise exception 'the organizer deletes the trip instead'; end if;
+  delete from responses where trip_id = tid and user_id = auth.uid();
+  delete from trip_members where trip_id = tid and user_id = auth.uid();
+end $$;
+
+drop policy if exists trips_delete on public.trips;
+create policy trips_delete on public.trips for delete using (owner = auth.uid());
+
+-- Image generation log, for daily limits (it bills the owner's Gemini key).
+create table if not exists public.image_log (
+  id bigint generated always as identity primary key,
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null default 'portrait',
+  created_at timestamptz not null default now()
+);
+alter table public.image_log enable row level security;
+drop policy if exists imglog_read on public.image_log;
+create policy imglog_read on public.image_log for select using (user_id = auth.uid() or is_member(trip_id));
+drop policy if exists imglog_add on public.image_log;
+create policy imglog_add on public.image_log for insert with check (user_id = auth.uid() and is_member(trip_id));
+
+-- Live updates (safe to run again)
+do $$
+declare t text;
+begin
+  foreach t in array array['trips','trip_members','responses','expenses'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

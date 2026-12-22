@@ -11,6 +11,7 @@ import Costs from "./Costs";
 import Crew from "./Crew";
 import Snow from "./Snow";
 import Travel from "./Travel";
+import TripSettings, { Progress } from "./TripSettings";
 
 const TABS = [
   ["survey", "Survey"], ["rank", "Ranking"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Bookings"],
@@ -25,9 +26,11 @@ export default function TripApp(props: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    try { const t = localStorage.getItem("gondola-tab"); if (t && TABS.some(([k]) => k === t)) setTab(t); } catch {}
-  }, []);
-  const go = (t: string) => { setTab(t); store.setTab(t); try { localStorage.setItem("gondola-tab", t); } catch {} };
+    try { const t = localStorage.getItem(`gondola-tab:${store.trip.id}`); if (t && TABS.some(([k]) => k === t)) setTab(t); } catch {}
+  }, [store.trip.id]);
+  const go = (t: string) => { setTab(t); store.setTab(t); try { localStorage.setItem(`gondola-tab:${store.trip.id}`, t); } catch {} };
+  const [inviteUrl, setInviteUrl] = useState("");
+  useEffect(() => { if (store.trip.joinCode) setInviteUrl(`${location.origin}/join/${store.trip.joinCode}`); }, [store.trip.joinCode]);
 
   const invite = async () => {
     if (!store.trip.joinCode) return;
@@ -57,6 +60,7 @@ export default function TripApp(props: Props) {
             {store.peers.map((p) => <span className="op" key={p.key}><i>{(p.name || "?")[0]}</i>{p.me ? `${p.name} (you)` : p.name}{p.tab ? <small> · {p.tab}</small> : null}</span>)}
           </div>
         )}
+        <Progress store={store} inviteUrl={inviteUrl} />
       </header>
 
       <nav role="tablist" aria-label="Sections">
@@ -71,6 +75,7 @@ export default function TripApp(props: Props) {
       {tab === "costs" && <Costs store={store} />}
       {tab === "crew" && <Crew store={store} />}
       {tab === "snow" && <Snow store={store} />}
+      <TripSettings store={store} />
     </div>
   );
 }
