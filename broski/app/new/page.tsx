@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { serverClient } from "@/lib/supabase/server";
+import SubmitButton from "@/components/SubmitButton";
 
 async function create(form: FormData) {
   "use server";
@@ -22,8 +23,8 @@ export default async function NewTrip() {
       <Link className="brand" href="/">Gon<span>dola</span></Link>
       <form action={create} className="panel" style={{ maxWidth: 480 }}>
         <h2>New trip</h2>
-        <input className="field" name="name" placeholder="e.g. Alps 2027" maxLength={80} required />
-        <button className="btn" type="submit">Create trip</button>
+        <input className="field" name="name" placeholder="e.g. Alps 2027" maxLength={80} required autoFocus enterKeyHint="go" />
+        <SubmitButton label="Create trip" busy="Creating your trip…" />
       </form>
     </div>
   );

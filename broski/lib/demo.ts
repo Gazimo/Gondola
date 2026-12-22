@@ -1,8 +1,10 @@
 import type { Trip, Member, Response, Expense } from "./types";
-import { defaultWeeks } from "./engine";
+import { seasonSaturdays } from "./engine";
 
 // A fictional crew so anyone can try Gondola without signing in. Nothing here is real.
-const W = defaultWeeks();
+// Four Saturday starts mid-season, the same days the organizer can tick in Trip setup.
+const SAT = seasonSaturdays(new Date(), 16);
+const W = SAT.length >= 10 ? SAT.slice(6, 10) : SAT.slice(-4);
 
 export const DEMO_TRIP: Trip = {
   id: "demo",
@@ -13,8 +15,8 @@ export const DEMO_TRIP: Trip = {
     weeks: W,
     history: {},
     bookings: [
-      { id: "b1", kind: "flight", title: "Home → Innsbruck", when: "Sun morning out · Thu evening back", price: 480, cur: "EUR", status: "option", notes: "Each rider books their own seat." },
-      { id: "b2", kind: "car", title: "Estate 4x4 at the airport", when: "Sun → Thu", price: 390, cur: "EUR", status: "option", notes: "Winter tyres included." },
+      { id: "b1", kind: "flight", title: "Home → Innsbruck", when: "Sat morning out · Wed evening back", price: 480, cur: "EUR", status: "option", notes: "Each rider books their own seat." },
+      { id: "b2", kind: "car", title: "Estate 4x4 at the airport", when: "Sat → Wed", price: 390, cur: "EUR", status: "option", notes: "Winter tyres included." },
     ],
   },
 };
