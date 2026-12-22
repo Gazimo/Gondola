@@ -8,6 +8,7 @@ export const PASS_SOURCED: any[]; export function niceName(name: string): string
 export function weekLabel(start: string, nights?: number): string;
 export function defaultWeeks(now?: Date): string[];
 export function tripWeeks(details?: TripDetails): string[];
+export function seasonSaturdays(now?: Date, count?: number): string[];
 export function byId(id?: string): any;
 export function gatewayFor(r: any, home?: string): any;
 export function passPrice(r: any, days: number): { amount: number; src: string | null };

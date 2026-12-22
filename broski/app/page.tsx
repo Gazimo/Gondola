@@ -11,7 +11,7 @@ export default async function Home() {
     <div className="wrap">
       <div className="topbar">
         <Link className="brand" href="/">Gon<span>dola</span></Link>
-        {hasSupabase && (user ? <span className="hint">{user.email || "Signed in"}</span> : <Link className="btn ghost small" href="/login">Sign in</Link>)}
+        {hasSupabase && (user ? <span className="hint">{user.user_metadata?.full_name || user.email || "Signed in"}</span> : <Link className="btn ghost small" href="/login">Sign in</Link>)}
       </div>
       <section className="hero">
         <div className="eyebrow">The group ski-trip planner</div>

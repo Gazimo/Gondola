@@ -28,6 +28,11 @@ async function generate(parts: Part[]) {
   return { mime: img.mime_type || img.mimeType || "image/png", data: Buffer.from(img.data, "base64") };
 }
 
+// GET tells the page whether image generation is switched on, without revealing anything else.
+export async function GET() {
+  return NextResponse.json({ ready: !!process.env.GEMINI_API_KEY });
+}
+
 export async function POST(req: Request) {
   const sb = await serverClient();
   if (!sb) return NextResponse.json({ error: "Sign-in isn't set up." }, { status: 501 });
@@ -45,12 +50,19 @@ export async function POST(req: Request) {
     if (mode === "poster") {
       const { data: ms } = await sb.from("trip_members").select("card").eq("trip_id", tripId);
       const paths = (ms || []).map((m: any) => m.card?.avatar).filter((a: any) => typeof a === "string" && a.startsWith("sb:")).map((a: string) => a.slice(3)).slice(0, 8);
-      if (paths.length < 2) return NextResponse.json({ error: "At least two crew members need a portrait first." }, { status: 400 });
-      parts.push({ text: posterPrompt(paths.length) });
+      const files = form.getAll("photo").filter((f): f is File => typeof f === "object").slice(0, MAX_PHOTOS);
+      for (const f of files) {
+        if (!OK_TYPES.includes(f.type) || f.size > MAX_BYTES) return NextResponse.json({ error: "Photos must be JPEG, PNG or WebP, up to 5 MB each." }, { status: 400 });
+      }
+      if (!paths.length && !files.length) return NextResponse.json({ error: "Add a photo of the crew, or make a portrait first." }, { status: 400 });
+      const imgs: Part[] = [];
       for (const p of paths) {
         const { data: blob } = await sb.storage.from("portraits").download(p);
-        if (blob) parts.push({ inline_data: { mime_type: blob.type || "image/png", data: Buffer.from(await blob.arrayBuffer()).toString("base64") } });
+        if (blob) imgs.push({ inline_data: { mime_type: blob.type || "image/png", data: Buffer.from(await blob.arrayBuffer()).toString("base64") } });
       }
+      const nPortraits = imgs.length;
+      for (const f of files) imgs.push({ inline_data: { mime_type: f.type, data: Buffer.from(await f.arrayBuffer()).toString("base64") } });
+      parts.push({ text: posterPrompt(nPortraits, files.length) }, ...imgs);
     } else {
       const files = form.getAll("photo").filter((f): f is File => typeof f === "object").slice(0, MAX_PHOTOS);
       if (!files.length) return NextResponse.json({ error: "Add at least one photo of yourself." }, { status: 400 });

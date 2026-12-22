@@ -68,12 +68,19 @@ function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
   );
 }
 
+function useImagesReady() {
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => { fetch("/api/portrait").then((r) => r.json()).then((j) => setReady(!!j.ready)).catch(() => setReady(null)); }, []);
+  return ready;
+}
+
 function PortraitMaker({ tripId, onMade, initial }: { tripId: string; onMade: (path: string, opts: any) => void; initial?: Card["portrait"] }) {
   const [opts, setOpts] = useState({ template: initial?.template || "card", jacket: initial?.jacket || JACKETS[0], prop: initial?.prop || "none", gear: "board" });
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const ready = useImagesReady();
   const make = async () => {
     if (!files.length) { setMsg("Add at least one photo of yourself."); return; }
     setBusy(true); setMsg("Making your portrait. This can take up to a minute.");
@@ -88,14 +95,15 @@ function PortraitMaker({ tripId, onMade, initial }: { tripId: string; onMade: (p
     <div className="panel">
       <b>Make my portrait</b>
       <div className="hint">Upload 1 to {MAX_PHOTOS} photos of yourself only. They go to the image model and aren&apos;t stored; the finished portrait is visible to this crew only.</div>
-      <div className="xform">
-        <select className="field" value={opts.template} onChange={(e) => setOpts({ ...opts, template: e.target.value })} aria-label="Scene">{TEMPLATES.map((t) => <option key={t.v} value={t.v}>{t.e} {t.l}</option>)}</select>
-        <select className="field" value={opts.gear} onChange={(e) => setOpts({ ...opts, gear: e.target.value })} aria-label="Gear"><option value="board">🏂 Snowboard</option><option value="ski">🎿 Skis</option></select>
-        <select className="field" value={opts.jacket} onChange={(e) => setOpts({ ...opts, jacket: e.target.value })} aria-label="Jacket colour">{JACKETS.map((j) => <option key={j}>{j}</option>)}</select>
-        <select className="field" value={opts.prop} onChange={(e) => setOpts({ ...opts, prop: e.target.value })} aria-label="Prop">{PROPS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}</select>
-        <input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles([...(e.target.files || [])].slice(0, MAX_PHOTOS))} aria-label="Your photos" />
-        <button className="btn small" type="button" disabled={busy} onClick={make}>{busy ? "Working…" : "Make it"}</button>
+      <div className="tgrid">
+        <label className="fld"><span>Scene</span><select className="field" value={opts.template} onChange={(e) => setOpts({ ...opts, template: e.target.value })}>{TEMPLATES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
+        <label className="fld"><span>Gear</span><select className="field" value={opts.gear} onChange={(e) => setOpts({ ...opts, gear: e.target.value })}><option value="board">Snowboard</option><option value="ski">Skis</option></select></label>
+        <label className="fld"><span>Jacket</span><select className="field" value={opts.jacket} onChange={(e) => setOpts({ ...opts, jacket: e.target.value })}>{JACKETS.map((j) => <option key={j}>{j}</option>)}</select></label>
+        <label className="fld"><span>Prop</span><select className="field" value={opts.prop} onChange={(e) => setOpts({ ...opts, prop: e.target.value })}>{PROPS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}</select></label>
       </div>
+      <label className="fld"><span>Your photos</span><input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles([...(e.target.files || [])].slice(0, MAX_PHOTOS))} /></label>
+      <div className="row"><button className="btn small" type="button" disabled={busy || ready === false} onClick={make}>{busy ? "Working…" : "Make my portrait"}</button>
+        {ready === false && <span className="hint">Not switched on yet: the organizer needs to add an image-model key.</span>}</div>
       {preview && <img src={preview} alt="Your new portrait" style={{ maxWidth: 220, borderRadius: 10 }} />}
       <span className="hint">{msg}</span>
     </div>
@@ -206,11 +214,14 @@ function CrewExtras({ store }: { store: TripStore }) {
   const [link, setLink] = useState(d.anthem || "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const ready = useImagesReady();
   const poster = useImage(d.poster);
   const withPortrait = store.members.filter((m) => m.card.avatar?.startsWith("sb:")).length;
+  const canPoster = withPortrait > 0 || files.length > 0;
   const makePoster = async () => {
     setBusy(true); setMsg("Making the crew poster. This can take up to a minute.");
-    const fd = new FormData(); fd.set("tripId", store.trip.id); fd.set("mode", "poster");
+    const fd = new FormData(); fd.set("tripId", store.trip.id); fd.set("mode", "poster"); files.forEach((f) => fd.append("photo", f));
     try {
       const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
       if (!r.ok) { setMsg(j.error || "Couldn't make it."); return; }
@@ -227,12 +238,16 @@ function CrewExtras({ store }: { store: TripStore }) {
           <button className="btn ghost small" type="button" disabled={!!link && !trackId(link)} onClick={() => store.updateDetails((x) => ({ ...x, anthem: link || undefined }))}>Save anthem</button>
         </div>
         <div className="hint">Plays once per visit to Crew. Anyone not signed in to Spotify hears a 30-second preview.</div>
-        {store.live ? (
-          <div className="row">
-            <button className="btn small" type="button" disabled={busy || withPortrait < 2} onClick={makePoster}>{busy ? "Working…" : "Make the crew poster"}</button>
-            <span className="hint">{withPortrait < 2 ? "Needs portraits from at least two of you (Edit card → Make my portrait)." : msg}</span>
+        {store.live ? (ready === false ? <div className="hint">Portraits and the poster aren&apos;t switched on yet: the organizer needs to add an image-model key.</div> : (
+          <div className="sec" style={{ gap: 8 }}>
+            <label className="fld"><span>Crew photos (optional if you have portraits)</span>
+              <input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles([...(e.target.files || [])].slice(0, MAX_PHOTOS))} /></label>
+            <div className="row">
+              <button className="btn small" type="button" disabled={busy || !canPoster} onClick={makePoster}>{busy ? "Working…" : "Make the crew poster"}</button>
+              <span className="hint">{msg || (canPoster ? `Uses ${withPortrait} portrait${withPortrait === 1 ? "" : "s"}${files.length ? ` and ${files.length} photo${files.length === 1 ? "" : "s"}` : ""}.` : "Add a crew photo, or make a portrait first (Edit card).")}</span>
+            </div>
           </div>
-        ) : <div className="hint">Portraits and the crew poster work on real trips. Start one from the home page.</div>}
+        )) : <div className="hint">Portraits and the crew poster work on real trips. Start one from the home page.</div>}
       </details>
       {poster && <img src={poster} alt="Crew poster" style={{ width: "100%", borderRadius: 12 }} />}
     </>

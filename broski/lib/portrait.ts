@@ -30,8 +30,9 @@ export function portraitPrompt(o: PortraitOpts) {
   return `Turn the person in the reference photos into a head-and-shoulders video-game player card portrait, wearing a ${jacket} ski jacket with goggles pushed up on the forehead, ${gear}${prop ? `, ${prop}` : ""}, confident smile. Vertical 3:4 portrait. ${STYLE}`;
 }
 
-export function posterPrompt(n: number) {
-  return `Make one crew poster from these ${n} character portraits: all ${n} people together inside a red gondola cabin high above snowy Alpine peaks, smiling at the camera, each person keeping exactly the face, hair, jacket colour and gear from their own portrait. Wide 16:9 image. ${STYLE}`;
+export function posterPrompt(portraits: number, photos = 0) {
+  const src = [portraits ? `${portraits} character portrait${portraits === 1 ? "" : "s"}` : "", photos ? `${photos} photo${photos === 1 ? "" : "s"} of the crew` : ""].filter(Boolean).join(" and ");
+  return `Make one crew poster from these ${src}: every person shown, together inside a red gondola cabin high above snowy Alpine peaks, smiling at the camera. Keep each person's face and hair exactly as in their image, and give everyone ski or snowboard gear and bright ski jackets. Don't add people who aren't in the images. Wide 16:9 image. ${STYLE}`;
 }
 
 export const MAX_PHOTOS = 3;

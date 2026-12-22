@@ -20,7 +20,7 @@ function Login() {
 
   const quick = async () => {
     if (!sb) return;
-    if (!name.trim()) { setErr("Type the name your crew knows you by."); return; }
+    if (!name.trim()) return;
     setState("busy"); setErr("");
     const { error } = await sb.auth.signInAnonymously({ options: { data: meta } });
     if (error) { setState("idle"); setErr("Quick join is switched off on this deployment. Use the email link instead."); return; }
@@ -44,18 +44,24 @@ function Login() {
         {!sb ? <p className="hint">Sign-in isn&apos;t configured on this deployment. <Link href="/demo">Try the demo</Link>.</p>
           : state === "sent" ? <p>Check your inbox at <b>{email}</b> and tap the link. You can close this tab.</p>
           : (
-            <form className="sec" style={{ gap: 12 }} onSubmit={magic}>
-              <label className="fld"><span>Your name</span>
-                <input className="field" autoComplete="nickname" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Max" /></label>
-              <button className="btn" type="button" onClick={quick} disabled={state === "busy"}>Continue on this device</button>
-              <p className="hint" style={{ margin: 0 }}>No password or email. You stay signed in on this browser.</p>
-              <div className="or"><span>or sign in with email, to use any device</span></div>
-              <label className="fld"><span>Email</span>
-                <input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-              <button className="btn ghost" type="submit" disabled={state === "busy" || !email}>Email me a sign-in link</button>
-              {GOOGLE && <button className="btn ghost" type="button" onClick={google}>Continue with Google</button>}
-              {err && <p className="hint" role="alert" style={{ color: "var(--red)", margin: 0 }}>{err}</p>}
-            </form>
+            <>
+              <form className="sec" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); quick(); }}>
+                <label className="fld"><span>What does your crew call you?</span>
+                  <input className="field" autoFocus autoComplete="nickname" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Max" /></label>
+                <button className="btn" type="submit" disabled={state === "busy" || !name.trim()}>{state === "busy" ? "One sec…" : next.startsWith("/join/") ? "Join the trip" : "Continue"}</button>
+                {err && <p className="hint" role="alert" style={{ color: "var(--red)", margin: 0 }}>{err}</p>}
+              </form>
+              <details className="more">
+                <summary>Use Gondola on more than one device? Sign in with email</summary>
+                <form className="sec" style={{ gap: 10, marginTop: 10 }} onSubmit={magic}>
+                  <label className="fld"><span>Email</span>
+                    <input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
+                  <button className="btn ghost" type="submit" disabled={state === "busy" || !email}>Email me a sign-in link</button>
+                  <p className="hint" style={{ margin: 0 }}>Open the link on this same device. The first email may be titled &quot;Confirm your signup&quot;.</p>
+                  {GOOGLE && <button className="btn ghost" type="button" onClick={google}>Continue with Google</button>}
+                </form>
+              </details>
+            </>
           )}
       </div>
     </div>

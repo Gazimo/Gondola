@@ -39,7 +39,20 @@ export function defaultWeeks(now = new Date()) {
   for (let d = new Date(Date.UTC(y, 2, 1)); d.getUTCMonth() === 2; d = new Date(d.getTime() + 864e5)) if (d.getUTCDay() === 0) out.push(d.toISOString().slice(0, 10));
   return out;
 }
-export const tripWeeks = (details) => (details?.weeks?.length ? details.weeks : defaultWeeks());
+// The organizer picks the candidate weeks; there is no default.
+export const tripWeeks = (details) => (Array.isArray(details?.weeks) ? details.weeks : []);
+// Upcoming Saturdays in ski season (December to April), for quick picks in Trip setup.
+export function seasonSaturdays(now = new Date(), count = 12) {
+  const out = [];
+  let d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 7));
+  while (d.getUTCDay() !== 6) d = new Date(d.getTime() + 864e5);
+  for (let i = 0; out.length < count && i < 60; i++, d = new Date(d.getTime() + 7 * 864e5)) {
+    const m = d.getUTCMonth();
+    if (m === 11 || m <= 3) out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+}
+const isLate = (iso) => { const mo = +iso.slice(5, 7), day = +iso.slice(8, 10); return mo === 4 || (mo === 3 && day >= 18); };
 
 /* ---------- Cost tables (estimates, € per person) ---------- */
 // Return flights from a home airport to each gateway. Estimates; real fares go in Bookings.
@@ -152,7 +165,7 @@ export function groupParams(resps, details = {}) {
     n: resps.length, weights: w, nights: Math.round(median(resps.map((r) => +r.nights || 4))),
     style: top[1] / resps.length > 0.5 ? top[0] : "both",
     budgets: resps.map((r) => +r.budget || 2200), skills: resps.map((r) => +r.skill || 2), weekVotes,
-    late: share(resps, (r) => (r.weeks || []).some((x) => +x.slice(8, 10) >= 18 || x.slice(5, 7) === "04")),
+    late: share(resps, (r) => (r.weeks || []).some(isLate)),
     novelty: resps.reduce((s, r) => s + (r.novelty === "new" ? 1 : r.novelty === "fav" ? -1 : 0), 0) / resps.length,
     rentShare: share(resps, (r) => r.gear !== "own"), home: details.home || "TLV", weeks,
   };

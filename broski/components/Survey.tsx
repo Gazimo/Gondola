@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOMES, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel } from "@/lib/engine";
+import { PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOMES, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, seasonSaturdays } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import type { Answers } from "@/lib/types";
 
@@ -26,26 +26,28 @@ function Setup({ store }: { store: TripStore }) {
   const weeks = tripWeeks(d);
   const [add, setAdd] = useState("");
   const save = (patch: any) => store.updateDetails((x) => ({ ...x, ...patch }));
+  const toggle = (w: string) => save({ weeks: weeks.includes(w) ? weeks.filter((x) => x !== w) : [...weeks, w].sort() });
+  const today = new Date().toISOString().slice(0, 10);
+  const quick = seasonSaturdays();
   return (
-    <details className="panel">
-      <summary><b>Trip setup</b> <span className="hint">· candidate weeks and home airport</span></summary>
-      <div className="q"><div className="lbl">Candidate weeks (start dates)</div>
-        <div className="chips">
-          {weeks.map((w) => (
-            <span className="chip" key={w}>{weekLabel(w)}{" "}
-              <button type="button" className="ldel" aria-label={`Remove ${weekLabel(w)}`} onClick={() => save({ weeks: weeks.filter((x) => x !== w) })}>×</button></span>
+    <details className="panel" open={!weeks.length}>
+      <summary><b>Trip setup</b> <span className="hint">· {weeks.length ? `${weeks.length} candidate week${weeks.length === 1 ? "" : "s"}` : "pick the candidate weeks first"} · home airport</span></summary>
+      <div className="q"><div className="lbl">Which weeks could work? The crew votes on these.</div>
+        <div className="hint">Tap a few Saturdays, or add any start date.</div>
+        <div className="opts">
+          {[...new Set([...quick, ...weeks])].sort().map((w) => (
+            <label className="opt" key={w}><input type="checkbox" checked={weeks.includes(w)} onChange={() => toggle(w)} /><span>{weekLabel(w, 7)}</span></label>
           ))}
         </div>
         <div className="row">
-          <input className="field" type="date" value={add} onChange={(e) => setAdd(e.target.value)} aria-label="Add a start date" />
-          <button className="btn ghost small" type="button" disabled={!add || weeks.includes(add)} onClick={() => { save({ weeks: [...weeks, add].sort() }); setAdd(""); }}>Add week</button>
+          <input className="field" type="date" min={today} value={add} onChange={(e) => setAdd(e.target.value)} aria-label="Add a start date" />
+          <button className="btn ghost small" type="button" disabled={!add || weeks.includes(add)} onClick={() => { save({ weeks: [...weeks, add].sort() }); setAdd(""); }}>Add date</button>
         </div>
       </div>
       <div className="q"><label htmlFor="f-home">Home airport (for flight estimates)</label>
         <select id="f-home" className="field" value={d.home || "TLV"} onChange={(e) => save({ home: e.target.value })}>
           {HOMES.map((h: string) => <option key={h}>{h}</option>)}
         </select>
-        <div className="hint">More home airports are coming. Real fares go in Travel.</div>
       </div>
     </details>
   );
@@ -114,7 +116,8 @@ export default function Survey({ store }: { store: TripStore }) {
         </div>
         <div className="panel">
           <div className="q"><div className="lbl">Which weeks work for you?</div>
-            <Opts list={weeks.map((w) => ({ v: w, l: weekLabel(w, a.nights), e: "📅" }))} value={a.weeks.filter((w) => weeks.includes(w))} multi onChange={(v) => set("weeks", v)} /></div>
+            {weeks.length ? <Opts list={weeks.map((w) => ({ v: w, l: weekLabel(w, a.nights), e: "📅" }))} value={a.weeks.filter((w) => weeks.includes(w))} multi onChange={(v) => set("weeks", v)} />
+              : <div className="hint">{isOwner ? "Pick a few candidate weeks in Trip setup above, and they'll show up here for everyone." : "The organizer hasn't picked dates yet. Answer the rest now and come back to vote on weeks."}</div>}</div>
           <div className="q"><label htmlFor="f-nights">Trip length</label>
             <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>
               {[3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>

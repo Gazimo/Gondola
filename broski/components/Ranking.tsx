@@ -106,6 +106,7 @@ export default function Ranking({ store }: { store: TripStore }) {
 
       <div className="panel">
         <h3>Week</h3>
+        {!weeks.length && <div className="hint">No candidate weeks yet. The organizer adds them in Survey → Trip setup.</div>}
         <div className="chips">
           {weeks.map((w) => <span key={w} className={"chip" + (w === week ? " good" : "")}>{weekLabel(w, g.nights)} · {g.weekVotes[w] || 0} {(g.weekVotes[w] || 0) === 1 ? "vote" : "votes"}</span>)}
         </div>
