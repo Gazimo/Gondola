@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const key = process.env.OPEN_METEO_KEY;
   const q = new URLSearchParams({
     latitude: c.map((x) => x.lat).join(","), longitude: c.map((x) => x.lon).join(","), elevation: c.map((x) => x.el).join(","),
-    daily: "snowfall_sum,temperature_2m_max,temperature_2m_min", current: "temperature_2m,snow_depth", timezone: "Europe/Vienna", forecast_days: "7",
+    daily: "snowfall_sum,temperature_2m_max,temperature_2m_min,weather_code,wind_speed_10m_max,precipitation_sum", hourly: "freezing_level_height", current: "temperature_2m,snow_depth", timezone: "Europe/Vienna", forecast_days: "7",
   });
   if (key) q.set("apikey", key);
   const host = key ? "customer-api.open-meteo.com" : "api.open-meteo.com";
@@ -31,7 +31,14 @@ export async function GET(req: Request) {
     at: new Date().toISOString(),
     spots: arr.map((d: any, k: number) => ({
       id: ids[k], el: c[k].el, depth: d.current?.snow_depth ?? null, temp: d.current?.temperature_2m ?? null,
-      days: d.daily.time.map((t: string, i: number) => ({ t, snow: d.daily.snowfall_sum[i], hi: d.daily.temperature_2m_max[i], lo: d.daily.temperature_2m_min[i] })),
+      days: d.daily.time.map((t: string, i: number) => {
+        const fl = (d.hourly?.freezing_level_height || []).slice(i * 24, i * 24 + 24).filter((v: any) => v != null);
+        return {
+          t, snow: d.daily.snowfall_sum[i], hi: d.daily.temperature_2m_max[i], lo: d.daily.temperature_2m_min[i],
+          code: d.daily.weather_code?.[i] ?? null, wind: d.daily.wind_speed_10m_max?.[i] ?? null, rain: Math.max(0, (d.daily.precipitation_sum?.[i] ?? 0) - (d.daily.snowfall_sum[i] ?? 0) / 7),
+          freeze: fl.length ? Math.round(Math.max(...fl) / 50) * 50 : null,
+        };
+      }),
     })),
   });
 }

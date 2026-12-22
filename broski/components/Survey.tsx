@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, seasonSaturdays } from "@/lib/engine";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { RESORTS, PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, seasonSaturdays } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import type { Answers } from "@/lib/types";
 
@@ -23,19 +23,47 @@ function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onCha
 
 function HomePicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
   const cur = homeAirport(value);
-  const [q, setQ] = useState(cur ? `${cur.city || cur.name} (${cur.code})` : value);
+  const [q, setQ] = useState(cur ? `${cur.city || cur.name} (${cur.code})` : "");
   const hits = useMemo(() => {
     const t = q.trim().toLowerCase(); if (t.length < 2) return [];
     return HOME_AIRPORTS.filter((a) => a.code.toLowerCase() === t || a.city.toLowerCase().includes(t) || a.name.toLowerCase().includes(t)).slice(0, 6);
   }, [q]);
   const show = hits.length > 0 && !(cur && q === `${cur.city || cur.name} (${cur.code})`);
   return (
-    <div className="q"><label htmlFor="f-home">Home airport (for flight estimates)</label>
+    <div className="q"><label htmlFor="f-home">Where does the crew fly from?</label>
       <input id="f-home" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="City or airport code, e.g. London or LHR" autoComplete="off" />
       {show && <div className="opts">{hits.map((a) => (
         <button key={a.code} type="button" className="btn ghost small" onClick={() => { onChange(a.code); setQ(`${a.city || a.name} (${a.code})`); }}>{a.city || a.name} ({a.code})</button>
       ))}</div>}
-      <div className="hint">Fares from Tel Aviv come from a price table. From anywhere else they&apos;re estimated from distance. Real fares go in Travel.</div>
+      <div className="hint">{cur ? "Flight costs in the ranking are estimates from this airport. Travel links to real fares once the week is set." : "Type a city or an airport code. It's used for flight cost estimates."}</div>
+    </div>
+  );
+}
+
+// Where this rider has skied before, so "old favourite" has something to go on.
+function PastTrips({ store }: { store: TripStore }) {
+  const me = store.meId || "";
+  const history = store.trip.details.history || {};
+  const mine = RESORTS.filter((r: any) => (history[r.id] || []).includes(me));
+  const [q, setQ] = useState("");
+  const hits = useMemo(() => {
+    const t = q.trim().toLowerCase(); if (t.length < 2) return [];
+    return RESORTS.filter((r: any) => `${r.label} ${r.name} ${r.locality || ""}`.toLowerCase().includes(t)).slice(0, 6);
+  }, [q]);
+  const toggle = (id: string) => store.updateDetails((x) => {
+    const h = { ...(x.history || {}) }, cur = (h[id] || []).filter((v) => v !== "been");
+    h[id] = cur.includes(me) ? cur.filter((v) => v !== me) : [...cur, me];
+    if (!h[id].length) delete h[id];
+    return { ...x, history: h };
+  });
+  return (
+    <div className="q"><label htmlFor="f-past">Where have you skied before?</label>
+      <input id="f-past" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a resort, e.g. Ischgl or Val Thorens" autoComplete="off" />
+      {hits.length > 0 && <div className="opts">{hits.map((r: any) => (
+        <button key={r.id} type="button" className="btn ghost small" onClick={() => { toggle(r.id); setQ(""); }}>{(history[r.id] || []).includes(me) ? "✓ " : "+ "}{r.label}</button>
+      ))}</div>}
+      {mine.length > 0 && <div className="chips">{mine.map((r: any) => <button key={r.id} type="button" className="chip" onClick={() => toggle(r.id)} aria-label={`Remove ${r.label}`}>{r.label} ✕</button>)}</div>}
+      <div className="hint">Saved right away. It tells the ranking what counts as new for the crew.</div>
     </div>
   );
 }
@@ -48,10 +76,16 @@ function Setup({ store }: { store: TripStore }) {
   const toggle = (w: string) => save({ weeks: weeks.includes(w) ? weeks.filter((x) => x !== w) : [...weeks, w].sort() });
   const today = new Date().toISOString().slice(0, 10);
   const quick = seasonSaturdays();
-  const [startOpen] = useState(!weeks.length);
+  const [startOpen] = useState(!weeks.length || !d.home);
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const open = () => { if (ref.current) ref.current.open = true; };
+    window.addEventListener("gondola:setup", open);
+    return () => window.removeEventListener("gondola:setup", open);
+  }, []);
   return (
-    <details className="panel" open={startOpen || undefined}>
-      <summary><b>Trip setup</b> <span className="hint">· {weeks.length ? `${weeks.length} candidate week${weeks.length === 1 ? "" : "s"}` : "pick the candidate weeks first"} · home airport</span></summary>
+    <details className="panel setup" id="setup" ref={ref} open={startOpen || undefined}>
+      <summary><b>Trip setup</b> <span className="hint">· {weeks.length ? `${weeks.length} candidate week${weeks.length === 1 ? "" : "s"}` : "no weeks yet"} · {homeAirport(d.home || "")?.code || "no home airport yet"}</span></summary>
       <div className="q"><div className="lbl">Which weeks could work? The crew votes on these.</div>
         <div className="hint">Tap a few Saturdays, or add any start date.</div>
         <div className="opts">
@@ -64,7 +98,7 @@ function Setup({ store }: { store: TripStore }) {
           <button className="btn ghost small" type="button" disabled={!add || weeks.includes(add)} onClick={() => { save({ weeks: [...weeks, add].sort() }); setAdd(""); }}>Add date</button>
         </div>
       </div>
-      <HomePicker value={d.home || "TLV"} onChange={(home) => save({ home })} />
+      <HomePicker value={d.home || ""} onChange={(home) => save({ home })} />
     </details>
   );
 }
@@ -139,8 +173,8 @@ export default function Survey({ store }: { store: TripStore }) {
             <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>
               {[3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>
           <div className="q"><div className="lbl">Where should we sleep?</div><Opts list={LODGING} value={a.lodging} onChange={(v) => set("lodging", v)} /></div>
-          <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} />
-            <div className="hint">Mark where the crew has been in the Resorts tab.</div></div>
+          <PastTrips store={store} />
+          <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /></div>
         </div>
 
         <aside className={"impact" + (dirty ? " dirty" : "")} aria-live="polite">

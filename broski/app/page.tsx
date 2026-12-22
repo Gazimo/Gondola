@@ -2,6 +2,7 @@ import Link from "next/link";
 import { RESORTS } from "@/lib/engine";
 import { hasSupabase } from "@/lib/supabase/config";
 import { serverClient } from "@/lib/supabase/server";
+import AccountMenu from "@/components/AccountMenu";
 
 export default async function Home() {
   const sb = await serverClient();
@@ -11,8 +12,14 @@ export default async function Home() {
     <div className="wrap">
       <div className="topbar">
         <Link className="brand" href="/">Gon<span>dola</span></Link>
-        {hasSupabase && (user ? <span className="hint">{user.user_metadata?.full_name || user.email || "Signed in"}</span> : <Link className="btn ghost small" href="/login">Sign in</Link>)}
+        {hasSupabase && <AccountMenu />}
       </div>
+      {trips.length > 0 && (
+        <section className="panel">
+          <h3>Your trips</h3>
+          <div className="triplist">{trips.map((t: any) => <Link className="tripitem" key={t.id} href={`/trip/${t.id}`}>{t.name}<span aria-hidden>→</span></Link>)}</div>
+        </section>
+      )}
       <section className="hero">
         <div className="eyebrow">The group ski-trip planner</div>
         <h1>Stop arguing.<br /><span>Start shredding.</span></h1>
@@ -27,12 +34,6 @@ export default async function Home() {
           {hasSupabase && <Link className="btn ghost" href={user ? "/new" : "/login?next=/new"}>Start a trip</Link>}
         </div>
       </section>
-      {trips.length > 0 && (
-        <section className="panel">
-          <h3>Your trips</h3>
-          {trips.map((t: any) => <div key={t.id}><Link href={`/trip/${t.id}`}>{t.name}</Link></div>)}
-        </section>
-      )}
       <p className="hint" style={{ marginTop: 24 }}><Link href="/privacy">Privacy</Link> · Resort data © OpenSkiData contributors (ODbL) · Weather by Open-Meteo</p>
     </div>
   );

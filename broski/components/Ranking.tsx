@@ -70,9 +70,10 @@ export default function Ranking({ store }: { store: TripStore }) {
           <h2>Ranking</h2>
           <span className="hint">{g.n ? `${g.n} answered` : "Neutral weights until answers come in"} · {rows.length} resorts</span>
         </div>
-        <p className="lede">Live ranking of every Alpine ski area with 30 km of runs or more. When everyone has answered, make the shortlist; vetoes happen there.</p>
+        <p className="lede">Live ranking of every Alpine ski area with 30 km of runs or more. Next, the organizer makes a shortlist of {SHORTLIST_SIZE}, and then everyone gets one veto.</p>
         {isOwner && <div className="row"><button className="btn" type="button" disabled={!g.n} onClick={() => save({ stage: "shortlist", shortlist: makeShortlist(g, d), vetoes: {} })}>Make the shortlist ({SHORTLIST_SIZE})</button>
           {!g.n && <span className="hint">Needs at least one answer.</span>}</div>}
+        {!isOwner && <div className="editing">Vetoes open once {store.members.find((m) => m.role === "owner")?.name || "the organizer"} makes the shortlist.</div>}
         <ol className="rank">{list.map((x: any, i: number) => <Row key={x.r.id} x={x} pos={i + 1} />)}</ol>
         <button className="btn ghost small" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Show top 12" : "Show top 40"}</button>
       </section>

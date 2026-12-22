@@ -4,8 +4,9 @@ import { RESORTS, RESORT_DATA } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 
 const COLS = [
-  ["name", "Resort"], ["km", "Total km"], ["br", "Blue + red"], ["adv", "Black + freeride"], ["top", "Top"], ["snow", "Snowfall (poor season)"], ["bars", "Bars"],
+  ["name", "Resort", ""], ["km", "Runs", "km"], ["br", "Blue + red", "km"], ["adv", "Black + off-piste", "km"], ["top", "Top lift", "m"], ["snow", "Snow, poor year", "cm"], ["bars", "Bars", "nearby"],
 ] as const;
+const COUNTRIES = [...new Set(RESORTS.map((r: any) => r.countryName))].sort() as string[];
 
 export default function Resorts({ store }: { store: TripStore }) {
   const d = store.trip.details;
@@ -13,13 +14,15 @@ export default function Resorts({ store }: { store: TripStore }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<string>("km");
   const [beenOnly, setBeenOnly] = useState(false);
+  const [country, setCountry] = useState("");
+  const [minKm, setMinKm] = useState(0);
   const val = (r: any, k: string) => ({ name: r.label, km: r.km.total, br: r.km.easy + r.km.inter, adv: r.km.adv + r.km.free, top: r.maxEl || 0, snow: r.snowHist?.poor ?? -1, bars: r.bars ?? -1 } as any)[k];
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return RESORTS.filter((r: any) => (!s || `${r.name} ${r.countryName} ${r.region || ""} ${r.locality || ""}`.toLowerCase().includes(s)) && (!beenOnly || (history[r.id] || []).length))
+    return RESORTS.filter((r: any) => (!s || `${r.name} ${r.countryName} ${r.region || ""} ${r.locality || ""}`.toLowerCase().includes(s)) && (!beenOnly || (history[r.id] || []).length) && (!country || r.countryName === country) && r.km.total >= minKm)
       .sort((a: any, b: any) => (sort === "name" ? val(a, sort).localeCompare(val(b, sort)) : val(b, sort) - val(a, sort)))
       .sort((a: any, b: any) => Number(b.id === d.locked) - Number(a.id === d.locked));
-  }, [q, sort, beenOnly, history, d.locked]); // eslint-disable-line
+  }, [q, sort, beenOnly, history, d.locked, country, minKm]); // eslint-disable-line
 
   const toggleBeen = (id: string) => store.updateDetails((x) => {
     const h = { ...(x.history || {}) };
@@ -29,13 +32,20 @@ export default function Resorts({ store }: { store: TripStore }) {
 
   return (
     <section className="sec">
-      <p className="lede">Every Alpine ski area with 30 km of runs or more ({RESORTS.length}). Tick where the crew has been: it only affects &quot;new place or old favourite&quot;.</p>
-      <div className="row">
-        <input className="field" placeholder="Search resort, country, region" value={q} onChange={(e) => setQ(e.target.value)} />
-        <label className="hint"><input type="checkbox" checked={beenOnly} onChange={(e) => setBeenOnly(e.target.checked)} /> Only where we&apos;ve been</label>
+      <p className="lede">Every Alpine ski area with 30 km of runs or more ({RESORTS.length}). Filter, sort by any column, and tick where the crew has been.</p>
+      <div className="filters">
+        <input className="field" placeholder="Search a resort or region" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search resorts" />
+        <select className="field" value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
+          <option value="">All countries</option>{COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select className="field" value={minKm} onChange={(e) => setMinKm(+e.target.value)} aria-label="Size">
+          <option value={0}>Any size</option><option value={100}>100 km of runs or more</option><option value={200}>200 km or more</option><option value={400}>400 km or more</option>
+        </select>
+        <label className="check"><input type="checkbox" checked={beenOnly} onChange={(e) => setBeenOnly(e.target.checked)} /> Where the crew has been</label>
+        <span className="hint">{list.length} resorts</span>
       </div>
       <div className="tbl"><table>
-        <thead><tr>{COLS.map(([k, l]) => <th key={k}><button type="button" className="thbtn" aria-pressed={sort === k} onClick={() => setSort(k)}>{l}{sort === k ? " ▾" : ""}</button></th>)}<th>Been</th></tr></thead>
+        <thead><tr>{COLS.map(([k, l, u]) => <th key={k} className={k === "name" ? "" : "n"}><button type="button" className="thbtn" aria-pressed={sort === k} onClick={() => setSort(k)}>{l}{sort === k ? " ↓" : ""}{u && <small>{u}</small>}</button></th>)}<th className="n">Been</th></tr></thead>
         <tbody>
           {list.slice(0, 120).map((r: any) => (
             <tr key={r.id} style={r.id === d.locked ? { background: "color-mix(in srgb,var(--accent) 8%,transparent)" } : undefined}>
@@ -44,10 +54,10 @@ export default function Resorts({ store }: { store: TripStore }) {
               <td className="n">{Math.round(r.km.total)}</td>
               <td className="n">{Math.round(r.km.easy + r.km.inter)}</td>
               <td className="n">{Math.round(r.km.adv + r.km.free)}</td>
-              <td className="n">{r.maxEl ? `${r.maxEl.toLocaleString("en-US")} m` : "–"}</td>
-              <td className="n">{r.snowHist ? `${r.snowHist.poor} cm` : "–"}</td>
+              <td className="n">{r.maxEl ? r.maxEl.toLocaleString("en-US") : "–"}</td>
+              <td className="n">{r.snowHist ? r.snowHist.poor : "–"}</td>
               <td className="n">{r.bars ?? "–"}</td>
-              <td><input type="checkbox" aria-label={`Been to ${r.label}`} checked={(history[r.id] || []).length > 0} onChange={() => toggleBeen(r.id)} /></td>
+              <td className="n"><input type="checkbox" aria-label={`Been to ${r.label}`} checked={(history[r.id] || []).length > 0} onChange={() => toggleBeen(r.id)} /></td>
             </tr>
           ))}
         </tbody>

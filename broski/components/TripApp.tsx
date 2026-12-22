@@ -11,7 +11,8 @@ import Costs from "./Costs";
 import Crew from "./Crew";
 import Snow from "./Snow";
 import Travel from "./Travel";
-import TripSettings, { Progress } from "./TripSettings";
+import TripMenu, { Journey } from "./TripSettings";
+import AccountMenu from "./AccountMenu";
 
 const TABS = [
   ["survey", "Survey"], ["rank", "Ranking"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Bookings"],
@@ -28,7 +29,13 @@ export default function TripApp(props: Props) {
   useEffect(() => {
     try { const t = localStorage.getItem(`gondola-tab:${store.trip.id}`); if (t && TABS.some(([k]) => k === t)) setTab(t); } catch {}
   }, [store.trip.id]);
-  const go = (t: string) => { setTab(t); store.setTab(t); try { localStorage.setItem(`gondola-tab:${store.trip.id}`, t); } catch {} };
+  const go = (t: string, setup?: boolean) => {
+    setTab(t); store.setTab(t); try { localStorage.setItem(`gondola-tab:${store.trip.id}`, t); } catch {}
+    setTimeout(() => {
+      if (setup) window.dispatchEvent(new Event("gondola:setup"));
+      document.querySelector(setup ? "#setup" : "nav[role=tablist]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
   const [inviteUrl, setInviteUrl] = useState("");
   useEffect(() => { if (store.trip.joinCode) setInviteUrl(`${location.origin}/join/${store.trip.joinCode}`); }, [store.trip.joinCode]);
 
@@ -43,14 +50,19 @@ export default function TripApp(props: Props) {
       <header>
         <div className="topbar">
           <Link className="brand" href="/">Gon<span>dola</span></Link>
-          {store.live ? <button className="btn ghost small" onClick={invite}>{copied ? "Link copied ✓" : "Invite the crew"}</button>
-            : <span className="banner">Demo crew · changes stay in this tab</span>}
+          {store.live ? (
+            <div className="tools">
+              <button className="btn ghost small" onClick={invite}>{copied ? "Link copied ✓" : "Copy invite link"}</button>
+              <TripMenu store={store} />
+              <AccountMenu />
+            </div>
+          ) : <span className="banner">Demo crew · changes stay in this tab</span>}
         </div>
         <h1>{store.trip.name}</h1>
         {!store.live && (
           <div className="guide">
             <span>You&apos;re <b>Max</b>, the organizer. Leo and Sam already answered the survey.</span>
-            <span className="hint">Try it: open <b>Ranking</b>, make the shortlist, veto one resort, then lock the resort and the week.</span>
+            <span className="hint">Follow the steps below: make the shortlist, veto one resort, then lock the resort and the week.</span>
             <Link className="btn small" href="/login?next=/new">Start a real trip</Link>
           </div>
         )}
@@ -60,7 +72,7 @@ export default function TripApp(props: Props) {
             {store.peers.map((p) => <span className="op" key={p.key}><i>{(p.name || "?")[0]}</i>{p.me ? `${p.name} (you)` : p.name}{p.tab ? <small> · {p.tab}</small> : null}</span>)}
           </div>
         )}
-        <Progress store={store} inviteUrl={inviteUrl} />
+        <Journey store={store} inviteUrl={inviteUrl} go={go} />
       </header>
 
       <nav role="tablist" aria-label="Sections">
@@ -75,7 +87,6 @@ export default function TripApp(props: Props) {
       {tab === "costs" && <Costs store={store} />}
       {tab === "crew" && <Crew store={store} />}
       {tab === "snow" && <Snow store={store} />}
-      <TripSettings store={store} />
     </div>
   );
 }

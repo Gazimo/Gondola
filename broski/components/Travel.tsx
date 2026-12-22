@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { AIRPORTS, haversine, driveHours } from "@/lib/geo.mjs";
-import { fareFor, byId, groupParams, pickWeek, rankResorts, weekLabel, eur } from "@/lib/engine";
+import { fareFor, homeAirport, byId, groupParams, pickWeek, rankResorts, weekLabel, eur } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 
 const LIFTS_OPEN = 8.5, LIFTS_CLOSE = 16.5;
@@ -59,7 +59,7 @@ export default function Travel({ store }: { store: TripStore }) {
         <div className="tgrid">
           <label className="fld wide"><span>Fly into</span>
             <select className="field" value={gw?.code} onChange={(e) => { setAp(e.target.value); setDrive(null); }}>
-              {gateways.map((a: any) => <option key={a.code} value={a.code}>{a.name} ({a.code}) · ~{a.hours} h drive{a.fare ? ` · ~${eur(a.fare)}` : ""}</option>)}
+              {gateways.map((a: any) => <option key={a.code} value={a.code}>{a.name} ({a.code}) · ~{a.hours} h drive{a.fare ? ` · fare est. ${eur(a.fare)}` : ""}</option>)}
             </select></label>
           <label className="fld"><span>Land, first day</span><input className="field" type="time" value={landing} onChange={(e) => setLanding(e.target.value)} /></label>
           <label className="fld"><span>Take off, last day</span><input className="field" type="time" value={takeoff} onChange={(e) => setTakeoff(e.target.value)} /></label>
@@ -70,7 +70,8 @@ export default function Travel({ store }: { store: TripStore }) {
           {store.live && <button className="btn ghost small" type="button" onClick={() => store.updateDetails((x) => ({ ...x, travel: { outLand: landing, backTakeoff: takeoff } }))}>Save these times</button>}
           {links.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}
         </div>
-        <p className="src">Drive times are estimates from distance. Compare a couple of airports: an earlier landing often beats a cheaper fare.</p>
+        {!links.length && <p className="hint">Real fare searches show up here once there&apos;s a week to search for{d.home ? "" : " and a home airport"}. The organizer sets both in Survey → Trip setup.</p>}
+        <p className="src">Fares and drive times are estimates from distance{homeAirport(home) ? ` from ${homeAirport(home)!.city || home}` : ""}. The search buttons show real prices. An earlier landing often beats a cheaper fare.</p>
       </div>
 
       <Arrivals store={store} gateways={gateways} />
@@ -78,7 +79,8 @@ export default function Travel({ store }: { store: TripStore }) {
       <div className="panel">
         <h3>🏠 Lodging</h3>
         <p className="hint">Searches open with your dates and group size. Add what you find in Bookings, with its free-cancellation date in the notes.</p>
-        <div className="row">{stays.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}</div>
+        {stays.length ? <div className="row">{stays.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}</div>
+          : <p className="hint">Lodging searches show up once there&apos;s a week to search for.</p>}
       </div>
     </section>
   );

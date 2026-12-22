@@ -1,0 +1,59 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { browserClient } from "@/lib/supabase/client";
+
+type U = { name: string; email?: string; anon: boolean };
+
+// The signed-in rider's menu in the top bar: who you are, keep your account on other devices, sign out.
+export default function AccountMenu({ next }: { next?: string }) {
+  const sb = browserClient();
+  const [u, setU] = useState<U | null | undefined>(undefined);
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState("");
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!sb) { setU(null); return; }
+    sb.auth.getUser().then(({ data }) => {
+      const x: any = data.user;
+      setU(x ? { name: x.user_metadata?.full_name || x.email?.split("@")[0] || "You", email: x.email || undefined, anon: !!x.is_anonymous } : null);
+    });
+  }, [sb]);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false; };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, []);
+  if (!sb || u === undefined) return null;
+  if (!u) return <Link className="btn ghost small" href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`}>Sign in</Link>;
+
+  const addEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setMsg("That doesn't look like an email address."); return; }
+    const { error } = await sb.auth.updateUser({ email }, { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(location.pathname)}` });
+    setMsg(error ? (/rate|limit/i.test(error.message) ? "Too many emails right now. Try again later." : error.message) : `Check ${email} and tap the link. Then sign in with it on any device.`);
+  };
+  const signOut = async () => {
+    if (u.anon && !confirm("You joined with just a name, so signing out loses your trips on this device unless you add an email first. Sign out anyway?")) return;
+    await sb.auth.signOut(); location.href = "/";
+  };
+
+  return (
+    <details className="menu" ref={ref}>
+      <summary aria-label="Your account"><i className="av">{u.name[0]?.toUpperCase()}</i><span className="mname">{u.name}</span></summary>
+      <div className="pop">
+        <div><b>{u.name}</b><div className="hint">{u.anon ? "Signed in on this device only" : u.email}</div></div>
+        {u.anon && (
+          <form className="col" onSubmit={addEmail}>
+            <label className="fld"><span>Use Gondola on your other devices</span>
+              <input className="field" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+            <button className="btn small" type="submit" disabled={!email}>Send me a sign-in link</button>
+          </form>
+        )}
+        <Link className="btn ghost small" href="/">My trips</Link>
+        <button className="btn ghost small" type="button" onClick={signOut}>Sign out</button>
+        {msg && <div className="hint" role="status">{msg}</div>}
+      </div>
+    </details>
+  );
+}

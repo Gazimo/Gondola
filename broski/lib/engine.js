@@ -57,15 +57,12 @@ const isLate = (iso) => { const mo = +iso.slice(5, 7), day = +iso.slice(8, 10); 
 
 /* ---------- Cost tables (estimates, € per person) ---------- */
 // Return flights from a home airport to each gateway. Estimates; real fares go in Bookings.
-export const FLIGHTS = { TLV: { ZRH: 505, BSL: 480, GVA: 520, INN: 450, SZG: 450, MUC: 420, MXP: 400, BGY: 400, TRN: 400, VRN: 430, VCE: 450, LYS: 480, LJU: 450 } };
-// Home airports: the world's large airports (OurAirports). Fares from a home without a row in
-// FLIGHTS are estimated from great-circle distance, roughly a return economy fare, and flagged.
+// Home airports: the world's large airports (OurAirports). Fares are estimated the same way from
+// every home: great-circle distance, roughly a return economy fare. Real fares come from the search links.
 export const HOME_AIRPORTS = AIRPORT_DATA.airports.some((a) => a.code === "TLV") ? AIRPORT_DATA.airports : [{ code: "TLV", name: "Ben Gurion International Airport", city: "Tel Aviv", country: "IL", lat: 32.0114, lon: 34.8867 }, ...AIRPORT_DATA.airports];
 export const HOMES = HOME_AIRPORTS.map((a) => a.code);
 export const homeAirport = (code) => HOME_AIRPORTS.find((a) => a.code === code);
 export function fareFor(home, gw) {
-  const known = FLIGHTS[home]?.[gw];
-  if (known) return { amount: known, est: false };
   const h = homeAirport(home), g = AIRPORTS.find((a) => a.code === gw);
   if (!h || !g) return null;
   const km = haversine(h.lat, h.lon, g.lat, g.lon);

@@ -2,7 +2,7 @@ export type Ratings = Record<string, number>;
 
 export type Card = {
   pos?: string;
-  portrait?: { background?: string; light?: string; gear?: string };
+  portrait?: { background?: string; light?: string; gear?: string; kit?: string };
   meta?: string;
   badges?: string[];
   r?: Ratings;

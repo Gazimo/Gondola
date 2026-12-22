@@ -170,7 +170,7 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit }: { m: Member; onSav
   const [c, setC] = useState<Card>({ r: {}, badges: [], ...m.card });
   const [badges, setBadges] = useState((m.card.badges || []).join(", "));
   const portrait = canMake
-    ? <PortraitMaker tripId={tripId} initial={c.portrait} stats={c.r || {}} kit={kit} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { background: opts.background, light: opts.light, gear: opts.gear } }))} />
+    ? <PortraitMaker tripId={tripId} initial={c.portrait} stats={c.r || {}} kit={kit} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { background: opts.background, light: opts.light, gear: opts.gear, kit } }))} />
     : <input className="field" placeholder="Photo link (https://…)" value={c.avatar?.startsWith("sb:") ? "" : c.avatar || ""} onChange={(e) => setC({ ...c, avatar: e.target.value })} />;
   return (
     <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
@@ -231,6 +231,7 @@ export default function Crew({ store }: { store: TripStore }) {
   return (
     <section className="sec">
       <CrewExtras store={store} />
+      <Restyle store={store} />
       {editing ? (
         <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} onSave={async (c) => { await store.updateCard(editing.id, c); setEdit(null); }} />
       ) : (
@@ -264,6 +265,32 @@ export default function Crew({ store }: { store: TripStore }) {
   );
 }
 
+// When the organizer changes the crew kit, each rider can restyle their portrait without new photos.
+function Restyle({ store }: { store: TripStore }) {
+  const me = store.members.find((m) => m.id === store.meId);
+  const kit = store.trip.details.crewKit || DEFAULTS.kit;
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  if (!store.live || !me?.card?.avatar?.startsWith("sb:") || (me.card.portrait?.kit || "") === kit) return null;
+  const label = (KITS.find((k) => k.v === kit) || KITS[0]).l;
+  const run = async () => {
+    if (busy) return; setBusy(true); setMsg("Restyling your portrait. This can take up to a minute.");
+    const fd = new FormData(); fd.set("tripId", store.trip.id); fd.set("mode", "restyle");
+    try {
+      const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
+      if (!r.ok) { setMsg(j.error || "Couldn't restyle it."); return; }
+      await store.updateCard(me.id, j.card); setMsg("Done.");
+    } catch { setMsg("Couldn't reach the server."); } finally { setBusy(false); }
+  };
+  return (
+    <div className="editing row" style={{ justifyContent: "space-between" }}>
+      <span>The crew kit is now <b>{label}</b>. Your portrait can switch to it, with no new photos.</span>
+      <button className="btn small" type="button" disabled={busy} onClick={run}>{busy ? "Working…" : "Restyle my portrait"}</button>
+      {msg && <span className="hint">{msg}</span>}
+    </div>
+  );
+}
+
 function CrewExtras({ store }: { store: TripStore }) {
   const d = store.trip.details;
   const id = trackId(d.anthem);
@@ -278,7 +305,7 @@ function CrewExtras({ store }: { store: TripStore }) {
           <select className="field" value={d.crewKit || DEFAULTS.kit} disabled={!isOwner} onChange={(e) => store.updateDetails((x) => ({ ...x, crewKit: e.target.value }))}>
             {KITS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
           </select></label>
-        <div className="hint">{isOwner ? "Pick it before the crew makes portraits, so everyone matches." : "The organizer picks this for the whole crew."}</div>
+        <div className="hint">{isOwner ? "New portraits use it. Riders who already have one get a button to restyle theirs." : "The organizer picks this for the whole crew."}</div>
         <div className="row">
           <input className="field" placeholder="Spotify track link" value={link} onChange={(e) => setLink(e.target.value)} />
           <button className="btn ghost small" type="button" disabled={!!link && !trackId(link)} onClick={() => store.updateDetails((x) => ({ ...x, anthem: link || undefined }))}>Save anthem</button>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { serverClient } from "@/lib/supabase/server";
-import { portraitPrompt, posterPrompt, topTraits, DEFAULTS, MAX_PHOTOS, MAX_BYTES, OK_TYPES } from "@/lib/portrait";
+import { portraitPrompt, posterPrompt, restylePrompt, topTraits, DEFAULTS, MAX_PHOTOS, MAX_BYTES, OK_TYPES } from "@/lib/portrait";
 
 // POST /api/portrait — makes a crew image with Gemini's image model and stores it in the
 // private "portraits" bucket under <trip id>/. Uploaded selfies are sent to the model and
@@ -88,6 +88,15 @@ export async function POST(req: Request) {
       const nPortraits = imgs.length;
       for (const f of files) imgs.push({ inline_data: { mime_type: f.type, data: Buffer.from(await f.arrayBuffer()).toString("base64") } });
       parts.push({ text: posterPrompt(nPortraits, files.length) }, ...imgs);
+    } else if (mode === "restyle") {
+      const { data: row } = await sb.from("trip_members").select("card").eq("trip_id", tripId).eq("user_id", u.user.id).single();
+      const av = (row?.card as any)?.avatar;
+      if (typeof av !== "string" || !av.startsWith("sb:")) return NextResponse.json({ error: "Make a portrait first." }, { status: 400 });
+      const { data: blob } = await sb.storage.from("portraits").download(av.slice(3));
+      if (!blob) return NextResponse.json({ error: "Couldn't read your current portrait." }, { status: 404 });
+      const { data: trip } = await sb.from("trips").select("details").eq("id", tripId).single();
+      parts.push({ inline_data: { mime_type: blob.type || "image/webp", data: Buffer.from(await blob.arrayBuffer()).toString("base64") } },
+        { text: restylePrompt(String((trip?.details as any)?.crewKit || DEFAULTS.kit)) });
     } else {
       const files = form.getAll("photo").filter((f): f is File => typeof f === "object").slice(0, MAX_PHOTOS);
       if (!files.length) return NextResponse.json({ error: "Add at least one photo of yourself." }, { status: 400 });
@@ -109,6 +118,18 @@ export async function POST(req: Request) {
       type = "image/webp"; ext = "webp";
     } catch (e) { console.error("webp", e); }
     const path = `${tripId}/${mode === "poster" ? "poster" : u.user.id}-${Date.now()}.${ext}`;
+    // A restyle replaces the card's portrait right away; a new portrait waits for "Save card".
+    if (mode === "restyle") {
+      const up0 = await sb.storage.from("portraits").upload(path, body, { contentType: type, cacheControl: "31536000" });
+      if (up0.error) return NextResponse.json({ error: "Couldn't save the image." }, { status: 500 });
+      const { data: row } = await sb.from("trip_members").select("card").eq("trip_id", tripId).eq("user_id", u.user.id).single();
+      const { data: trip } = await sb.from("trips").select("details").eq("id", tripId).single();
+      const card = { ...((row?.card as any) || {}), avatar: "sb:" + path, portrait: { ...(((row?.card as any) || {}).portrait || {}), kit: (trip?.details as any)?.crewKit || DEFAULTS.kit } };
+      await sb.from("trip_members").update({ card }).eq("trip_id", tripId).eq("user_id", u.user.id);
+      await sb.from("image_log").insert({ trip_id: tripId, user_id: u.user.id, kind: mode });
+      const { data: signed } = await sb.storage.from("portraits").createSignedUrl(path, 86400);
+      return NextResponse.json({ path, url: signed?.signedUrl, card });
+    }
     const up = await sb.storage.from("portraits").upload(path, body, { contentType: type, cacheControl: "31536000" });
     if (up.error) return NextResponse.json({ error: "Couldn't save the image. Is the portraits bucket set up?" }, { status: 500 });
     await sb.from("image_log").insert({ trip_id: tripId, user_id: u.user.id, kind: mode });

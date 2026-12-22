@@ -53,6 +53,11 @@ export function portraitPrompt(o: PortraitOpts) {
   return `Edit the reference photo into a new portrait of the same person. The face is the most important thing: it must stay the same real person, recognisable at a glance by their partner or friends, with their exact eyes, nose, mouth, jawline, skin and hair colour. Frame it chest-up and tight: the head and shoulders fill the upper two thirds, shot from slightly below, with a serious confident look or a half smile, not grinning. They wear ${pick(KITS, o.kit)}, with ${gear}${details.length ? `, and ${details.join(" and ")}` : ""}. Background: ${pick(BACKGROUNDS, o.background)}. Light: ${pick(LIGHTS, o.light)}. Vertical 2:3 photo. ${STYLE}`;
 }
 
+// Change only the outfit on an existing portrait, so a new crew kit needs no new photos.
+export function restylePrompt(kit: string) {
+  return `Edit this portrait. Change only the clothing: they now wear ${pick(KITS, kit)}. Keep everything else exactly as it is: the same person and face, the same expression, pose, framing, background, light, snow and gear. Vertical 2:3 photo. ${STYLE}`;
+}
+
 export function posterPrompt(portraits: number, photos = 0) {
   const src = [portraits ? `${portraits} portrait${portraits === 1 ? "" : "s"}` : "", photos ? `${photos} photo${photos === 1 ? "" : "s"} of the crew` : ""].filter(Boolean).join(" and ");
   return `One group photo made from these ${src}: every person shown, together inside a red gondola cabin high above snowy Alpine peaks, smiling at the camera. Keep each person's face and hair exactly as in their image. Don't add people who aren't in the images. Wide 16:9 photo. ${STYLE}`;
