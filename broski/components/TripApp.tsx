@@ -13,6 +13,7 @@ import Snow from "./Snow";
 import Travel from "./Travel";
 import TripMenu, { Journey } from "./TripSettings";
 import AccountMenu from "./AccountMenu";
+import Live from "./Live";
 
 const TABS = [
   ["survey", "Survey"], ["rank", "Ranking"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Bookings"],
@@ -45,6 +46,13 @@ export default function TripApp(props: Props) {
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { prompt("Invite link", url); }
   };
 
+  const d = store.trip.details;
+  const todo: Record<string, boolean> = store.meId ? {
+    survey: !store.responses.some((r) => r.userId === store.meId),
+    rank: d.stage === "shortlist" && !d.locked && !(d.vetoes || {})[store.meId],
+    travel: !!d.locked && !store.members.find((m) => m.id === store.meId)?.card.flight?.land,
+  } : {};
+
   return (
     <div className="wrap">
       <header>
@@ -73,10 +81,11 @@ export default function TripApp(props: Props) {
           </div>
         )}
         <Journey store={store} inviteUrl={inviteUrl} go={go} />
+        <Live store={store} go={go} />
       </header>
 
       <nav role="tablist" aria-label="Sections">
-        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)}>{l}</button>)}
+        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)}>{l}{todo[k] && tab !== k ? <i className="todo" aria-label=" (waiting for you)" /> : null}</button>)}
       </nav>
 
       {tab === "survey" && <Survey store={store} />}
