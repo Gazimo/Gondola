@@ -452,3 +452,5 @@ th.n .thbtn{align-items:flex-end}
 nav button{position:relative}
 nav button .todo{position:absolute;top:8px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
+.gbtn{background:var(--surface);color:var(--ink);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:10px}
+.gbtn span{font-weight:800;color:#4285F4}

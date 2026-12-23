@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 
+const GOOGLE = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
+
 export type U = { name: string; email?: string; anon: boolean };
 
 // The signed-in rider's menu in the top bar: who you are, keep your account on other devices, sign out.
@@ -33,6 +35,10 @@ export default function AccountMenu({ next, initial }: { next?: string; initial?
     const { error } = await sb.auth.updateUser({ email }, { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(location.pathname)}` });
     setMsg(error ? (/rate|limit/i.test(error.message) ? "Too many emails right now. Try again later." : error.message) : `Check ${email} and tap the link. Then sign in with it on any device.`);
   };
+  const linkGoogle = async () => {
+    const { error } = await sb.auth.linkIdentity({ provider: "google", options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(location.pathname)}` } });
+    if (error) setMsg(/already|exists|linked/i.test(error.message) ? "That Google account already has its own Gondola sign-in. Sign out and continue with Google instead." : error.message);
+  };
   const signOut = async () => {
     if (u.anon && !confirm("You joined with just a name, so signing out loses your trips on this device unless you add an email first. Sign out anyway?")) return;
     await sb.auth.signOut(); location.href = "/";
@@ -43,11 +49,12 @@ export default function AccountMenu({ next, initial }: { next?: string; initial?
       <summary aria-label="Your account"><i className="av">{u.name[0]?.toUpperCase()}</i><span className="mname">{u.name}</span></summary>
       <div className="pop">
         <div><b>{u.name}</b><div className="hint">{u.anon ? "Signed in on this device only" : u.email}</div></div>
+        {u.anon && GOOGLE && <button className="btn small" type="button" onClick={linkGoogle}>Keep my trips with Google</button>}
         {u.anon && (
           <form className="col" onSubmit={addEmail}>
-            <label className="fld"><span>Use Gondola on your other devices</span>
+            <label className="fld"><span>{GOOGLE ? "Or use your email" : "Use Gondola on your other devices"}</span>
               <input className="field" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-            <button className="btn small" type="submit" disabled={!email}>Send me a sign-in link</button>
+            <button className={GOOGLE ? "btn ghost small" : "btn small"} type="submit" disabled={!email}>Send me a sign-in link</button>
           </form>
         )}
         <Link className="btn ghost small" href="/">My trips</Link>

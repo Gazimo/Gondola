@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RESORTS, PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, seasonSaturdays } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
+import { track } from "@/lib/track";
 import type { Answers } from "@/lib/types";
 
 function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onChange: (v: any) => void; multi?: boolean }) {
@@ -132,7 +133,7 @@ export default function Survey({ store }: { store: TripStore }) {
     e.preventDefault();
     if (!a.name.trim()) { setStatus("Add your name first."); return; }
     setStatus("Saving…");
-    try { await store.saveAnswers(clean(a)); setStatus("Saved. The group ranking is updated."); }
+    try { await store.saveAnswers(clean(a)); setStatus("Saved. The group ranking is updated."); track("survey_saved", { first: !mine, crew: store.members.length }); }
     catch { setStatus("Couldn't save. Try again."); }
   };
 

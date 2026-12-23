@@ -12,6 +12,9 @@ export default function Privacy() {
           <li><b>Your trip:</b> the name you join with, your survey answers, costs, bookings and your crew card are stored in our database (Supabase) and visible only to the riders in that trip.</li>
           <li><b>Sign-in:</b> joining with just a name creates an account tied to this browser. If you add an email, it&apos;s used only to sign you in.</li>
           <li><b>Portraits:</b> photos you upload for a portrait are sent to Google&apos;s Gemini image model to make the picture, and are not stored by Gondola. The finished portrait is stored privately and shown only to your trip.</li>
+          <li><b>Usage analytics:</b> we count which steps crews reach (for example, that a shortlist was made) with PostHog, to see what works. We don&apos;t record sessions, keystrokes, names or trip content, and we honour Do Not Track.</li>
+          <li><b>Sign-in with Google:</b> if you use it, Google tells us your name and email address, and nothing else.</li>
+          <li><b>Flight prices:</b> to show recent fares we send Travelpayouts your crew&apos;s home airport and travel month, never who you are.</li>
           <li><b>Snow and resort data:</b> comes from OpenSkiData, Open-Meteo and OpenStreetMap. No personal data is sent to them.</li>
           <li><b>Delete:</b> the organizer can delete a trip, and that removes everything in it. Riders can leave a trip at any time.</li>
         </ul>

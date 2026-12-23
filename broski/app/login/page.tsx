@@ -45,6 +45,10 @@ function Login() {
           : state === "sent" ? <p>Check your inbox at <b>{email}</b> and tap the link. You can close this tab.</p>
           : (
             <>
+              {GOOGLE && <>
+                <button className="btn gbtn" type="button" onClick={google}><span aria-hidden>G</span> Continue with Google</button>
+                <div className="or"><span>or just your name, on this device</span></div>
+              </>}
               <form className="sec" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); quick(); }}>
                 <label className="fld"><span>What does your crew call you?</span>
                   <input className="field" autoFocus autoComplete="nickname" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Max" /></label>
@@ -59,7 +63,6 @@ function Login() {
                     <input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
                   <button className="btn ghost" type="submit" disabled={state === "busy" || !email}>Email me a sign-in link</button>
                   <p className="hint" style={{ margin: 0 }}>Open the link on this same device. The first email may be titled &quot;Confirm your signup&quot;.</p>
-                  {GOOGLE && <button className="btn ghost" type="button" onClick={google}>Continue with Google</button>}
                 </form>
               </details>
             </>

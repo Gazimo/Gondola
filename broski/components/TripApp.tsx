@@ -14,6 +14,7 @@ import Travel from "./Travel";
 import TripMenu, { Journey } from "./TripSettings";
 import AccountMenu from "./AccountMenu";
 import Live from "./Live";
+import { track } from "@/lib/track";
 
 const TABS = [
   ["survey", "Survey"], ["rank", "Ranking"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Bookings"],
@@ -37,12 +38,14 @@ export default function TripApp(props: Props) {
       document.querySelector(setup ? "#setup" : "nav[role=tablist]")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 50);
   };
+  useEffect(() => { if (store.live) track("trip_opened", { crew: store.members.length, stage: store.trip.details.stage || "survey" }); }, [store.trip.id]); // eslint-disable-line
   const [inviteUrl, setInviteUrl] = useState("");
   useEffect(() => { if (store.trip.joinCode) setInviteUrl(`${location.origin}/join/${store.trip.joinCode}`); }, [store.trip.joinCode]);
 
   const invite = async () => {
     if (!store.trip.joinCode) return;
     const url = `${location.origin}/join/${store.trip.joinCode}`;
+    track("invite_copied", { crew: store.members.length });
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { prompt("Invite link", url); }
   };
 

@@ -62,7 +62,12 @@ const isLate = (iso) => { const mo = +iso.slice(5, 7), day = +iso.slice(8, 10); 
 export const HOME_AIRPORTS = AIRPORT_DATA.airports.some((a) => a.code === "TLV") ? AIRPORT_DATA.airports : [{ code: "TLV", name: "Ben Gurion International Airport", city: "Tel Aviv", country: "IL", lat: 32.0114, lon: 34.8867 }, ...AIRPORT_DATA.airports];
 export const HOMES = HOME_AIRPORTS.map((a) => a.code);
 export const homeAirport = (code) => HOME_AIRPORTS.find((a) => a.code === code);
+// Real fares found recently (Travelpayouts), set by the page once /api/fares answers: home -> airport -> price.
+const LIVE = {};
+export function setLiveFares(home, fares) { LIVE[home] = { ...(LIVE[home] || {}), ...fares }; }
 export function fareFor(home, gw) {
+  const live = LIVE[home]?.[gw];
+  if (live) return { amount: Math.round(live.price), est: false, live: true, link: live.link, at: live.at };
   const h = homeAirport(home), g = AIRPORTS.find((a) => a.code === gw);
   if (!h || !g) return null;
   const km = haversine(h.lat, h.lon, g.lat, g.lon);

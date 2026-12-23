@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { tripWeeks } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
+import { track } from "@/lib/track";
 
 // The trip's journey: where the crew is, what's next for me, and a nudge for whoever we're waiting on.
 export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl: string; go: (tab: string, setup?: boolean) => void }) {
@@ -42,7 +43,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
         <div><b>{say}</b>{store.live && pending.length > 0 && stage > 0 && <div className="hint">Waiting on {pending.map((m) => m.name).join(", ")}</div>}</div>
         <div className="row">
           {act && <button className="btn small" type="button" onClick={act[1]}>{act[0]}</button>}
-          {store.live && inviteUrl && <a className="btn ghost small" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">{store.members.length < 2 ? "Invite on WhatsApp" : "Nudge on WhatsApp"}</a>}
+          {store.live && inviteUrl && <a className="btn ghost small" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("nudge_whatsapp", { stage })}>{store.members.length < 2 ? "Invite on WhatsApp" : "Nudge on WhatsApp"}</a>}
         </div>
       </div>
     </div>

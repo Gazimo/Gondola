@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
+import { track } from "@/lib/track";
 import type { Booking } from "@/lib/types";
 
 const KIND: Record<Booking["kind"], string> = { flight: "✈️ Flights", car: "🚗 Car", lodging: "🏠 Lodging" };
@@ -17,6 +18,7 @@ export default function Bookings({ store }: { store: TripStore }) {
     e.preventDefault();
     if (!f.title.trim()) return;
     const url = /^https?:\/\//.test(f.url) ? f.url : undefined;
+    track("booking_added", { kind: f.kind });
     save([...list, { id: "b" + Date.now().toString(36), kind: f.kind as Booking["kind"], title: f.title.trim(), place: f.place || undefined, when: f.when || undefined, price: f.price ? +f.price : undefined, cur: f.cur, url, status: f.status as Booking["status"], notes: f.notes || undefined }]);
     setF({ ...f, title: "", place: "", when: "", price: "", url: "", notes: "" });
   };

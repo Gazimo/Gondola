@@ -4,6 +4,7 @@ import type { TripStore } from "@/lib/useTrip";
 import type { Member, Card } from "@/lib/types";
 import Anthem from "./Anthem";
 import { browserClient } from "@/lib/supabase/client";
+import { track } from "@/lib/track";
 import { BACKGROUNDS, LIGHTS, KITS, DEFAULTS, topTraits, MAX_PHOTOS } from "@/lib/portrait";
 
 const ATTRS = [
@@ -143,7 +144,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
     try {
       const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
       if (!r.ok) { setMsg(j.error || "Couldn't make it."); return; }
-      setPreview(j.url); setFiles([]); onMade(j.path, opts); setMsg("Done. Save the card to keep it.");
+      setPreview(j.url); setFiles([]); onMade(j.path, opts); track("portrait_made"); setMsg("Done. Save the card to keep it.");
     } catch { setMsg("Couldn't reach the server."); } finally { setBusy(false); }
   };
   return (

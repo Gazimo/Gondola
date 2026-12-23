@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { AIRPORTS, haversine, driveHours } from "@/lib/geo.mjs";
 import { fareFor, homeAirport, byId, groupParams, pickWeek, rankResorts, weekLabel, eur } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
+import { track } from "@/lib/track";
+import { useFares } from "@/lib/useFares";
 
 const LIFTS_OPEN = 8.5, LIFTS_CLOSE = 16.5;
 const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
@@ -29,8 +31,9 @@ export default function Travel({ store }: { store: TripStore }) {
   const out = week, back = week ? addDays(week, nights) : "";
   const people = Math.max(1, store.members.length);
   const home = d.home || "TLV";
-  const gateways = useMemo(() => (r ? AIRPORTS.map((a: any) => ({ ...a, hours: driveHours(haversine(r.lat, r.lon, a.lat, a.lon)), fare: fareFor(home, a.code)?.amount || 0 }))
-    .filter((a: any) => a.hours <= 4).sort((a: any, b: any) => a.hours - b.hours).slice(0, 5) : []), [r, home]);
+  const fares = useFares(d.home, week);
+  const gateways = useMemo(() => (r ? AIRPORTS.map((a: any) => ({ ...a, hours: driveHours(haversine(r.lat, r.lon, a.lat, a.lon)), fare: fareFor(home, a.code)?.amount || 0, live: fareFor(home, a.code) }))
+    .filter((a: any) => a.hours <= 4).sort((a: any, b: any) => a.hours - b.hours).slice(0, 5) : []), [r, home, fares.ver]); // eslint-disable-line
   const [ap, setAp] = useState<string>(gateways[0]?.code || "");
   const [landing, setLanding] = useState(d.travel?.outLand || "08:40");
   const [takeoff, setTakeoff] = useState(d.travel?.backTakeoff || "21:00");
@@ -59,7 +62,7 @@ export default function Travel({ store }: { store: TripStore }) {
         <div className="tgrid">
           <label className="fld wide"><span>Fly into</span>
             <select className="field" value={gw?.code} onChange={(e) => { setAp(e.target.value); setDrive(null); }}>
-              {gateways.map((a: any) => <option key={a.code} value={a.code}>{a.name} ({a.code}) · ~{a.hours} h drive{a.fare ? ` · fare est. ${eur(a.fare)}` : ""}</option>)}
+              {gateways.map((a: any) => <option key={a.code} value={a.code}>{a.name} ({a.code}) · ~{a.hours} h drive{a.fare ? ` · ${a.live?.live ? "return from" : "fare est."} ${eur(a.fare)}` : ""}</option>)}
             </select></label>
           <label className="fld"><span>Land, first day</span><input className="field" type="time" value={landing} onChange={(e) => setLanding(e.target.value)} /></label>
           <label className="fld"><span>Take off, last day</span><input className="field" type="time" value={takeoff} onChange={(e) => setTakeoff(e.target.value)} /></label>
@@ -68,10 +71,11 @@ export default function Travel({ store }: { store: TripStore }) {
         <p className="skidays"><b className="money">{sd.total} ski days</b> <span className="hint">· {sd.full} full days, {sd.first.toFixed(1)} h on the first day, {sd.last.toFixed(1)} h on the last day. Lifts run {hhmm(LIFTS_OPEN)}–{hhmm(LIFTS_CLOSE)}.</span></p>
         <div className="row">
           {store.live && <button className="btn ghost small" type="button" onClick={() => store.updateDetails((x) => ({ ...x, travel: { outLand: landing, backTakeoff: takeoff } }))}>Save these times</button>}
+          {gw?.live?.live && gw.live.link && <a className="btn small" href={gw.live.link} target="_blank" rel="noopener noreferrer" onClick={() => track("fare_link_opened", { gw: gw.code })}>See the {eur(gw.fare)} fare</a>}
           {links.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}
         </div>
         {!links.length && <p className="hint">Real fare searches show up here once there&apos;s a week to search for{d.home ? "" : " and a home airport"}. The organizer sets both in Survey → Trip setup.</p>}
-        <p className="src">Fares and drive times are estimates from distance{homeAirport(home) ? ` from ${homeAirport(home)!.city || home}` : ""}. The search buttons show real prices. An earlier landing often beats a cheaper fare.</p>
+        <p className="src">{fares.n ? "Fares marked \"return from\" are the cheapest that travellers found in the last few days for that month (Travelpayouts); the rest, and drive times, are estimates from distance" : "Fares and drive times are estimates from distance"}{homeAirport(home) ? ` from ${homeAirport(home)!.city || home}` : ""}. The search buttons show real prices. An earlier landing often beats a cheaper fare.</p>
       </div>
 
       <Arrivals store={store} gateways={gateways} />
@@ -103,7 +107,7 @@ function Arrivals({ store, gateways }: { store: TripStore; gateways: any[] }) {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     await store.updateCard(me.id, { ...me.card, flight: { airport, land, takeoff, note: note.slice(0, 60) } });
-    setSaved("Saved.");
+    setSaved("Saved."); track("flight_saved");
   };
   return (
     <div className="panel">

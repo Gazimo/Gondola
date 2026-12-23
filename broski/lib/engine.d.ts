@@ -4,7 +4,7 @@ export const RESORT_DATA: { builtAt: string; count: number; enrichNote: string }
 export const PRIO: any[]; export const SKILL: any[]; export const RIDE: any[]; export const GEAR: any[];
 export const LODGING: any[]; export const NOVELTY: any[]; export const SHORTLIST_SIZE: number;
 export const HOMES: string[];
-export const PASS_SOURCED: any[]; export const HOME_AIRPORTS: { code: string; name: string; city: string; country: string; lat: number; lon: number }[]; export function homeAirport(code: string): { code: string; name: string; city: string; country: string; lat: number; lon: number } | undefined; export function fareFor(home: string, gw: string): { amount: number; est: boolean; near?: boolean } | null; export function niceName(name: string): string; export const RESORTS: any[]; export const CRIT_LABEL: Record<string, string>;
+export const PASS_SOURCED: any[]; export const HOME_AIRPORTS: { code: string; name: string; city: string; country: string; lat: number; lon: number }[]; export function homeAirport(code: string): { code: string; name: string; city: string; country: string; lat: number; lon: number } | undefined; export function fareFor(home: string, gw: string): { amount: number; est: boolean; near?: boolean; live?: boolean; link?: string; at?: string } | null; export function setLiveFares(home: string, fares: Record<string, { price: number; link?: string; at?: string }>): void; export function niceName(name: string): string; export const RESORTS: any[]; export const CRIT_LABEL: Record<string, string>;
 export function weekLabel(start: string, nights?: number): string;
 export function defaultWeeks(now?: Date): string[];
 export function tripWeeks(details?: TripDetails): string[];

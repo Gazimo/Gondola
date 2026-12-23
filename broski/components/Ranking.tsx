@@ -2,6 +2,8 @@
 import { useMemo, useState } from "react";
 import { eur, groupParams, rankResorts, makeShortlist, pickWeek, weekLabel, tripWeeks, SHORTLIST_SIZE } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
+import { track } from "@/lib/track";
+import { useFares } from "@/lib/useFares";
 
 const EST_NOTE: Record<string, string> = {
   snow: "Snow ranked by top altitude until snow history arrives",
@@ -19,7 +21,7 @@ function Row({ x, pos, children, dim }: { x: any; pos: React.ReactNode; children
       <div className="score"><b>{x.score}</b><small>/ 100</small></div>
       <div className="rbody">
         <div className="row" style={{ gap: "6px 14px" }}><span className="money"><b>{eur(c.total)}</b></span>
-          <span className="hint">per person, estimate{c.gateway ? ` · fly to ${c.gateway.code}, ${c.gateway.hours} h drive` : ""}</span></div>
+          <span className="hint">per person, estimate{c.gateway ? ` · fly to ${c.gateway.code}, ${c.gateway.hours} h drive${c.gateway.flightEst ? "" : ", real recent fare"}` : ""}</span></div>
         <div className="chips">
           {x.why.map((w: any) => <span key={w.k} className="chip good">+ {w.text}</span>)}
           {x.been && <span className="chip">Been there</span>}
@@ -32,7 +34,7 @@ function Row({ x, pos, children, dim }: { x: any; pos: React.ReactNode; children
             <span>Lifts</span><span className="money">{r.lifts.total} ({r.lifts.cable} gondolas & cable cars)</span>
             <span>Snowfall, upper mountain</span><span className="money">{r.snowHist ? `${r.snowHist.snowfall} cm avg, ${r.snowHist.poor} cm poor season` : "not measured yet"}</span>
             <span>Bars within 5 km</span><span className="money">{r.bars ?? "not counted yet"}</span>
-            <span>Flight ({c.gateway?.code ?? "?"}) + transfer</span><span className="money">{eur(c.flight)} + {eur(c.transfer)}</span>
+            <span>Flight ({c.gateway?.code ?? "?"}{c.gateway && !c.gateway.flightEst ? ", found recently" : ", estimate"}) + transfer</span><span className="money">{eur(c.flight)} + {eur(c.transfer)}</span>
             <span>Lift pass, {c.days} days</span><span className="money">{eur(c.pass)}{c.passSourced ? "" : " (est.)"}</span>
             <span>Rental, lodging, food</span><span className="money">{eur(c.rent)} · {eur(c.lodge)} · {eur(c.food)}</span>
           </div>
@@ -52,10 +54,11 @@ export default function Ranking({ store }: { store: TripStore }) {
   const isOwner = me?.role === "owner";
   const nameOf = (id: string) => store.members.find((m) => m.id === id)?.name || "Someone";
   const [showAll, setShowAll] = useState(false);
+  const fares = useFares(d.home, d.week || tripWeeks(d)[0]);
   const { g, rows } = useMemo(() => {
     const g = groupParams(store.responses, d);
     return { g, rows: rankResorts(g, d) };
-  }, [store.responses, d]);
+  }, [store.responses, d, fares.ver]); // eslint-disable-line
   const save = (patch: any) => store.updateDetails((x) => ({ ...x, ...patch }));
   const vetoes = d.vetoes || {};
   const vetoedBy = (id: string) => Object.entries(vetoes).filter(([, v]) => v === id).map(([u]) => nameOf(u));
@@ -71,7 +74,7 @@ export default function Ranking({ store }: { store: TripStore }) {
           <span className="hint">{g.n ? `${g.n} answered` : "Neutral weights until answers come in"} · {rows.length} resorts</span>
         </div>
         <p className="lede">Live ranking of every Alpine ski area with 30 km of runs or more. Next, the organizer makes a shortlist of {SHORTLIST_SIZE}, and then everyone gets one veto.</p>
-        {isOwner && <div className="row"><button className="btn" type="button" disabled={!g.n} onClick={() => save({ stage: "shortlist", shortlist: makeShortlist(g, d), vetoes: {} })}>Make the shortlist ({SHORTLIST_SIZE})</button>
+        {isOwner && <div className="row"><button className="btn" type="button" disabled={!g.n} onClick={() => { save({ stage: "shortlist", shortlist: makeShortlist(g, d), vetoes: {} }); track("shortlist_made", { answered: g.n, crew: store.members.length }); }}>Make the shortlist ({SHORTLIST_SIZE})</button>
           {!g.n && <span className="hint">Needs at least one answer.</span>}</div>}
         {!isOwner && <div className="editing">Vetoes open once {store.members.find((m) => m.role === "owner")?.name || "the organizer"} makes the shortlist.</div>}
         <ol className="rank">{list.map((x: any, i: number) => <Row key={x.r.id} x={x} pos={i + 1} />)}</ol>
@@ -111,15 +114,15 @@ export default function Ranking({ store }: { store: TripStore }) {
         <div className="chips">
           {weeks.map((w) => <span key={w} className={"chip" + (w === week ? " good" : "")}>{weekLabel(w, g.nights)} · {g.weekVotes[w] || 0} {(g.weekVotes[w] || 0) === 1 ? "vote" : "votes"}</span>)}
         </div>
-        {isOwner && week && <div className="row"><button className="btn ghost small" type="button" onClick={() => save({ week })}>{d.week === week ? "Week locked ✓" : `Lock ${weekLabel(week, g.nights)}`}</button></div>}
+        {isOwner && week && <div className="row"><button className="btn ghost small" type="button" onClick={() => { save({ week }); track("week_locked"); }}>{d.week === week ? "Week locked ✓" : `Lock ${weekLabel(week, g.nights)}`}</button></div>}
       </div>
 
       <ol className="rank">
         {alive.map((x: any, i: number) => (
           <Row key={x.r.id} x={x} pos={x.r.id === d.locked ? "🔒" : i + 1}>
             <div className="row">
-              {stage === "shortlist" && <button className="btn ghost small" type="button" onClick={() => save({ vetoes: { ...vetoes, [store.meId!]: myVeto === x.r.id ? undefined : x.r.id } })}>{myVeto === x.r.id ? "Take back my veto" : "Veto"}</button>}
-              {isOwner && x.r.id !== d.locked && <button className="btn small" type="button" onClick={() => save({ stage: "locked", locked: x.r.id, week: d.week || week || undefined })}>Lock this resort</button>}
+              {stage === "shortlist" && <button className="btn ghost small" type="button" onClick={() => { save({ vetoes: { ...vetoes, [store.meId!]: myVeto === x.r.id ? undefined : x.r.id } }); if (myVeto !== x.r.id) track("veto_used"); }}>{myVeto === x.r.id ? "Take back my veto" : "Veto"}</button>}
+              {isOwner && x.r.id !== d.locked && <button className="btn small" type="button" onClick={() => { save({ stage: "locked", locked: x.r.id, week: d.week || week || undefined }); track("resort_locked", { crew: store.members.length }); }}>Lock this resort</button>}
             </div>
           </Row>
         ))}

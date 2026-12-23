@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
+import { track } from "@/lib/track";
 
 const money = (v: number) => "€" + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -40,7 +41,7 @@ export default function Costs({ store }: { store: TripStore }) {
     e.preventDefault();
     const amount = Math.round(parseFloat(f.amount) * 100) / 100;
     if (!f.what.trim() || !(amount > 0)) { setStatus("Add a description and an amount."); return; }
-    try { await store.addExpense({ what: f.what.trim(), amount, cur: f.cur, paidBy: f.paidBy, split: f.split.length ? f.split : ids }); setF({ ...f, what: "", amount: "" }); setStatus("Added."); }
+    try { await store.addExpense({ what: f.what.trim(), amount, cur: f.cur, paidBy: f.paidBy, split: f.split.length ? f.split : ids }); setF({ ...f, what: "", amount: "" }); setStatus("Added."); track("expense_added", { split: (f.split.length || ids.length) }); }
     catch { setStatus("Couldn't save."); }
   };
 
