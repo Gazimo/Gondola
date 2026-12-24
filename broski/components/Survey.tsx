@@ -148,7 +148,7 @@ export default function Survey({ store }: { store: TripStore }) {
   return (
     <section className="sec">
       {isOwner && <Setup store={store} />}
-      {details.stage && details.stage !== "survey" && <div className="editing">The shortlist is out. You can still change your answers; they move the order inside the shortlist.</div>}
+      {details.stage && details.stage !== "survey" && <div className="editing">The resort vote is open. You can still change your answers; they update each resort's match.</div>}
       {mine && <div className="editing">✏️ <b>Your saved answers.</b> Tweak anything, watch the preview, then hit <b>Update</b>.</div>}
       <form className="sec" onSubmit={save} noValidate>
         <div className="panel">

@@ -11,15 +11,15 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   const isOwner = me?.role === "owner";
   const owner = store.members.find((m) => m.role === "owner")?.name || "The organizer";
   const answered = new Set(store.responses.map((r) => r.userId));
-  const vetoed = new Set(Object.keys(d.vetoes || {}).filter((k) => (d.vetoes as any)[k]));
+  const vetoed = new Set([...Object.keys(d.vetoes || {}).filter((k) => (d.vetoes as any)[k]), ...Object.keys(d.votes || {}).filter((k) => (d.votes as any)[k]?.length)]);
   const setupDone = tripWeeks(d).length > 0 && !!d.home;
   const stage = d.locked ? 3 : d.stage === "shortlist" ? 2 : setupDone ? 1 : 0;
-  const STEPS = ["Set up", "Survey", "Shortlist & veto", "Lock & book"];
+  const STEPS = ["Set up", "Survey", "Vote on resorts", "Lock & book"];
   const waitSurvey = store.members.filter((m) => !answered.has(m.id));
   const waitVeto = store.members.filter((m) => !vetoed.has(m.id));
   const pending = stage <= 1 ? waitSurvey : stage === 2 ? waitVeto : [];
   const text = stage <= 1 ? `Ski trip "${store.trip.name}": answer the 2-minute survey so we can pick a resort 🏂 ${inviteUrl}`
-    : stage === 2 ? `Ski trip "${store.trip.name}": the shortlist is ready. Everyone gets one veto ⛷️ ${inviteUrl}`
+    : stage === 2 ? `Ski trip "${store.trip.name}": vote on the resort: 2 thumbs-up and 1 veto each ⛷️ ${inviteUrl}`
     : `Ski trip "${store.trip.name}" is locked in! Check flights and lodging 🎿 ${inviteUrl}`;
 
   let say = "", act: [string, () => void] | null = null;
@@ -29,12 +29,12 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
     else { say = `${owner} is picking the candidate weeks. You can answer the rest of the survey now.`; act = answered.has(store.meId || "") ? null : ["Answer the survey", () => go("survey")]; }
   } else if (stage === 1) {
     if (!answered.has(store.meId || "")) { say = "Answer the 2-minute survey. Every answer moves the ranking."; act = ["Answer the survey", () => go("survey")]; }
-    else if (isOwner) { say = `${store.members.length - waitSurvey.length} of ${store.members.length} answered. When you're happy, make the shortlist and everyone gets one veto.`; act = ["Make the shortlist", () => go("rank")]; }
-    else { say = `You're in. Next, ${owner} makes the shortlist and everyone gets one veto.`; }
+    else if (isOwner) { say = `${store.members.length - waitSurvey.length} of ${store.members.length} answered. When you're happy, pick 3 to 6 resorts for the crew to vote on.`; act = ["Pick resorts to vote on", () => go("rank")]; }
+    else { say = `You're in. Next, ${owner} picks resorts for a vote. You can suggest one in the meantime.`; act = ["Suggest a resort", () => go("rank")]; }
   } else if (stage === 2) {
-    if (!vetoed.has(store.meId || "")) { say = "The shortlist is out. You can veto one resort you don't want."; act = ["Veto a resort", () => go("rank")]; }
-    else if (isOwner) { say = `${vetoed.size} of ${store.members.length} used their veto. Lock the resort and the week when you're ready.`; act = ["Lock the resort", () => go("rank")]; }
-    else { say = `Veto in. ${owner} locks the resort and the week next.`; }
+    if (!vetoed.has(store.meId || "")) { say = "The vote is open. Give 2 thumbs-up and, if you need it, 1 veto."; act = ["Vote", () => go("rank")]; }
+    else if (isOwner) { say = `${vetoed.size} of ${store.members.length} have voted. Lock the leader and the week when you're ready.`; act = ["Lock the resort", () => go("rank")]; }
+    else { say = `Vote in. ${owner} locks the winner and the week next.`; }
   } else { say = "The resort is locked. Next: flights, lodging and splitting costs."; act = ["Plan the travel", () => go("travel")]; }
 
   return (

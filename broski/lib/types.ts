@@ -58,6 +58,10 @@ export type TripDetails = {
   weeks?: string[];
   shortlist?: string[];
   vetoes?: Record<string, string>;
+  /** Each rider's thumbs-up, up to two resort ids. */
+  votes?: Record<string, string[]>;
+  /** Resorts a rider asked to add to the vote: resort id to the rider who suggested it. */
+  suggested?: Record<string, string>;
   locked?: string;
   week?: string;
   history?: Record<string, string[]>;

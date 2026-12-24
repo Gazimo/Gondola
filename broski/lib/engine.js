@@ -279,6 +279,52 @@ export function rankResorts(g, details = {}, pool = RESORTS) {
   return rows;
 }
 
+// Scores bunch together (most good resorts land in the high 60s and 70s), so we show a match %
+// spread over the top of the list: the best fit reads ~97%, the 40th ~50%.
+export function withMatch(rows, top = 40) {
+  if (!rows.length) return rows;
+  const hi = rows[0].score, lo = rows[Math.min(top, rows.length) - 1].score, span = Math.max(1, hi - lo);
+  return rows.map((x) => ({ ...x, match: Math.max(1, Math.round(50 + 47 * (x.score - lo) / span)) }));
+}
+
+// What each resort near the top is best at, so the list shows its trade-offs: one tag per
+// criterion, given to the leader on it among the first `top` rows.
+export const STANDOUT = { price: "Best value", size: "Biggest area", snow: "Most reliable snow", apres: "Best après", offpiste: "Best off-piste", travel: "Quickest to reach", groomed: "Most cruising" };
+export function standouts(rows, top = 12) {
+  const out = {}, pool = rows.slice(0, top);
+  Object.keys(STANDOUT).forEach((k) => {
+    const best = pool.filter((x) => !(x.est || []).includes(k)).sort((a, b) => (b.crit[k] ?? -1) - (a.crit[k] ?? -1))[0];
+    if (best) (out[best.r.id] ||= []).push(STANDOUT[k]);
+  });
+  return out;
+}
+
+// Each rider's own top picks, ranked with only their answers. Shows who a resort suits.
+export function riderTops(resps, details = {}, n = 3) {
+  const out = {};
+  resps.forEach((r) => rankResorts(groupParams([r], details), details).slice(0, n).forEach((x) => (out[x.r.id] ||= []).push(r.userId)));
+  return out;
+}
+
+// The organizer's starting candidates: the top `n` a majority can afford.
+export const CANDIDATES = { min: 3, max: 6, start: 5 };
+export function startCandidates(rows, n = CANDIDATES.start) {
+  const ok = rows.filter((x) => x.overShare <= 0.5);
+  return (ok.length >= n ? ok : rows).slice(0, n).map((x) => x.r.id);
+}
+
+// Votes: each rider gives up to two thumbs-up and one veto. A vetoed resort is out. The rest
+// rank by thumbs-up, then by how well they fit the crew.
+export const VOTES_EACH = 2;
+export function tally(candidates, votes = {}, vetoes = {}, order = []) {
+  const rank = (id) => { const i = order.indexOf(id); return i < 0 ? 1e9 : i; };
+  return candidates.map((id) => ({
+    id,
+    up: Object.entries(votes).filter(([, v]) => (v || []).includes(id)).map(([u]) => u),
+    out: Object.entries(vetoes).filter(([, v]) => v === id).map(([u]) => u),
+  })).sort((a, b) => (a.out.length > 0) - (b.out.length > 0) || b.up.length - a.up.length || rank(a.id) - rank(b.id));
+}
+
 // Shortlist: the best resorts that a majority can afford.
 export function makeShortlist(g, details) {
   const rows = rankResorts(g, details);
