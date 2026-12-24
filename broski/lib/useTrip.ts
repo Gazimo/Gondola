@@ -124,7 +124,14 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
     },
     removeMember: async (mid) => { const { error } = await sb.rpc("remove_member", { tid: id, uid: mid }); if (error) throw error; await load(); },
     leaveTrip: async () => { const { error } = await sb.rpc("leave_trip", { tid: id }); if (error) throw error; },
-    deleteTrip: async () => { const { error } = await sb.from("trips").delete().eq("id", id); if (error) throw error; },
+    deleteTrip: async () => {
+      // Remove the portraits and photos you made for this trip first, while you can still list them.
+      try {
+        const { data: files } = await sb.storage.from("portraits").list(id, { limit: 1000 });
+        if (files?.length) await sb.storage.from("portraits").remove(files.map((f: any) => `${id}/${f.name}`));
+      } catch {}
+      const { error } = await sb.from("trips").delete().eq("id", id); if (error) throw error;
+    },
     setTab: (tab) => { tabRef.current = tab; channel.current?.track?.({ name: peers.find((p) => p.me)?.name || "Rider", tab }); },
   };
 }
