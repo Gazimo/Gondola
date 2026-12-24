@@ -50,7 +50,7 @@ export default function TripApp(props: Props) {
   };
 
   const d = store.trip.details;
-  const todo: Record<string, boolean> = store.meId ? {
+  const todo: Record<string, boolean> = store.meId && store.loaded ? {
     survey: !store.responses.some((r) => r.userId === store.meId),
     rank: d.stage === "shortlist" && !d.locked && !(d.vetoes || {})[store.meId],
     travel: !!d.locked && !store.members.find((m) => m.id === store.meId)?.card.flight?.land,

@@ -28,6 +28,11 @@ function cachedLink(path: string) {
   try { const v = JSON.parse(localStorage.getItem(`gondola-img:${path}`) || "null"); if (v && v.exp > Date.now()) { signed.set(path, v); return v.url as string; } } catch {}
   return undefined;
 }
+// A portrait that was just made comes back with a signed link: keep it so the card shows it at once.
+function rememberLink(path: string, url: string) {
+  const v = { url, exp: Date.now() + 23 * 3600e3 };
+  signed.set(path, v); try { localStorage.setItem(`gondola-img:${path}`, JSON.stringify(v)); } catch {}
+}
 function useImage(src?: string) {
   const [url, setUrl] = useState<string | undefined>(src && !src.startsWith("sb:") ? src : undefined);
   useEffect(() => {
@@ -65,7 +70,7 @@ function Snow({ layer, seed }: { layer: "back" | "front"; seed: string }) {
   );
 }
 
-function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
+function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit: () => void; mine?: boolean }) {
   const r = m.card.r || {};
   const avatar = useImage(m.card.avatar);
   const o = ovrOf(r); const [tc, tl] = tierOf(o);
@@ -84,7 +89,7 @@ function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
           <div className="ph">
             <Snow layer="back" seed={m.name} />
             <div className="pimg">
-              {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : <div className="av-fallback">{m.name[0]}</div>}
+              {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : mine ? <button type="button" className="av-fallback av-add" onClick={onEdit}><span>{m.name[0]}</span><small>📸 Add your photo</small></button> : <div className="av-fallback">{m.name[0]}</div>}
             </div>
             <i className="sweep" />
             <i className="glare" style={{ left: "72%", top: "18%" }} />
@@ -102,7 +107,11 @@ function PlayerCard({ m, onEdit }: { m: Member; onEdit: () => void }) {
           ))}
         </div>
         <div className="badges">{(m.card.badges || []).map((b) => <span className="badge" key={b}>{b}</span>)}</div>
-        <div className="row" style={{ marginTop: 8 }}><button className="btn ghost small" type="button" onClick={onEdit}>Edit card</button></div>
+        <div className="row" style={{ marginTop: 8 }}>
+          {mine && !m.card.avatar
+            ? <button className="btn small" type="button" onClick={onEdit}>📸 Add your photo</button>
+            : <button className="btn ghost small" type="button" onClick={onEdit}>{mine ? "Edit my card" : "Edit card"}</button>}
+        </div>
       </div>
     </article>
   );
@@ -128,7 +137,13 @@ function useImagesReady() {
 
 const TRAIT_LABEL: Record<string, string> = Object.fromEntries(ATTRS.map((x) => [x.k, x.l]));
 
-function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string; onMade: (path: string, opts: any) => void; initial?: Card["portrait"]; stats: Record<string, number>; kit: string }) {
+function Thumb({ f }: { f: File }) {
+  const [u, setU] = useState<string>();
+  useEffect(() => { const x = URL.createObjectURL(f); setU(x); return () => URL.revokeObjectURL(x); }, [f]);
+  return u ? <img className="thumb" src={u} alt="" /> : null;
+}
+
+function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string; onMade: (path: string, opts: any, url: string) => void; initial?: Card["portrait"]; stats: Record<string, number>; kit: string }) {
   const [opts, setOpts] = useState({ background: initial?.background || DEFAULTS.background, light: initial?.light || DEFAULTS.light, gear: initial?.gear || "board" });
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -144,7 +159,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
     try {
       const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
       if (!r.ok) { setMsg(j.error || "Couldn't make it."); return; }
-      setPreview(j.url); setFiles([]); onMade(j.path, opts); track("portrait_made"); setMsg("Done. Save the card to keep it.");
+      rememberLink(j.path, j.url); setPreview(j.url); setFiles([]); onMade(j.path, opts, j.url); track("portrait_made"); setMsg("Done. Press Save card below to put it on your card.");
     } catch { setMsg("Couldn't reach the server."); } finally { setBusy(false); }
   };
   return (
@@ -157,11 +172,17 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
         <label className="fld"><span>Gear</span><select className="field" value={opts.gear} onChange={(e) => setOpts({ ...opts, gear: e.target.value })}><option value="board">Snowboard</option><option value="ski">Skis</option></select></label>
         <div className="fld"><span>Crew kit</span><div className="field" style={{ display: "flex", alignItems: "center" }}>{(KITS.find((k) => k.v === kit) || KITS[0]).l}</div></div>
       </div>
-      <div className="hint">{traits.length ? `Details from your top traits: ${traits.map((t) => TRAIT_LABEL[t]).join(" and ")}.` : "Rate yourself above 75 on a trait below, and your portrait gets a detail that shows it."} The organizer picks the crew kit for everyone.</div>
-      <label className="fld"><span>Your photos</span><input className="field" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => setFiles(await Promise.all([...(e.target.files || [])].slice(0, MAX_PHOTOS).map(shrink)))} /></label>
+      <div className="hint">{traits.length ? `Details from your top traits: ${traits.map((t) => TRAIT_LABEL[t]).join(" and ")}.` : "Tip: rate yourself above 75 on a trait further down first, and your portrait gets a detail that shows it."} The organizer picks the crew kit for everyone.</div>
+      <div className="fld"><span>Your photos</span>
+        <div className="pick">
+          <label className="btn ghost small pick-btn">📸 {files.length ? "Change photos" : "Choose photos"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => setFiles(await Promise.all([...(e.target.files || [])].slice(0, MAX_PHOTOS).map(shrink)))} /></label>
+          {files.map((f, i) => <Thumb key={i} f={f} />)}
+          {!files.length && <span className="hint">A clear face, good light. Selfies work.</span>}
+        </div></div>
       <div className="row"><button className="btn small" type="button" disabled={busy || ready === false || !files.length} onClick={make}>{busy ? "Working…" : "Make my portrait"}</button>
         {ready === false && <span className="hint">Not switched on yet: the organizer needs to add an image-model key.</span>}</div>
-      {preview && <img src={preview} alt="Your new portrait" style={{ maxWidth: 220, borderRadius: 10 }} />}
+      {preview && <img className="pv" src={preview} alt="Your new portrait" />}
       <span className="hint">{msg}</span>
     </div>
   );
@@ -176,9 +197,9 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit }: { m: Member; onSav
   return (
     <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
       <h3>Edit {m.name}&apos;s card</h3>
+      {portrait}
       <input className="field" placeholder="Position (e.g. Après Captain)" value={c.pos || ""} maxLength={40} onChange={(e) => setC({ ...c, pos: e.target.value })} />
       <input className="field" placeholder="Height · ski/board · level" value={c.meta || ""} maxLength={60} onChange={(e) => setC({ ...c, meta: e.target.value })} />
-      {portrait}
       <input className="field" placeholder="Badges, comma separated (max 4)" value={badges} onChange={(e) => setBadges(e.target.value)} />
       <div className="cardedit">
         {ATTRS.map((a) => (
@@ -247,11 +268,11 @@ export default function Crew({ store }: { store: TripStore }) {
                 <div className="prism" style={{ height: h, transform: `translateZ(-${radius}px) rotateY(${angle}deg)` }}>
                   {members.map((m, i) => (
                     <div className="face" key={m.id} style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}>
-                      <PlayerCard m={m} onEdit={() => setEdit(m.id)} />
+                      <PlayerCard m={m} mine={m.id === store.meId} onEdit={() => setEdit(m.id)} />
                     </div>
                   ))}
                 </div>
-              ) : members[cur] ? <PlayerCard m={members[cur]} onEdit={() => setEdit(members[cur].id)} /> : null}
+              ) : members[cur] ? <PlayerCard m={members[cur]} mine={members[cur].id === store.meId} onEdit={() => setEdit(members[cur].id)} /> : null}
             </div>
             <button type="button" className="side" style={{ right: "calc(50% - 230px)" }} aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
           </div>

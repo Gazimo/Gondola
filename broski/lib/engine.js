@@ -20,6 +20,16 @@ export const PRIO = [
   { k: "travel", l: "Short transfer", h: "Drive time from the airport" },
   { k: "groomed", l: "Lots of blue & red runs", h: "Km of blue and red runs" },
 ];
+// Emoji for each priority slider: r is the face at each level 1..5, p is what bursts out when you move it.
+export const PRIO_FX = {
+  price: { r: ["🪙", "💶", "💸", "💸", "🤑"], p: ["💸", "🪙"] },
+  size: { r: ["🗺️"], p: ["🗺️", "🚡", "⛷️"] },
+  snow: { r: ["🌤️", "🌨️", "❄️", "❄️", "☃️"], p: ["❄️", "❄️", "❄️", "🌨️"] },
+  apres: { r: ["🍺", "🍺", "🍻", "🍻", "🥳"], p: ["🍻", "🎶", "🦌"] },
+  offpiste: { r: ["🌲"], p: ["🌲", "💨", "🏔️"] },
+  travel: { r: ["✈️"], p: ["✈️", "🧳", "🚐"] },
+  groomed: { r: ["🎿"], p: ["🟦", "🟥", "🎿"] },
+};
 export const SKILL = [{ v: 1, l: "Beginner", e: "🐣" }, { v: 2, l: "Intermediate", e: "🙂" }, { v: 3, l: "Advanced", e: "😎" }, { v: 4, l: "Expert", e: "💀" }];
 export const RIDE = [{ v: "ski", l: "Ski", e: "🎿" }, { v: "board", l: "Snowboard", e: "🏂" }];
 export const GEAR = [{ v: "own", l: "I bring my own gear", e: "🎒" }, { v: "rent", l: "I'll rent", e: "🏪" }];
@@ -29,6 +39,11 @@ export const SHORTLIST_SIZE = 8;
 
 /* ---------- Weeks ---------- */
 const fmtDay = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+// The same short label everywhere a week is picked: its first day, e.g. "Sat 6 Feb".
+export function weekStartLabel(start) {
+  const a = new Date(start + "T00:00:00Z");
+  return `${a.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${fmtDay(a)}`;
+}
 export function weekLabel(start, nights = 4) {
   const a = new Date(start + "T00:00:00Z"), b = new Date(a.getTime() + nights * 864e5);
   return `${fmtDay(a)}–${fmtDay(b)}`;
@@ -62,6 +77,14 @@ const isLate = (iso) => { const mo = +iso.slice(5, 7), day = +iso.slice(8, 10); 
 export const HOME_AIRPORTS = AIRPORT_DATA.airports.some((a) => a.code === "TLV") ? AIRPORT_DATA.airports : [{ code: "TLV", name: "Ben Gurion International Airport", city: "Tel Aviv", country: "IL", lat: 32.0114, lon: 34.8867 }, ...AIRPORT_DATA.airports];
 export const HOMES = HOME_AIRPORTS.map((a) => a.code);
 export const homeAirport = (code) => HOME_AIRPORTS.find((a) => a.code === code);
+// Turn what someone typed ("London", "lhr", "London (LHR)") into an airport. A city picks its first listed airport.
+export function findHomeAirport(text) {
+  const t = String(text || "").trim(); if (!t) return undefined;
+  const code = (t.toUpperCase().match(/\(([A-Z]{3})\)\s*$/) || t.toUpperCase().match(/^([A-Z]{3})$/) || [])[1];
+  if (code && homeAirport(code)) return homeAirport(code);
+  const l = t.toLowerCase();
+  return HOME_AIRPORTS.find((a) => (a.city || "").toLowerCase() === l) || HOME_AIRPORTS.find((a) => (a.city || "").toLowerCase().startsWith(l) || a.name.toLowerCase().startsWith(l));
+}
 // Real fares found recently (Travelpayouts), set by the page once /api/fares answers: home -> airport -> price.
 const LIVE = {};
 export function setLiveFares(home, fares) { LIVE[home] = { ...(LIVE[home] || {}), ...fares }; }

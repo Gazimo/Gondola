@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RESORTS, PRIO, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, seasonSaturdays } from "@/lib/engine";
+import { RESORTS, PRIO, PRIO_FX, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, weekStartLabel, seasonSaturdays } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
+import { burst } from "@/lib/burst";
 import type { Answers } from "@/lib/types";
 
 function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onChange: (v: any) => void; multi?: boolean }) {
@@ -20,6 +21,12 @@ function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onCha
       })}
     </div>
   );
+}
+
+function PrioFace({ k, v }: { k: string; v: number }) {
+  const fx = PRIO_FX[k]; if (!fx) return null;
+  const e = fx.r[Math.min(v - 1, fx.r.length - 1)];
+  return <i className="pf" style={{ ["--s" as any]: 0.75 + v * 0.17 }} aria-hidden="true" key={e + v}>{e}</i>;
 }
 
 function HomePicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
@@ -88,10 +95,10 @@ function Setup({ store }: { store: TripStore }) {
     <details className="panel setup" id="setup" ref={ref} open={startOpen || undefined}>
       <summary><b>Trip setup</b> <span className="hint">· {weeks.length ? `${weeks.length} candidate week${weeks.length === 1 ? "" : "s"}` : "no weeks yet"} · {homeAirport(d.home || "")?.code || "no home airport yet"}</span></summary>
       <div className="q"><div className="lbl">Which weeks could work? The crew votes on these.</div>
-        <div className="hint">Tap a few Saturdays, or add any start date.</div>
+        <div className="hint">Tap the start day of each week that could work, or add any date. Everyone picks their trip length in the survey.</div>
         <div className="opts">
           {[...new Set([...quick, ...weeks])].sort().map((w) => (
-            <label className="opt" key={w}><input type="checkbox" checked={weeks.includes(w)} onChange={() => toggle(w)} /><span>{weekLabel(w, 7)}</span></label>
+            <label className="opt" key={w}><input type="checkbox" checked={weeks.includes(w)} onChange={() => toggle(w)} /><span>{weekStartLabel(w)}</span></label>
           ))}
         </div>
         <div className="row">
@@ -159,8 +166,13 @@ export default function Survey({ store }: { store: TripStore }) {
           <div className="prio">
             {PRIO.map((p: any) => (
               <div key={p.k} style={{ display: "contents" }}>
-                <label htmlFor={"pr-" + p.k} title={p.h}>{p.l}</label>
-                <div className="sl"><input id={"pr-" + p.k} type="range" min={1} max={5} step={1} value={a.prio[p.k]} onChange={(e) => set("prio", { ...a.prio, [p.k]: +e.target.value })} /></div>
+                <label htmlFor={"pr-" + p.k} title={p.h}><PrioFace k={p.k} v={a.prio[p.k]} />{p.l}</label>
+                <div className="sl"><input id={"pr-" + p.k} type="range" min={1} max={5} step={1} value={a.prio[p.k]}
+                  onChange={(e) => {
+                    const v = +e.target.value;
+                    if (v > a.prio[p.k]) { const r = e.target.getBoundingClientRect(); burst(r.left + ((v - 1) / 4) * r.width, r.top, PRIO_FX[p.k]?.p || [], 2 + v); }
+                    set("prio", { ...a.prio, [p.k]: v });
+                  }} /></div>
                 <span className="v">{a.prio[p.k]}</span>
               </div>
             ))}
@@ -168,7 +180,7 @@ export default function Survey({ store }: { store: TripStore }) {
         </div>
         <div className="panel">
           <div className="q"><div className="lbl">Which weeks work for you?</div>
-            {weeks.length ? <Opts list={weeks.map((w) => ({ v: w, l: weekLabel(w, a.nights), e: "📅" }))} value={a.weeks.filter((w) => weeks.includes(w))} multi onChange={(v) => set("weeks", v)} />
+            {weeks.length ? <><div className="hint">Pick every start day you could make. With {a.nights} nights, the first one is {weekLabel(weeks[0], a.nights)}.</div><Opts list={weeks.map((w) => ({ v: w, l: weekStartLabel(w), e: "📅" }))} value={a.weeks.filter((w) => weeks.includes(w))} multi onChange={(v) => set("weeks", v)} /></>
               : <div className="hint">{isOwner ? "Pick a few candidate weeks in Trip setup above, and they'll show up here for everyone." : "The organizer hasn't picked dates yet. Answer the rest now and come back to vote on weeks."}</div>}</div>
           <div className="q"><label htmlFor="f-nights">Trip length</label>
             <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>

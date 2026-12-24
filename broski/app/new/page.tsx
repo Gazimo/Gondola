@@ -3,7 +3,7 @@ import Link from "next/link";
 import { serverClient } from "@/lib/supabase/server";
 import SubmitButton from "@/components/SubmitButton";
 import HomeField from "@/components/HomeField";
-import { homeAirport } from "@/lib/engine";
+import { findHomeAirport } from "@/lib/engine";
 
 async function create(form: FormData) {
   "use server";
@@ -12,9 +12,8 @@ async function create(form: FormData) {
   const name = String(form.get("name") || "").trim() || "Ski trip";
   const { data, error } = await sb.rpc("create_trip", { trip_name: name });
   if (error || !data) redirect("/login?next=/new");
-  const raw = String(form.get("home") || "").trim().toUpperCase();
-  const code = (raw.match(/\(([A-Z]{3})\)\s*$/) || raw.match(/^([A-Z]{3})$/) || [])[1];
-  if (code && homeAirport(code)) await sb.from("trips").update({ details: { home: code } }).eq("id", data);
+  const home = findHomeAirport(String(form.get("home") || ""));
+  if (home) await sb.from("trips").update({ details: { home: home.code } }).eq("id", data);
   redirect(`/trip/${data}`);
 }
 

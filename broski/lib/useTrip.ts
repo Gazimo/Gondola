@@ -7,6 +7,8 @@ import type { Trip, Member, Response, Expense, TripDetails, Card, Answers, Peer 
 
 export type TripStore = {
   live: boolean;
+  /** False until the live trip's members and answers have loaded once. */
+  loaded?: boolean;
   trip: Trip;
   members: Member[];
   responses: Response[];
@@ -33,7 +35,7 @@ function useDemoTrip(): TripStore {
   const [expenses, setExpenses] = useState<Expense[]>(DEMO_EXPENSES);
   const meId = "m1";
   return {
-    live: false, trip, members, responses, expenses, meId,
+    live: false, loaded: true, trip, members, responses, expenses, meId,
     peers: [{ key: "me", name: "Max", me: true }],
     saveAnswers: async (a) => setResponses((rs) => [...rs.filter((r) => r.userId !== meId), { ...clean(a), userId: meId }]),
     addExpense: async (e) => setExpenses((xs) => [...xs, { ...e, id: "e" + Date.now(), createdAt: new Date().toISOString() }]),
@@ -56,6 +58,7 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
   const [responses, setResponses] = useState<Response[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [peers, setPeers] = useState<Peer[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const channel = useRef<any>(null);
   const tabRef = useRef("survey");
   const id = initial.id;
@@ -71,6 +74,7 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
     if (m.data) setMembers(m.data.map((x: any) => ({ id: x.user_id, name: x.display_name, role: x.role, card: x.card || {} })));
     if (r.data) setResponses(r.data.map((x: any) => ({ ...clean(x.data), userId: x.user_id })));
     if (e.data) setExpenses(e.data.map((x: any) => ({ id: x.id, what: x.what, amount: Number(x.amount), cur: x.cur, paidBy: x.paid_by, split: x.split, createdAt: x.created_at, kind: x.kind === "payment" ? "payment" : "expense" })));
+    setLoaded(true);
   }, [id, sb]);
 
   useEffect(() => {
@@ -96,7 +100,7 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
   }, [id, userId, sb, load]);
 
   return {
-    live: true, trip, members, responses, expenses, meId: userId, peers,
+    live: true, loaded, trip, members, responses, expenses, meId: userId, peers,
     saveAnswers: async (a) => {
       const { error } = await sb.from("responses").upsert({ trip_id: id, user_id: userId, data: clean(a), updated_at: new Date().toISOString() });
       if (error) throw error; await load();

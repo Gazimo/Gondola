@@ -23,7 +23,8 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
     : `Ski trip "${store.trip.name}" is locked in! Check flights and lodging 🎿 ${inviteUrl}`;
 
   let say = "", act: [string, () => void] | null = null;
-  if (stage === 0) {
+  if (!store.loaded) { say = "Loading the trip…"; }
+  else if (stage === 0) {
     if (isOwner) { say = "Start here: pick the weeks that could work and your home airport. Then invite the crew."; act = ["Set up the trip", () => go("survey", true)]; }
     else { say = `${owner} is picking the candidate weeks. You can answer the rest of the survey now.`; act = answered.has(store.meId || "") ? null : ["Answer the survey", () => go("survey")]; }
   } else if (stage === 1) {

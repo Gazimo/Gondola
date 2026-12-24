@@ -51,6 +51,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .opt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .prio{display:grid;grid-template-columns:minmax(0,1fr) 150px 22px;gap:6px 12px;align-items:center}
 .prio .v{font-family:var(--f-mono);text-align:right}
+.prio label{display:flex;align-items:center;gap:8px}
+.pf{font-style:normal;display:inline-grid;place-items:center;width:28px;font-size:calc(16px * var(--s,1));line-height:1;transition:font-size .18s cubic-bezier(.3,1.6,.5,1);animation:emoji-pop .35s ease}
 .money{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .btn{font:600 15px var(--f-body);background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:11px 18px;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -114,11 +116,11 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:righ
 .fx span img{width:26px;height:26px;border-radius:50%;object-fit:cover}
 @keyframes rise{0%{opacity:0;transform:translate(0,0) scale(.4) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--sc)) rotate(var(--rot))}}
 .opt .e{font-style:normal;display:inline-block;margin-right:4px}
-.opt input:checked+span{animation:pop .32s cubic-bezier(.3,1.7,.5,1)}
-.opt input:checked+span .e{animation:spin .5s ease}
-@keyframes pop{0%{transform:scale(.88)}100%{transform:scale(1)}}
-@keyframes spin{0%{transform:scale(.4) rotate(-30deg)}60%{transform:scale(1.4) rotate(10deg)}100%{transform:none}}
-#novelty-new:checked+span{background:linear-gradient(110deg,var(--ink) 30%,var(--gem) 45%,#FFD43B 50%,var(--gem) 55%,var(--ink) 70%);background-size:300% 100%;animation:shimmer 2.2s linear infinite,pop .32s cubic-bezier(.3,1.7,.5,1)}
+.opt input:checked+span{animation:chip-pop .32s cubic-bezier(.3,1.7,.5,1)}
+.opt input:checked+span .e{animation:emoji-pop .5s ease}
+@keyframes chip-pop{0%{transform:scale(.88)}100%{transform:scale(1)}}
+@keyframes emoji-pop{0%{transform:scale(.4) rotate(-30deg)}60%{transform:scale(1.4) rotate(10deg)}100%{transform:none}}
+#novelty-new:checked+span{background:linear-gradient(110deg,var(--ink) 30%,var(--gem) 45%,#FFD43B 50%,var(--gem) 55%,var(--ink) 70%);background-size:300% 100%;animation:shimmer 2.2s linear infinite,chip-pop .32s cubic-bezier(.3,1.7,.5,1)}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 #f-veto .opt span{position:relative}
 #f-veto .opt input:checked+span{background:var(--surface);color:var(--muted);border-color:var(--red);text-decoration:line-through}
@@ -454,3 +456,14 @@ nav button .todo{position:absolute;top:8px;right:6px;width:7px;height:7px;border
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 .gbtn{background:var(--surface);color:var(--ink);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:10px}
 .gbtn span{font-weight:800;color:#4285F4}
+
+/* Crew: a visible edit button on the dark card, an add-photo prompt, a real photo picker */
+.pc .btn.ghost{color:#E8EEF4;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
+.pc .btn.ghost:hover{background:rgba(255,255,255,.14)}
+.av-add{border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;height:100%;background:transparent;color:inherit;font:inherit}
+.av-add small{font:600 13px var(--f-body,inherit);letter-spacing:0;background:var(--accent);color:#fff;border-radius:999px;padding:6px 12px}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pick-btn{position:relative;overflow:hidden;cursor:pointer}
+.pick-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.thumb{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+img.pv{display:block;width:180px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;margin-top:8px}
