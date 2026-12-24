@@ -105,7 +105,7 @@ export default function Ranking({ store }: { store: TripStore }) {
           : `The best fits for the crew, from everyone's surveys. ${owner} picks the resort.`}</p>
       )}
 
-      <div className="panel crew">
+      <div className="panel crewans">
         <h3>The crew&apos;s answers</h3>
         <ul className="crewlist">
           {store.responses.map((r) => {
