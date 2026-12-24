@@ -493,3 +493,6 @@ img.pv{display:block;width:180px;aspect-ratio:3/4;object-fit:cover;border-radius
 .nowt td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .nowt tr:last-child td{border-bottom:0}
 h4.sub{margin:4px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.crewlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.crewlist li{display:flex;flex-wrap:wrap;gap:4px 10px}
+.crewlist span{color:var(--muted)}

@@ -27,7 +27,3 @@ export function withMatch(rows: any[], top?: number): any[];
 export const STANDOUT: Record<string, string>;
 export function standouts(rows: any[], top?: number): Record<string, string[]>;
 export function riderTops(resps: any[], details?: TripDetails, n?: number): Record<string, string[]>;
-export const CANDIDATES: { min: number; max: number; start: number };
-export function startCandidates(rows: any[], n?: number): string[];
-export const VOTES_EACH: number;
-export function tally(candidates: string[], votes?: Record<string, string[] | undefined>, vetoes?: Record<string, string | undefined>, order?: string[]): { id: string; up: string[]; out: string[] }[];

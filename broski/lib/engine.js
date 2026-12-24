@@ -306,25 +306,6 @@ export function riderTops(resps, details = {}, n = 3) {
   return out;
 }
 
-// The organizer's starting candidates: the top `n` a majority can afford.
-export const CANDIDATES = { min: 3, max: 6, start: 5 };
-export function startCandidates(rows, n = CANDIDATES.start) {
-  const ok = rows.filter((x) => x.overShare <= 0.5);
-  return (ok.length >= n ? ok : rows).slice(0, n).map((x) => x.r.id);
-}
-
-// Votes: each rider gives up to two thumbs-up and one veto. A vetoed resort is out. The rest
-// rank by thumbs-up, then by how well they fit the crew.
-export const VOTES_EACH = 2;
-export function tally(candidates, votes = {}, vetoes = {}, order = []) {
-  const rank = (id) => { const i = order.indexOf(id); return i < 0 ? 1e9 : i; };
-  return candidates.map((id) => ({
-    id,
-    up: Object.entries(votes).filter(([, v]) => (v || []).includes(id)).map(([u]) => u),
-    out: Object.entries(vetoes).filter(([, v]) => v === id).map(([u]) => u),
-  })).sort((a, b) => (a.out.length > 0) - (b.out.length > 0) || b.up.length - a.up.length || rank(a.id) - rank(b.id));
-}
-
 // Shortlist: the best resorts that a majority can afford.
 export function makeShortlist(g, details) {
   const rows = rankResorts(g, details);

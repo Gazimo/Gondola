@@ -27,19 +27,12 @@ describe("styles", () => {
   });
 });
 
-import { tally, withMatch, startCandidates, standouts, rankResorts, groupParams } from "../lib/engine";
-describe("resort vote", () => {
-  it("drops vetoed resorts and ranks by thumbs-up, then fit", () => {
-    const t = tally(["a", "b", "c"], { u1: ["b", "c"], u2: ["c"] }, { u3: "c" }, ["a", "b", "c"]);
-    expect(t.map((x) => x.id)).toEqual(["b", "a", "c"]);
-    expect(t[2].out).toEqual(["u3"]);
-    expect(tally(["a", "b"], {}, {}, ["b", "a"]).map((x) => x.id)).toEqual(["b", "a"]);
-  });
-  it("spreads the match % and starts with five candidates", () => {
+import { withMatch, standouts, rankResorts, groupParams } from "../lib/engine";
+describe("ranking for the captain", () => {
+  it("spreads the match % and tags what each resort is best at", () => {
     const rows = withMatch(rankResorts(groupParams([], { home: "TLV" }), { home: "TLV" }));
     expect(rows[0].match).toBeGreaterThan(90);
     expect(rows[39].match).toBe(50);
-    expect(startCandidates(rows)).toHaveLength(5);
     expect(Object.values(standouts(rows)).flat().length).toBeGreaterThan(3);
   });
 });

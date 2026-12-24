@@ -17,7 +17,7 @@ import Live from "./Live";
 import { track } from "@/lib/track";
 
 const TABS = [
-  ["survey", "Survey"], ["rank", "Vote"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Bookings"],
+  ["survey", "Survey"], ["rank", "Resort"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Bookings"],
   ["costs", "Costs"], ["crew", "Crew"], ["snow", "Snow"],
 ] as const;
 
@@ -52,7 +52,6 @@ export default function TripApp(props: Props) {
   const d = store.trip.details;
   const todo: Record<string, boolean> = store.meId && store.loaded ? {
     survey: !store.responses.some((r) => r.userId === store.meId),
-    rank: d.stage === "shortlist" && !d.locked && !(d.vetoes || {})[store.meId] && !(d.votes || {})[store.meId]?.length,
     travel: !!d.locked && !store.members.find((m) => m.id === store.meId)?.card.flight?.land,
   } : {};
 

@@ -4,7 +4,7 @@ import type { TripStore } from "./useTrip";
 // A small picture of the trip, so we can tell riders what changed: live while they're on the
 // page, and "since you were last here" when they come back. Kept in this browser only.
 export type Snap = {
-  members: string[]; answered: Record<string, string>; vetoes: Record<string, string>; votes?: Record<string, string>;
+  members: string[]; answered: Record<string, string>; vetoes: Record<string, string>;
   stage: string; shortlist: number; locked?: string; week?: string;
   bookings: string[]; expenses: string[]; flights: string[]; portraits: Record<string, string>;
 };
@@ -15,7 +15,6 @@ export function snap(s: TripStore): Snap {
     members: s.members.map((m) => m.id),
     answered: Object.fromEntries(s.responses.map((r) => [r.userId, JSON.stringify({ ...r, name: "" })])),
     vetoes: Object.fromEntries(Object.entries(d.vetoes || {}).filter(([, v]) => v)) as Record<string, string>,
-    votes: Object.fromEntries(Object.entries(d.votes || {}).filter(([, v]) => v?.length).map(([k, v]) => [k, [...v].sort().join(",")])),
     stage: d.stage || "survey", shortlist: (d.shortlist || []).length, locked: d.locked, week: d.week,
     bookings: (d.bookings || []).map((b) => b.id), expenses: s.expenses.map((e) => e.id),
     flights: s.members.filter((m) => m.card.flight?.land).map((m) => m.id + m.card.flight!.land),
@@ -35,10 +34,7 @@ export function changes(a: Snap, b: Snap, s: TripStore): Change[] {
     if (!(id in a.answered)) out.push({ text: `${name(id)} answered the survey`, tab: "rank" });
     else if (a.answered[id] !== v) out.push({ text: `${name(id)} changed their answers`, tab: "rank" });
   }
-  if (b.stage === "shortlist" && a.stage !== "shortlist" && !b.locked) out.push({ text: "The resort vote is open: 2 thumbs-up and 1 veto each", tab: "rank" });
-  for (const [id, v] of Object.entries(b.votes || {})) if (id !== me && (a.votes || {})[id] !== v) out.push({ text: `${name(id)} voted on the resorts`, tab: "rank" });
-  for (const [id, r] of Object.entries(b.vetoes)) if (id !== me && a.vetoes[id] !== r) out.push({ text: `${name(id)} vetoed ${byId(r)?.label || "a resort"}`, tab: "rank" });
-  if (b.locked && b.locked !== a.locked) out.push({ text: `Locked in: ${byId(b.locked)?.label || "the resort"}`, tab: "travel" });
+    if (b.locked && b.locked !== a.locked) out.push({ text: `Locked in: ${byId(b.locked)?.label || "the resort"}`, tab: "travel" });
   if (b.week && b.week !== a.week) out.push({ text: `The week is set: ${weekLabel(b.week, 7)}`, tab: "travel" });
   const nb = b.bookings.filter((x) => !a.bookings.includes(x)).length;
   if (nb) out.push({ text: nb === 1 ? "A new booking was added" : `${nb} new bookings were added`, tab: "bookings" });
