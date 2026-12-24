@@ -9,7 +9,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   const d = store.trip.details;
   const me = store.members.find((m) => m.id === store.meId);
   const isOwner = me?.role === "owner";
-  const owner = store.members.find((m) => m.role === "owner")?.name || "The organizer";
+  const owner = store.members.find((m) => m.role === "owner")?.name || "The captain";
   const answered = new Set(store.responses.map((r) => r.userId));
   const setupDone = tripWeeks(d).length > 0 && !!d.home;
   // Three steps that matter: set up, surveys come in, the captain locks. Nobody waits on the slowest rider.
@@ -45,7 +45,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   );
 }
 
-// Trip menu in the top bar: the organizer renames, removes riders or deletes; anyone else can leave.
+// Trip menu in the top bar: the captain renames, removes riders or deletes; anyone else can leave.
 export default function TripMenu({ store }: { store: TripStore }) {
   const isOwner = store.members.find((m) => m.id === store.meId)?.role === "owner";
   const [name, setName] = useState(store.trip.name);
@@ -72,7 +72,8 @@ export default function TripMenu({ store }: { store: TripStore }) {
             </form>
             <div className="fld"><span>Riders</span>
               {store.members.map((m) => (
-                <div className="xrow" key={m.id}><span>{m.name}{m.role === "owner" ? " (organizer)" : ""}{m.id === store.meId ? " · you" : ""}</span><span />
+                <div className="xrow" key={m.id}><span>{m.name}{m.role === "owner" ? <> <span className="cap-chip">🧢 C</span></> : ""}{m.id === store.meId ? " · you" : ""}</span>
+                  {m.id !== store.meId ? <button type="button" aria-label={`Make ${m.name} captain`} onClick={() => confirm(`Make ${m.name} the captain? They pick the resort and run the trip from now on, and you become a rider.`) && act(() => store.handCaptain(m.id).catch((e: any) => { throw /hand_captain|function/i.test(String(e?.message)) ? new Error("Handing over needs a one-time database update. Try again soon.") : e; }), `${m.name} is the captain now.`)}>Make captain</button> : <span />}
                   {m.id !== store.meId ? <button type="button" aria-label={`Remove ${m.name}`} onClick={() => confirm(`Remove ${m.name} from the trip? Their survey answers go too.`) && act(() => store.removeMember(m.id), `${m.name} removed.`)}>Remove</button> : <span />}
                 </div>
               ))}

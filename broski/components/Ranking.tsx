@@ -57,7 +57,7 @@ export default function Ranking({ store }: { store: TripStore }) {
   const d = store.trip.details;
   const me = store.members.find((m) => m.id === store.meId);
   const isOwner = me?.role === "owner";
-  const owner = store.members.find((m) => m.role === "owner")?.name || "The organizer";
+  const owner = store.members.find((m) => m.role === "owner")?.name || "The captain";
   const nameOf = (id: string) => (id === store.meId ? "you" : store.members.find((m) => m.id === id)?.name || "Someone");
   const [showAll, setShowAll] = useState(false);
   const fares = useFares(d.home, d.week || tripWeeks(d)[0]);
@@ -121,7 +121,7 @@ export default function Ranking({ store }: { store: TripStore }) {
 
       <div className="panel">
         <h3>Week</h3>
-        {!weeks.length && <div className="hint">No candidate weeks yet. The organizer adds them in Survey → Trip setup.</div>}
+        {!weeks.length && <div className="hint">No candidate weeks yet. The captain adds them in Survey → Trip setup.</div>}
         <div className="chips">
           {weeks.map((w) => <span key={w} className={"chip" + (w === week ? " good" : "")}>{weekLabel(w, g.nights)} · {g.weekVotes[w] || 0} can make it</span>)}
         </div>

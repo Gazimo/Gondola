@@ -16,7 +16,7 @@ export default function Privacy() {
           <li><b>Sign-in with Google:</b> if you use it, Google tells us your name and email address, and nothing else.</li>
           <li><b>Flight prices:</b> to show recent fares we send Travelpayouts your crew&apos;s home airport and travel month, never who you are.</li>
           <li><b>Snow and resort data:</b> comes from OpenSkiData, Open-Meteo and OpenStreetMap. No personal data is sent to them.</li>
-          <li><b>Delete:</b> the organizer can delete a trip, and that removes everything in it. Riders can leave a trip at any time.</li>
+          <li><b>Delete:</b> the captain can delete a trip, and that removes everything in it. Riders can leave a trip at any time.</li>
         </ul>
         <p className="hint">Questions or a request to delete your data: ask the person who invited you, or contact the site owner.</p>
       </div>

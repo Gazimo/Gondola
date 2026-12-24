@@ -2,7 +2,7 @@ import type { Trip, Member, Response, Expense } from "./types";
 import { seasonSaturdays } from "./engine";
 
 // A fictional crew so anyone can try Gondola without signing in. Nothing here is real.
-// Four Saturday starts mid-season, the same days the organizer can tick in Trip setup.
+// Four Saturday starts mid-season, the same days the captain can tick in Trip setup.
 const SAT = seasonSaturdays(new Date(), 16);
 const W = SAT.length >= 10 ? SAT.slice(6, 10) : SAT.slice(-4);
 

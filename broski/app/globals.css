@@ -496,3 +496,13 @@ h4.sub{margin:4px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.06
 .crewlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .crewlist li{display:flex;flex-wrap:wrap;gap:4px 10px}
 .crewlist span{color:var(--muted)}
+
+/* Captain: a gold armband with a cap that sits on the card photo, and moves when the captaincy does */
+.capt{position:absolute;top:10px;left:10px;z-index:4;display:flex;align-items:center;gap:4px;padding:4px 10px 4px 6px;border-radius:999px;
+  background:linear-gradient(135deg,#FFE08A,#C9A44C 55%,#8A6512);color:#2A1D00;box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6);
+  animation:capt-in .6s cubic-bezier(.3,1.7,.5,1)}
+.capt b{font-family:var(--f-display);font-weight:800;font-size:18px;line-height:1;border:2px solid #2A1D00;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.capt-hat{font-size:18px;transform:rotate(-14deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+@keyframes capt-in{0%{transform:scale(.3) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+.cap-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:linear-gradient(135deg,#FFE08A,#C9A44C);color:#2A1D00}
+.pop .xrow button{font-size:13px}

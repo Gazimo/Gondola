@@ -93,6 +93,7 @@ function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit: () => void; mine?:
             </div>
             <i className="sweep" />
             <i className="glare" style={{ left: "72%", top: "18%" }} />
+            {m.role === "owner" && <span className="capt" title="Trip captain" aria-label="Trip captain"><span className="capt-hat" aria-hidden>🧢</span><b>C</b></span>}
             <i className="glare" style={{ left: "24%", top: "62%", animationDelay: "1.7s" }} />
             <Snow layer="front" seed={m.name} />
           </div>
@@ -172,7 +173,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
         <label className="fld"><span>Gear</span><select className="field" value={opts.gear} onChange={(e) => setOpts({ ...opts, gear: e.target.value })}><option value="board">Snowboard</option><option value="ski">Skis</option></select></label>
         <div className="fld"><span>Crew kit</span><div className="field" style={{ display: "flex", alignItems: "center" }}>{(KITS.find((k) => k.v === kit) || KITS[0]).l}</div></div>
       </div>
-      <div className="hint">{traits.length ? `Details from your top traits: ${traits.map((t) => TRAIT_LABEL[t]).join(" and ")}.` : "Tip: rate yourself above 75 on a trait further down first, and your portrait gets a detail that shows it."} The organizer picks the crew kit for everyone.</div>
+      <div className="hint">{traits.length ? `Details from your top traits: ${traits.map((t) => TRAIT_LABEL[t]).join(" and ")}.` : "Tip: rate yourself above 75 on a trait further down first, and your portrait gets a detail that shows it."} The captain picks the crew kit for everyone.</div>
       <div className="fld"><span>Your photos</span>
         <div className="pick">
           <label className="btn ghost small pick-btn">📸 {files.length ? "Change photos" : "Choose photos"}
@@ -181,7 +182,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
           {!files.length && <span className="hint">A clear face, good light. Selfies work.</span>}
         </div></div>
       <div className="row"><button className="btn small" type="button" disabled={busy || ready === false || !files.length} onClick={make}>{busy ? "Working…" : "Make my portrait"}</button>
-        {ready === false && <span className="hint">Not switched on yet: the organizer needs to add an image-model key.</span>}</div>
+        {ready === false && <span className="hint">Not switched on yet: the captain needs to add an image-model key.</span>}</div>
       {preview && <img className="pv" src={preview} alt="Your new portrait" />}
       <span className="hint">{msg}</span>
     </div>
@@ -287,7 +288,7 @@ export default function Crew({ store }: { store: TripStore }) {
   );
 }
 
-// When the organizer changes the crew kit, each rider can restyle their portrait without new photos.
+// When the captain changes the crew kit, each rider can restyle their portrait without new photos.
 function Restyle({ store }: { store: TripStore }) {
   const me = store.members.find((m) => m.id === store.meId);
   const kit = store.trip.details.crewKit || DEFAULTS.kit;
@@ -327,7 +328,7 @@ function CrewExtras({ store }: { store: TripStore }) {
           <select className="field" value={d.crewKit || DEFAULTS.kit} disabled={!isOwner} onChange={(e) => store.updateDetails((x) => ({ ...x, crewKit: e.target.value }))}>
             {KITS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
           </select></label>
-        <div className="hint">{isOwner ? "New portraits use it. Riders who already have one get a button to restyle theirs." : "The organizer picks this for the whole crew."}</div>
+        <div className="hint">{isOwner ? "New portraits use it. Riders who already have one get a button to restyle theirs." : "The captain picks this for the whole crew."}</div>
         <div className="row">
           <input className="field" placeholder="Spotify track link" value={link} onChange={(e) => setLink(e.target.value)} />
           <button className="btn ghost small" type="button" disabled={!!link && !trackId(link)} onClick={() => store.updateDetails((x) => ({ ...x, anthem: link || undefined }))}>Save anthem</button>

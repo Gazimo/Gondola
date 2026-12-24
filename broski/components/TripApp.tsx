@@ -71,8 +71,8 @@ export default function TripApp(props: Props) {
         <h1>{store.trip.name}</h1>
         {!store.live && (
           <div className="guide">
-            <span>You&apos;re <b>Max</b>, the organizer. Leo and Sam already answered the survey.</span>
-            <span className="hint">Follow the steps below: make the shortlist, veto one resort, then lock the resort and the week.</span>
+            <span>You&apos;re <b>Max</b>, the captain. Leo and Sam already answered the survey.</span>
+            <span className="hint">Follow the steps below: look at the best fits and lock the resort and the week. No waiting on anyone.</span>
             <Link className="btn small" href="/login?next=/new">Start a real trip</Link>
           </div>
         )}

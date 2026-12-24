@@ -15,7 +15,7 @@ export const LIGHTS = [
   { v: "neon", l: "Après neon", p: "pink and teal neon light from both sides, like an après-ski bar at night" },
 ] as const;
 
-// The crew kit: one outfit for everyone, picked by the organizer.
+// The crew kit: one outfit for everyone, picked by the captain.
 export const KITS = [
   { v: "olive", l: "Olive & orange", p: "an olive-green technical shell jacket with orange zips and orange lining, black backpack straps across the chest, mirrored orange-red goggles pushed up on the forehead" },
   { v: "black", l: "Black & red", p: "a matte black technical shell jacket with red zips and red details, black backpack straps across the chest, mirrored red goggles pushed up on the forehead" },

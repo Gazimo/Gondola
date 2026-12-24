@@ -181,7 +181,7 @@ export default function Survey({ store }: { store: TripStore }) {
         <div className="panel">
           <div className="q"><div className="lbl">Which weeks work for you?</div>
             {weeks.length ? <><div className="hint">Pick every start day you could make. With {a.nights} nights, the first one is {weekLabel(weeks[0], a.nights)}.</div><Opts list={weeks.map((w) => ({ v: w, l: weekStartLabel(w), e: "📅" }))} value={a.weeks.filter((w) => weeks.includes(w))} multi onChange={(v) => set("weeks", v)} /></>
-              : <div className="hint">{isOwner ? "Pick a few candidate weeks in Trip setup above, and they'll show up here for everyone." : "The organizer hasn't picked dates yet. Answer the rest now and come back to vote on weeks."}</div>}</div>
+              : <div className="hint">{isOwner ? "Pick a few candidate weeks in Trip setup above, and they'll show up here for everyone." : "The captain hasn't picked dates yet. Answer the rest now and come back to vote on weeks."}</div>}</div>
           <div className="q"><label htmlFor="f-nights">Trip length</label>
             <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>
               {[3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>

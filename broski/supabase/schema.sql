@@ -115,7 +115,19 @@ drop policy if exists portraits_delete on storage.objects;
 create policy portraits_delete on storage.objects for delete
   using (bucket_id = 'portraits' and owner = auth.uid());
 
--- Trip management: the organizer renames, removes riders or deletes the trip; anyone else can leave.
+-- Captaincy: the captain hands the trip to another rider. One captain at a time.
+create or replace function public.hand_captain(tid uuid, uid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if not exists (select 1 from trips where id = tid and owner = auth.uid()) then raise exception 'only the captain can hand over the captaincy'; end if;
+  if not exists (select 1 from trip_members where trip_id = tid and user_id = uid) then raise exception 'that rider is not on this trip'; end if;
+  update trips set owner = uid where id = tid;
+  update trip_members set role = 'member' where trip_id = tid and user_id = auth.uid();
+  update trip_members set role = 'owner' where trip_id = tid and user_id = uid;
+end $$;
+
+-- Trip management: the captain renames, removes riders or deletes the trip; anyone else can leave.
 create or replace function public.remove_member(tid uuid, uid uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin

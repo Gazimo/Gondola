@@ -74,7 +74,7 @@ export default function Travel({ store }: { store: TripStore }) {
           {gw?.live?.live && gw.live.link && <a className="btn small" href={gw.live.link} target="_blank" rel="noopener noreferrer" onClick={() => track("fare_link_opened", { gw: gw.code })}>See the {eur(gw.fare)} fare</a>}
           {links.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}
         </div>
-        {!links.length && <p className="hint">Real fare searches show up here once there&apos;s a week to search for{d.home ? "" : " and a home airport"}. The organizer sets both in Survey → Trip setup.</p>}
+        {!links.length && <p className="hint">Real fare searches show up here once there&apos;s a week to search for{d.home ? "" : " and a home airport"}. The captain sets both in Survey → Trip setup.</p>}
         <p className="src">{fares.n ? "Fares marked \"return from\" are the cheapest that travellers found in the last few days for that month (Travelpayouts); the rest, and drive times, are estimates from distance" : "Fares and drive times are estimates from distance"}{homeAirport(home) ? ` from ${homeAirport(home)!.city || home}` : ""}. The search buttons show real prices. An earlier landing often beats a cheaper fare.</p>
       </div>
 

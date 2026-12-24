@@ -22,6 +22,8 @@ export type TripStore = {
   updateCard: (memberId: string, card: Card) => Promise<void>;
   renameTrip: (name: string) => Promise<void>;
   removeMember: (memberId: string) => Promise<void>;
+  /** The captain hands the captaincy to another rider. */
+  handCaptain: (memberId: string) => Promise<void>;
   leaveTrip: () => Promise<void>;
   deleteTrip: () => Promise<void>;
   setTab: (tab: string) => void;
@@ -44,6 +46,7 @@ function useDemoTrip(): TripStore {
     updateCard: async (id, card) => setMembers((ms) => ms.map((m) => (m.id === id ? { ...m, card } : m))),
     renameTrip: async (name) => setTrip((t) => ({ ...t, name })),
     removeMember: async (mid) => { setMembers((ms) => ms.filter((m) => m.id !== mid)); setResponses((rs) => rs.filter((r) => r.userId !== mid)); },
+    handCaptain: async (mid) => { setMembers((ms) => ms.map((m) => ({ ...m, role: m.id === mid ? "owner" : "member" }))); setTrip((t) => ({ ...t, ownerId: mid })); },
     leaveTrip: async () => {},
     deleteTrip: async () => {},
     setTab: () => {},
@@ -123,6 +126,7 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
       const { error } = await sb.from("trips").update({ name: n }).eq("id", id); if (error) throw error; await load();
     },
     removeMember: async (mid) => { const { error } = await sb.rpc("remove_member", { tid: id, uid: mid }); if (error) throw error; await load(); },
+    handCaptain: async (mid) => { const { error } = await sb.rpc("hand_captain", { tid: id, uid: mid }); if (error) throw error; await load(); },
     leaveTrip: async () => { const { error } = await sb.rpc("leave_trip", { tid: id }); if (error) throw error; },
     deleteTrip: async () => {
       // Remove the portraits and photos you made for this trip first, while you can still list them.
