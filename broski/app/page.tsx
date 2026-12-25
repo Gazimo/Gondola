@@ -22,10 +22,12 @@ export default async function Home() {
         </section>
       )}
       <section className="hero">
-        <div className="poster">
-          <div className="eyebrow" style={{ color: "var(--sun)", position: "relative" }}>The group ski-trip planner</div>
-          <h1>Stop arguing.<br /><span>Start shredding.</span></h1>
+        <div className="art">
           <Peaks />
+          <div className="hb">
+            <div className="eyebrow">The group ski-trip planner</div>
+            <h1>Stop arguing.<br /><span>Start shredding.</span></h1>
+          </div>
         </div>
         <p className="lede">Everyone answers a 2-minute survey. Gondola ranks the resorts that fit the whole crew, the captain picks one, and Gondola keeps the bookings, the money, the snow and the crew cards in one place.</p>
         <div className="steps">
