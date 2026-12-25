@@ -6,6 +6,15 @@ import { track } from "@/lib/track";
 import { tripStage } from "@/lib/stage";
 import { stillOpen } from "@/lib/booked";
 
+// Which of the five steps the trip has reached: 0 set up, 1 survey, 2 captain picks, 3 book, 4 ski.
+export function wizardIndex(store: TripStore): number {
+  const d = store.trip.details;
+  const answered = new Set(store.responses.map((r) => r.userId));
+  const setupDone = tripWeeks(d).length > 0 && !!d.home;
+  const ts = tripStage(d, store.members, store.responses);
+  return d.locked ? (ts.stage === "book" ? 3 : 4) : setupDone ? (answered.size ? 2 : 1) : 0;
+}
+
 // The trip's journey: where the crew is, what's next for me, and a nudge for whoever we're waiting on.
 export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl: string; go: (tab: string, setup?: boolean) => void }) {
   const d = store.trip.details;

@@ -76,7 +76,7 @@ function PastTrips({ store }: { store: TripStore }) {
   );
 }
 
-function Setup({ store }: { store: TripStore }) {
+export function Setup({ store, flat }: { store: TripStore; flat?: boolean }) {
   const d = store.trip.details;
   const weeks = tripWeeks(d);
   const [add, setAdd] = useState("");
@@ -91,9 +91,7 @@ function Setup({ store }: { store: TripStore }) {
     window.addEventListener("gondola:setup", open);
     return () => window.removeEventListener("gondola:setup", open);
   }, []);
-  return (
-    <details className="panel setup" id="setup" ref={ref} open={startOpen || undefined}>
-      <summary><b>Trip setup</b> <span className="hint">· {weeks.length ? `${weeks.length} candidate week${weeks.length === 1 ? "" : "s"}` : "no weeks yet"} · {homeAirport(d.home || "")?.code || "no home airport yet"}</span></summary>
+  const body = (<>
       <div className="q"><div className="lbl">Which weeks could work? The crew votes on these.</div>
         <div className="hint">Tap the start day of each week that could work, or add any date. Everyone picks their trip length in the survey.</div>
         <div className="opts">
@@ -107,11 +105,17 @@ function Setup({ store }: { store: TripStore }) {
         </div>
       </div>
       <HomePicker value={d.home || ""} onChange={(home) => save({ home })} />
+    </>);
+  return (
+    flat ? <div className="panel setup" id="setup">{body}</div> :
+    <details className="panel setup" id="setup" ref={ref} open={startOpen || undefined}>
+      <summary><b>Trip setup</b> <span className="hint">· {weeks.length ? `${weeks.length} candidate week${weeks.length === 1 ? "" : "s"}` : "no weeks yet"} · {homeAirport(d.home || "")?.code || "no home airport yet"}</span></summary>
+      {body}
     </details>
   );
 }
 
-export default function Survey({ store }: { store: TripStore }) {
+export default function Survey({ store, noSetup }: { store: TripStore; noSetup?: boolean }) {
   const mine = store.responses.find((r) => r.userId === store.meId);
   const me = store.members.find((m) => m.id === store.meId);
   const details = store.trip.details;
@@ -147,7 +151,7 @@ export default function Survey({ store }: { store: TripStore }) {
   const isOwner = me?.role === "owner";
   return (
     <section className="sec">
-      {isOwner && <Setup store={store} />}
+      {isOwner && !noSetup && <Setup store={store} />}
       {details.stage && details.stage !== "survey" && <div className="editing">The resort is picked. You can still change your answers; they update each resort's match.</div>}
       {mine && <div className="editing">✏️ <b>Your saved answers.</b> Tweak anything, watch the preview, then hit <b>Update</b>.</div>}
       <form className="sec" onSubmit={save} noValidate>

@@ -53,7 +53,7 @@ function Row({ x, pos, tags, fans, cons, nameOf, children, dim, top }: { x: any;
   );
 }
 
-export default function Ranking({ store }: { store: TripStore }) {
+export default function Ranking({ store, bare }: { store: TripStore; bare?: boolean }) {
   const d = store.trip.details;
   const me = store.members.find((m) => m.id === store.meId);
   const isOwner = me?.role === "owner";
@@ -102,8 +102,8 @@ export default function Ranking({ store }: { store: TripStore }) {
   // Once the resort is locked, this tab is a short summary; the ranking waits behind a button.
   if (locked && !browse) return (
     <section className="sec">
-      <h2>Locked in</h2>
-      <p className="lede">{d.week ? `${weekLabel(d.week, g.nights)} · ` : ""}{isOwner ? "You picked this from the crew's surveys." : `${owner} picked this from the crew's surveys.`} Next: mark what you book in Booked.</p>
+      {!bare && <h2>Locked in</h2>}
+      {!bare && <p className="lede">{d.week ? `${weekLabel(d.week, g.nights)} · ` : ""}{isOwner ? "You picked this from the crew's surveys." : `${owner} picked this from the crew's surveys.`} Next: mark what you book in Booked.</p>}
       <ol className="rank">
         <Row x={locked} pos="🔒" tags={tags[locked.r.id]} fans={fans[locked.r.id] || []} cons={g.n ? cons(locked) : undefined} nameOf={nameOf} top />
       </ol>
@@ -120,7 +120,7 @@ export default function Ranking({ store }: { store: TripStore }) {
   return (
     <section className="sec">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h2>{locked ? "Locked in" : "Pick the resort"}</h2>
+        {!bare && <h2>{locked ? "Locked in" : "Pick the resort"}</h2>}
         <span className="hint">{g.n ? `From ${g.n} ${g.n === 1 ? "survey" : "surveys"}` : "Neutral until surveys come in"} · {rows.length} resorts checked</span>
       </div>
 
@@ -134,7 +134,7 @@ export default function Ranking({ store }: { store: TripStore }) {
           </div>
         </div>
       ) : (
-        <p className="lede">{isOwner
+        bare ? null : <p className="lede">{isOwner
           ? "The best fits for your crew, from their surveys. Each one shows what it's best at and whose limits it breaks. Lock the one you want; you don't need to wait for anyone."
           : `The best fits for the crew, from everyone's surveys. ${owner} picks the resort.`}</p>
       )}

@@ -70,7 +70,7 @@ function Snow({ layer, seed }: { layer: "back" | "front"; seed: string }) {
   );
 }
 
-function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit: () => void; mine?: boolean }) {
+export function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit: () => void; mine?: boolean }) {
   const r = m.card.r || {};
   const avatar = useImage(m.card.avatar);
   const o = ovrOf(r); const [tc, tl] = tierOf(o);
