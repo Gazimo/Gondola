@@ -49,7 +49,7 @@ export default function TripApp(props: Props) {
     const prev = seen.current;
     seen.current = { reached, mine, open: open.length };
     if (!prev) { setStep(reached); return; }
-    if (reached > prev.reached) { setStep(reached); setPage(null); if (reached === 3 && prev.reached < 3) setParty("locked"); }
+    if (reached > prev.reached) { setStep(reached); setPage(null); window.scrollTo({ top: 0, behavior: "smooth" }); if (reached === 3 && prev.reached < 3) setParty("locked"); }
     if (mine && !prev.mine) setParty("card");
     if (reached >= 3 && prev.open > 0 && open.length === 0) setParty("booked");
   }, [store.loaded, reached, mine, open.length]); // eslint-disable-line
@@ -159,14 +159,14 @@ export default function TripApp(props: Props) {
             {store.peers.map((p) => <span className="op" key={p.key}><i>{(p.name || "?")[0]}</i>{p.me ? `${p.name} (you)` : p.name}</span>)}
           </div>
         )}
-        <Climb step={step} reached={reached} open={canOpen} onGo={toStep} />
+        {!page && <Climb step={step} reached={reached} open={canOpen} onGo={toStep} />}
         <Live store={store} go={go} />
       </header>
 
       <main id="main">
         {page ? (
           <>
-            <div className="wzh"><p className="kicker">{PAGES[page] || ALL_TABS[page]}</p><h2 className="pt">{page === "crew" ? `${store.trip.name} crew` : PAGES[page] || ALL_TABS[page]}</h2></div>
+            <div className="wzh"><p className="kicker">{store.trip.name}</p><h2 className="pt">{page === "crew" ? "The crew" : PAGES[page] || ALL_TABS[page]}</h2></div>
             {lockedOut(page) ? <LockedTab store={store} name={PAGES[page] || ALL_TABS[page]} go={go} /> : <>
               {page === "crew" && <Crew store={store} />}
               {page === "resorts" && <Resorts store={store} />}

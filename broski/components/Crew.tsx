@@ -256,7 +256,6 @@ export default function Crew({ store }: { store: TripStore }) {
 
   return (
     <section className="sec">
-      <CrewExtras store={store} />
       <Restyle store={store} />
       {editing ? (
         <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} onSave={async (c) => { await store.updateCard(editing.id, c); setEdit(null); }} />
@@ -287,6 +286,7 @@ export default function Crew({ store }: { store: TripStore }) {
           </div>
         </>
       )}
+      <CrewExtras store={store} />
     </section>
   );
 }
