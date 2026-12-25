@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
+import { bookingExpenses } from "@/lib/booked";
 
 const money = (v: number) => "€" + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -18,15 +19,17 @@ export default function Costs({ store }: { store: TripStore }) {
   useEffect(() => { setF((x) => ({ ...x, split: x.split.length ? x.split : ids, paidBy: x.paidBy || store.meId || ids[0] || "" })); }, [ids.join(",")]); // eslint-disable-line
 
   const toEur = (x: { amount: number; cur: string }) => x.amount / (fx[x.cur] || 1);
+  const fromBookings = useMemo(() => bookingExpenses(store.trip.details.bookings || [], ids), [store.trip.details.bookings, ids.join(",")]); // eslint-disable-line
+  const all = useMemo(() => [...fromBookings, ...store.expenses], [fromBookings, store.expenses]);
   const { settle, total } = useMemo(() => {
     const bal: Record<string, number> = {}; ids.forEach((i) => (bal[i] = 0));
-    store.expenses.forEach((x) => { const v = toEur(x), sp = x.split.length ? x.split : ids; bal[x.paidBy] = (bal[x.paidBy] || 0) + v; sp.forEach((n) => (bal[n] = (bal[n] || 0) - v / sp.length)); });
+    all.forEach((x) => { const v = toEur(x), sp = x.split.length ? x.split : ids; bal[x.paidBy] = (bal[x.paidBy] || 0) + v; sp.forEach((n) => (bal[n] = (bal[n] || 0) - v / sp.length)); });
     const cred = Object.keys(bal).filter((n) => bal[n] > 0.01).map((n) => ({ n, v: bal[n] }));
     const debt = Object.keys(bal).filter((n) => bal[n] < -0.01).map((n) => ({ n, v: -bal[n] }));
     const out: { from: string; to: string; v: number }[] = []; let i = 0, j = 0;
     while (i < debt.length && j < cred.length) { const m = Math.min(debt[i].v, cred[j].v); out.push({ from: debt[i].n, to: cred[j].n, v: m }); debt[i].v -= m; cred[j].v -= m; if (debt[i].v < 0.01) i++; if (cred[j].v < 0.01) j++; }
-    return { settle: out, total: store.expenses.filter((x) => x.kind !== "payment").reduce((a, x) => a + toEur(x), 0) };
-  }, [store.expenses, fx, ids.join(",")]); // eslint-disable-line
+    return { settle: out, total: all.filter((x) => x.kind !== "payment").reduce((a, x) => a + toEur(x), 0) };
+  }, [all, fx, ids.join(",")]); // eslint-disable-line
 
   const [pay, setPay] = useState<{ from: string; to: string; amount: string; cur: string } | null>(null);
   const recordPayment = async (e: React.FormEvent) => {
@@ -49,6 +52,7 @@ export default function Costs({ store }: { store: TripStore }) {
     <section className="sec">
       <div className="panel">
         <h3>💸 Expense log</h3>
+        {fromBookings.length > 0 && <p className="hint">Booked items with a price are counted here already. Add only what's not in What we booked, like fuel or groceries.</p>}
         <form className="xform" onSubmit={add}>
           <input className="field" placeholder="What (e.g. Fuel)" value={f.what} onChange={(e) => setF({ ...f, what: e.target.value })} maxLength={80} />
           <input className="field" type="number" min="0" step="0.01" placeholder="Amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
@@ -62,7 +66,14 @@ export default function Costs({ store }: { store: TripStore }) {
           <span className="hint">{status}</span>
         </form>
         <div className="xlist">
-          {store.expenses.length === 0 && <p className="hint">No expenses logged yet.</p>}
+          {all.length === 0 && <p className="hint">No expenses logged yet.</p>}
+          {fromBookings.map((x) => (
+            <div className="xrow" key={x.id}>
+              <span>{x.what} · paid by {name(x.paidBy)} · split {x.split.length} ways <span className="chip">from What we booked</span></span>
+              <span className="n">{x.cur !== "EUR" ? `${x.cur} ${x.amount.toFixed(2)} ≈ ` : ""}{money(toEur(x))}</span>
+              <span />
+            </div>
+          ))}
           {[...store.expenses].reverse().map((x) => (
             <div className="xrow" key={x.id}>
               <span>{x.kind === "payment" ? <b className="up">💸 {x.what}</b> : <>{x.what} · paid by {name(x.paidBy)} · split {x.split.length} ways</>}</span>

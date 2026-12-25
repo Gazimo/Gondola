@@ -506,3 +506,16 @@ h4.sub{margin:4px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.06
 @keyframes capt-in{0%{transform:scale(.3) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
 .cap-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:linear-gradient(135deg,#FFE08A,#C9A44C);color:#2A1D00}
 .pop .xrow button{font-size:13px}
+/* What we booked */
+.bkgrid{display:grid;gap:4px;margin:10px 0 6px;align-items:center}
+.bkh{font:500 11px var(--f-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:center}
+.bkn{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkc{height:34px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:15px}
+.bkc.done{border-color:var(--good)} .bkc.hold{border-color:var(--warn)}
+button.bkc.empty{cursor:pointer;color:var(--muted);border-style:dashed;font:inherit;font-size:18px}
+button.bkc.empty:hover{color:var(--accent);border-color:var(--accent)}
+.bkopen{font-size:14px;margin:6px 0 10px}
+.bkl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);grid-column:1/-1}
+.bkform .xsplit{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mono{font-family:var(--f-mono)}
+@media (max-width:560px){.bkh{font-size:9px}}

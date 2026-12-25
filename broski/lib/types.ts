@@ -40,7 +40,7 @@ export type Expense = {
 
 export type Booking = {
   id: string;
-  kind: "flight" | "car" | "lodging";
+  kind: "flight" | "car" | "lodging" | "pass" | "other";
   title: string;
   place?: string;
   when?: string;
@@ -50,6 +50,12 @@ export type Booking = {
   status: "booked" | "hold" | "option";
   notes?: string;
   removed?: boolean;
+  /** Member who booked and paid. */
+  by?: string;
+  /** Members it covers. Empty or missing means the whole crew. */
+  for?: string[];
+  /** Confirmation number from the booking site. */
+  ref?: string;
 };
 
 export type TripDetails = {

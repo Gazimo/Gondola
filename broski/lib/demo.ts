@@ -15,8 +15,10 @@ export const DEMO_TRIP: Trip = {
     weeks: W,
     history: {},
     bookings: [
-      { id: "b1", kind: "flight", title: "Home → Innsbruck", when: "Sat morning out · Wed evening back", price: 480, cur: "EUR", status: "option", notes: "Each rider books their own seat." },
-      { id: "b2", kind: "car", title: "Estate 4x4 at the airport", when: "Sat → Wed", price: 390, cur: "EUR", status: "option", notes: "Winter tyres included." },
+      { id: "b1", kind: "flight", title: "TLV → Innsbruck, Sat 06:10", when: "Out Sat · back Wed", price: 420, cur: "EUR", status: "booked", by: "m1", for: ["m1"], ref: "K7Q2PX" },
+      { id: "b2", kind: "flight", title: "TLV → Innsbruck, Sat 06:10", when: "Out Sat · back Wed", price: 455, cur: "EUR", status: "booked", by: "m2", for: ["m2"], ref: "K7Q9LM" },
+      { id: "b3", kind: "car", title: "Estate 4x4 at the airport", when: "Sat → Wed", price: 390, cur: "EUR", status: "booked", by: "m1", ref: "EC-55120", notes: "Winter tyres included." },
+      { id: "b4", kind: "lodging", title: "3-bedroom apartment near the lift", when: "4 nights", price: 1240, cur: "EUR", status: "hold", by: "m2", notes: "Free cancellation until Feb 1." },
     ],
   },
 };
@@ -36,6 +38,6 @@ export const DEMO_RESPONSES: Response[] = [
 ];
 
 export const DEMO_EXPENSES: Expense[] = [
-  { id: "e1", what: "Car rental deposit", amount: 390, cur: "EUR", paidBy: "m1", split: ["m1", "m2", "m3"], createdAt: "2026-10-24T18:50:00Z", kind: "expense" },
-  { id: "e2", what: "Apartment deposit", amount: 800, cur: "USD", paidBy: "m2", split: ["m1", "m2", "m3"], createdAt: "2026-10-25T10:00:00Z", kind: "expense" },
+  { id: "e1", what: "Fuel on the way up", amount: 74, cur: "EUR", paidBy: "m3", split: ["m1", "m2", "m3"], createdAt: "2026-10-24T18:50:00Z", kind: "expense" },
+  { id: "e2", what: "Supermarket run", amount: 96, cur: "EUR", paidBy: "m2", split: ["m1", "m2", "m3"], createdAt: "2026-10-25T10:00:00Z", kind: "expense" },
 ];

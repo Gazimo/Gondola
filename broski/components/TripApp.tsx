@@ -17,7 +17,7 @@ import Live from "./Live";
 import { track } from "@/lib/track";
 
 const TABS = [
-  ["survey", "Survey"], ["rank", "Resort"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Bookings"],
+  ["survey", "Survey"], ["rank", "Resort"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Booked"],
   ["costs", "Costs"], ["crew", "Crew"], ["snow", "Snow"],
 ] as const;
 
