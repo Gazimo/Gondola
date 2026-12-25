@@ -4,6 +4,7 @@ import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { bookingExpenses } from "@/lib/booked";
 
+const ways = (n: number) => (n === 1 ? "for one person" : `split ${n} ways`);
 const money = (v: number) => "€" + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function Costs({ store }: { store: TripStore }) {
@@ -69,14 +70,14 @@ export default function Costs({ store }: { store: TripStore }) {
           {all.length === 0 && <p className="hint">No expenses logged yet.</p>}
           {fromBookings.map((x) => (
             <div className="xrow" key={x.id}>
-              <span>{x.what} · paid by {name(x.paidBy)} · split {x.split.length} ways <span className="chip">from What we booked</span></span>
+              <span>{x.what} · paid by {name(x.paidBy)} · {ways(x.split.length)} <span className="chip">from What we booked</span></span>
               <span className="n">{x.cur !== "EUR" ? `${x.cur} ${x.amount.toFixed(2)} ≈ ` : ""}{money(toEur(x))}</span>
               <span />
             </div>
           ))}
           {[...store.expenses].reverse().map((x) => (
             <div className="xrow" key={x.id}>
-              <span>{x.kind === "payment" ? <b className="up">💸 {x.what}</b> : <>{x.what} · paid by {name(x.paidBy)} · split {x.split.length} ways</>}</span>
+              <span>{x.kind === "payment" ? <b className="up">💸 {x.what}</b> : <>{x.what} · paid by {name(x.paidBy)} · {ways(x.split.length)}</>}</span>
               <span className="n">{x.cur !== "EUR" ? `${x.cur} ${x.amount.toFixed(2)} ≈ ` : ""}{money(toEur(x))}</span>
               <button type="button" aria-label={`Delete ${x.what}`} onClick={() => { if (armed === x.id) { setArmed(null); store.deleteExpense(x.id); } else { setArmed(x.id); setTimeout(() => setArmed(null), 3000); } }}>{armed === x.id ? "Delete?" : "×"}</button>
             </div>

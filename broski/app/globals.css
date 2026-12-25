@@ -519,3 +519,6 @@ button.bkc.empty:hover{color:var(--accent);border-color:var(--accent)}
 .bkform .xsplit{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .mono{font-family:var(--f-mono)}
 @media (max-width:560px){.bkh{font-size:9px}}
+.bkform.xform{grid-template-columns:1fr 1fr}
+nav[role=tablist] button.locked{opacity:.55}
+.locked-note{display:flex;flex-direction:column;gap:8px;align-items:flex-start}

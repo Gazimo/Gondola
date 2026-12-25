@@ -15,11 +15,8 @@ import TripMenu, { Journey } from "./TripSettings";
 import AccountMenu from "./AccountMenu";
 import Live from "./Live";
 import { track } from "@/lib/track";
+import { ALL_TABS, AFTER_LOCK, homeTab, tabsFor, tripStage } from "@/lib/stage";
 
-const TABS = [
-  ["survey", "Survey"], ["rank", "Resort"], ["resorts", "Resorts"], ["travel", "Travel"], ["bookings", "Booked"],
-  ["costs", "Costs"], ["crew", "Crew"], ["snow", "Snow"],
-] as const;
 
 type Props = { mode: "demo" } | { mode: "live"; trip: Trip; userId: string };
 
@@ -27,12 +24,18 @@ export default function TripApp(props: Props) {
   const store = useTrip(props as any);
   const [tab, setTab] = useState<string>("survey");
   const [copied, setCopied] = useState(false);
+  const { stage } = tripStage(store.trip.details, store.members, store.responses);
+  const tabs = tabsFor(stage);
+  const lockedOut = (k: string) => stage === "plan" && AFTER_LOCK.includes(k);
 
+  // Open on what matters for the trip's stage; remember the rider's last tab only within the same stage.
   useEffect(() => {
-    try { const t = localStorage.getItem(`gondola-tab:${store.trip.id}`); if (t && TABS.some(([k]) => k === t)) setTab(t); } catch {}
-  }, [store.trip.id]);
+    let t = homeTab(stage);
+    try { const s = localStorage.getItem(`gondola-tab:${store.trip.id}`); const [st, k] = (s || "").split(":"); if (st === stage && k && ALL_TABS[k]) t = k; } catch {}
+    setTab(t);
+  }, [store.trip.id, stage]);
   const go = (t: string, setup?: boolean) => {
-    setTab(t); store.setTab(t); try { localStorage.setItem(`gondola-tab:${store.trip.id}`, t); } catch {}
+    setTab(t); store.setTab(t); try { localStorage.setItem(`gondola-tab:${store.trip.id}`, `${stage}:${t}`); } catch {}
     setTimeout(() => {
       if (setup) window.dispatchEvent(new Event("gondola:setup"));
       document.querySelector(setup ? "#setup" : "nav[role=tablist]")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -87,9 +90,10 @@ export default function TripApp(props: Props) {
       </header>
 
       <nav role="tablist" aria-label="Sections">
-        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)}>{l}{todo[k] && tab !== k ? <i className="todo" aria-label=" (waiting for you)" /> : null}</button>)}
+        {tabs.map((k) => <button key={k} role="tab" aria-selected={tab === k} className={lockedOut(k) ? "locked" : undefined} onClick={() => go(k)}>{lockedOut(k) ? "🔒 " : ""}{ALL_TABS[k]}{todo[k] && tab !== k ? <i className="todo" aria-label=" (waiting for you)" /> : null}</button>)}
       </nav>
 
+      {lockedOut(tab) ? <LockedTab store={store} name={ALL_TABS[tab]} go={go} /> : <>
       {tab === "survey" && <Survey store={store} />}
       {tab === "rank" && <Ranking store={store} />}
       {tab === "resorts" && <Resorts store={store} />}
@@ -98,6 +102,22 @@ export default function TripApp(props: Props) {
       {tab === "costs" && <Costs store={store} />}
       {tab === "crew" && <Crew store={store} />}
       {tab === "snow" && <Snow store={store} />}
+      </>}
     </div>
+  );
+}
+
+// Before the resort is locked, travel, bookings, snow and costs have nothing to work with yet.
+function LockedTab({ store, name, go }: { store: ReturnType<typeof useTrip>; name: string; go: (t: string) => void }) {
+  const isOwner = store.members.find((m) => m.id === store.meId)?.role === "owner";
+  const captain = store.members.find((m) => m.role === "owner")?.name || "the captain";
+  return (
+    <section className="sec">
+      <div className="panel locked-note">
+        <h3>🔒 {name} opens once the resort is locked</h3>
+        <p className="hint">{isOwner ? "Pick the resort and the week first. Then everyone sees flights, bookings, snow and costs for that place." : `${captain} picks the resort. Then flights, bookings, snow and costs open here for everyone.`}</p>
+        <button className="btn small" type="button" onClick={() => go("rank")}>{isOwner ? "Pick the resort" : "See the best fits"}</button>
+      </div>
+    </section>
   );
 }

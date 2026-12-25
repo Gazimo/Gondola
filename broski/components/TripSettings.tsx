@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { tripWeeks } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
+import { tripStage } from "@/lib/stage";
+import { stillOpen } from "@/lib/booked";
 
 // The trip's journey: where the crew is, what's next for me, and a nudge for whoever we're waiting on.
 export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl: string; go: (tab: string, setup?: boolean) => void }) {
@@ -12,9 +14,11 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   const owner = store.members.find((m) => m.role === "owner")?.name || "The captain";
   const answered = new Set(store.responses.map((r) => r.userId));
   const setupDone = tripWeeks(d).length > 0 && !!d.home;
-  // Three steps that matter: set up, surveys come in, the captain locks. Nobody waits on the slowest rider.
-  const stage = d.locked ? 3 : setupDone ? (answered.size ? 2 : 1) : 0;
-  const STEPS = ["Set up", "Survey", "Captain picks", "Book"];
+  // Set up, surveys come in, the captain locks (nobody waits on the slowest rider), then book, then ski.
+  const ts = tripStage(d, store.members, store.responses);
+  const stage = d.locked ? (ts.stage === "book" ? 3 : 4) : setupDone ? (answered.size ? 2 : 1) : 0;
+  const STEPS = ["Set up", "Survey", "Captain picks", "Book", "Ski"];
+  const open = stillOpen(d.bookings || [], store.members);
   const waitSurvey = store.members.filter((m) => !answered.has(m.id));
   const pending = stage < 3 ? waitSurvey : [];
   const text = stage < 3 ? `Ski trip "${store.trip.name}": answer the 2-minute survey so we can pick a resort 🏂 ${inviteUrl}`
@@ -29,13 +33,15 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
     if (!answered.has(store.meId || "")) { say = "Answer the 2-minute survey. Your answers shape which resort fits."; act = ["Answer the survey", () => go("survey")]; }
     else if (isOwner) { say = `${answered.size} of ${store.members.length} answered. Pick the resort whenever you're ready; you don't need to wait for everyone.`; act = ["Pick the resort", () => go("rank")]; }
     else { say = `You're in. ${owner} picks the resort from everyone's answers.`; act = ["See the best fits", () => go("rank")]; }
-  } else { say = "The resort is locked. Next: flights, lodging and splitting costs."; act = ["Plan the travel", () => go("travel")]; }
+  } else if (ts.stage === "book") { say = "The resort is locked. Mark what you booked so everyone sees what's still open."; act = ["What we booked", () => go("bookings")]; }
+  else if (ts.stage === "before") { say = ts.daysToGo != null && ts.daysToGo > 0 ? `${ts.daysToGo} day${ts.daysToGo === 1 ? "" : "s"} to go. Check the snow and everyone's flights.` : "Enjoy the trip! Log what you spend as you go."; act = ts.daysToGo != null && ts.daysToGo > 0 ? ["Snow report", () => go("snow")] : ["Log a cost", () => go("costs")]; }
+  else { say = "Welcome back. Settle up so nobody has to chase anyone."; act = ["Split the costs", () => go("costs")]; }
 
   return (
     <div className="journey">
-      <ol className="steps4">{STEPS.map((s, i) => <li key={s} className={i < stage ? "done" : i === stage ? "now" : ""}><i>{i < stage ? "✓" : i + 1}</i>{s}</li>)}</ol>
+      <ol className="steps4" style={{ gridTemplateColumns: `repeat(${STEPS.length},1fr)` }}>{STEPS.map((s, i) => <li key={s} className={i < stage ? "done" : i === stage ? "now" : ""}><i>{i < stage ? "✓" : i + 1}</i>{s}</li>)}</ol>
       <div className="next">
-        <div><b>{say}</b>{store.live && pending.length > 0 && stage > 0 && <div className="hint">Waiting on {pending.map((m) => m.name).join(", ")}</div>}</div>
+        <div><b>{say}</b>{store.live && pending.length > 0 && stage > 0 && <div className="hint">Waiting on {pending.map((m) => m.name).join(", ")}</div>}{stage >= 3 && ts.stage !== "after" && open.length > 0 && <div className="hint">Still open: {open.join(" · ")}</div>}</div>
         <div className="row">
           {act && <button className="btn small" type="button" onClick={act[1]}>{act[0]}</button>}
           {store.live && inviteUrl && <a className="btn ghost small" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("nudge_whatsapp", { stage })}>{store.members.length < 2 ? "Invite on WhatsApp" : "Nudge on WhatsApp"}</a>}
