@@ -11,6 +11,8 @@ export const maxDuration = 60;
 const MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
 const PER_USER_DAY = Number(process.env.IMAGES_PER_USER_DAY || 4);
 const PER_TRIP_DAY = Number(process.env.IMAGES_PER_TRIP_DAY || 20);
+// A cap for the whole site, so a rush of new trips can't run up the Gemini bill.
+const SITE_DAY = Number(process.env.IMAGES_PER_DAY || 60);
 
 type Part = { text: string } | { inline_data: { mime_type: string; data: string } };
 
@@ -63,10 +65,13 @@ export async function POST(req: Request) {
 
   // Daily limits: every image bills the site owner's Gemini key.
   const since = new Date(Date.now() - 864e5).toISOString();
-  const [mine, trip] = await Promise.all([
+  const [site, mine, trip] = await Promise.all([
+    sb.rpc("images_today"),
     sb.from("image_log").select("id", { count: "exact", head: true }).eq("user_id", u.user.id).gte("created_at", since),
     sb.from("image_log").select("id", { count: "exact", head: true }).eq("trip_id", tripId).gte("created_at", since),
   ]);
+  // Until the images_today function exists in the database, this check is skipped (site.error).
+  if (!site.error && Number(site.data ?? 0) >= SITE_DAY) return NextResponse.json({ error: "Gondola made all the portraits it can today. Try again tomorrow." }, { status: 429 });
   if ((mine.count ?? 0) >= PER_USER_DAY) return NextResponse.json({ error: `That's ${PER_USER_DAY} images for you today. Try again tomorrow.` }, { status: 429 });
   if ((trip.count ?? 0) >= PER_TRIP_DAY) return NextResponse.json({ error: `This trip made ${PER_TRIP_DAY} images today. Try again tomorrow.` }, { status: 429 });
 

@@ -115,6 +115,13 @@ drop policy if exists portraits_delete on storage.objects;
 create policy portraits_delete on storage.objects for delete
   using (bucket_id = 'portraits' and owner = auth.uid());
 
+-- Images made across the whole site in the last 24 hours, for the site-wide daily cap. Only a count.
+create or replace function public.images_today() returns integer
+language sql security definer set search_path = public as $$
+  select count(*)::int from image_log where created_at > now() - interval '1 day'
+$$;
+grant execute on function public.images_today() to anon, authenticated;
+
 -- Captaincy: the captain hands the trip to another rider. One captain at a time.
 create or replace function public.hand_captain(tid uuid, uid uuid) returns void
 language plpgsql security definer set search_path = public as $$
