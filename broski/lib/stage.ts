@@ -34,8 +34,8 @@ export const AFTER_LOCK = ["bookings", "travel", "snow", "costs"];
 export function tabsFor(stage: Stage): string[] {
   switch (stage) {
     case "plan": return ["survey", "rank", "resorts", "crew", ...AFTER_LOCK];
-    case "book": return ["bookings", "travel", "costs", "snow", "crew", "rank", "survey", "resorts"];
-    case "before": return ["snow", "travel", "bookings", "costs", "crew", "rank", "survey", "resorts"];
+    case "book": return ["bookings", "travel", "costs", "crew", "snow", "rank", "survey", "resorts"];
+    case "before": return ["snow", "travel", "bookings", "crew", "costs", "rank", "survey", "resorts"];
     case "after": return ["costs", "bookings", "crew", "snow", "travel", "rank", "survey", "resorts"];
   }
 }
