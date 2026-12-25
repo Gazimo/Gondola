@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import type { Booking } from "@/lib/types";
-import { CHECKLIST, ICON, KINDS, LABEL, PER_RIDER, coverage, stillOpen, type Kind } from "@/lib/booked";
+import { CHECKLIST, ICON, KINDS, LABEL, PER_RIDER, coverage, stillOpen, staySearches, type Kind } from "@/lib/booked";
 
 const STATUS: Record<Booking["status"], string> = { booked: "✅ Booked", hold: "⏸ On hold", option: "💡 Idea" };
 const fmt = (b: Booking) => (b.price ? `${b.cur || "EUR"} ${b.price.toLocaleString("en-US")}` : "");
@@ -44,6 +44,8 @@ export default function Bookings({ store }: { store: TripStore }) {
 
   const cov = coverage(list, ids);
   const missing = stillOpen(list, members);
+  const stays = staySearches(store.trip.details, store.responses, members.length);
+  const lodgingOpen = !list.some((b) => !b.removed && b.kind === "lodging" && b.status === "booked");
   const forText = (b: Booking) => (!b.for || !b.for.length || b.for.length === ids.length ? "the crew" : b.for.map(name).join(", "));
 
   return (
@@ -68,6 +70,12 @@ export default function Bookings({ store }: { store: TripStore }) {
             </div>
           ))}
         </div>
+        {lodgingOpen && stays.length > 0 && (
+          <div className="bkstay">
+            <span>🏠 Find lodging for the crew, dates filled in:</span>
+            <div className="row">{stays.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}</div>
+          </div>
+        )}
         <p className="bkopen">{missing.length ? <>Still open: {missing.join(" · ")}</> : <>Everything's booked 🎉</>}</p>
         <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
           <button className="btn small" type="button" onClick={() => open("flight")}>✈️ I booked my flight</button>

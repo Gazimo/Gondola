@@ -1,21 +1,15 @@
 
 /* Layout: a lift-signage header, three tabs (Answer / Ranking / Resorts), one 880px column. Piste colours encode good/bad; patrol orange is the single accent. */
 :root{
-  --bg:#EDF1F5; --surface:#FFFFFF; --ink:#13202E; --muted:#566676; --line:#D3DBE3;
-  --accent:#D9480F; --accent-ink:#FFFFFF; --blue:#1C6DD0; --red:#C92A2A;
-  --good:#2B8A3E; --warn:#A86A12; --chip:#E3E9EF; --gem:#6741D9;
-  --f-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
-  --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#F4F1EA; --surface:#FFFFFF; --ink:#16325C; --muted:#56627A; --line:#D9D2C3;
+  --accent:#C9501A; --accent-ink:#FFFFFF; --blue:#1F5FAE; --red:#B3261E;
+  --good:#2B7A54; --warn:#9A5A0B; --chip:#ECE6D8; --gem:#7339B5;
+  --night:#16325C; --snow:#F4F1EA; --sun:#F28A50;
+  --f-display:"Oswald","Arial Narrow",Impact,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0C131B; --surface:#151F2A; --ink:#E5ECF2; --muted:#93A3B3; --line:#263443;
-  --accent:#FF7A3D; --accent-ink:#1A0A02; --blue:#5AA2F0; --red:#F06262;
-  --good:#5BCF72; --warn:#F0B44C; --chip:#1F2B38; --gem:#A98BFF; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0C131B; --surface:#151F2A; --ink:#E5ECF2; --muted:#93A3B3; --line:#263443;
-  --accent:#FF7A3D; --accent-ink:#1A0A02; --blue:#5AA2F0; --red:#F06262;
-  --good:#5BCF72; --warn:#F0B44C; --chip:#1F2B38; --gem:#A98BFF; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
 .wrap{max-width:880px;margin:0 auto;padding-inline:16px;padding-block:24px 64px;display:flex;flex-direction:column;gap:20px}
@@ -522,3 +516,48 @@ button.bkc.empty:hover{color:var(--accent);border-color:var(--accent)}
 .bkform.xform{grid-template-columns:1fr 1fr}
 nav[role=tablist] button.locked{opacity:.55}
 .locked-note{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+
+/* ---- Alpine poster theme, chunky buttons, mobile first ---- */
+body{font-size:16px}
+h1{font-weight:700;letter-spacing:.02em}
+h2,.rname,.pos,.score b,.stat b,.fl .price{font-weight:700}
+.hint{font-size:14px}
+.chip{font-size:13px;padding:3px 10px}
+.panel{border:2px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 rgba(22,50,92,.12)}
+.r{border:2px solid var(--ink);border-radius:12px}
+.r.top{border-color:var(--accent);box-shadow:0 4px 0 var(--accent)}
+.btn{border:2px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink);transition:transform .08s,box-shadow .08s;min-height:44px}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--ink)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn:disabled{opacity:.5;transform:none;box-shadow:0 3px 0 var(--ink);cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--ink);border:2px solid var(--ink)}
+.btn.small{font-size:14px;padding:8px 14px;min-height:40px}
+input[type=text],select,textarea,.field{border:2px solid var(--line);border-radius:10px;background:var(--surface);font-size:16px}
+input[type=text]:focus,select:focus,textarea:focus,.field:focus{border-color:var(--ink)}
+.opt span{border:2px solid var(--line);border-radius:10px;background:var(--surface);padding:9px 14px;font-size:15px}
+.opt input:checked+span{background:var(--ink);color:var(--snow);border-color:var(--ink);box-shadow:0 3px 0 var(--accent)}
+nav{border-bottom:2px solid var(--line);background:var(--bg)}
+nav button{font:600 15px var(--f-display);letter-spacing:.06em;text-transform:uppercase;padding:12px 12px}
+.poster{position:relative;background:var(--night);color:var(--snow);border-radius:14px;padding:18px 18px 72px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.poster .peaks{position:absolute;left:0;right:0;bottom:0;width:100%;height:70px;pointer-events:none}
+.poster .brand{color:var(--snow)} .poster .brand span{color:var(--sun)}
+.poster h1{color:var(--snow);position:relative}
+.poster .topbar,.poster .tools{position:relative}
+.poster .btn.ghost{background:transparent;color:var(--snow);border-color:var(--snow);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.poster .banner{color:var(--snow);border-color:var(--sun)}
+.poster .menu>summary{color:var(--snow)}
+.bkstay{display:flex;flex-direction:column;gap:8px;background:var(--chip);border-radius:10px;padding:12px}
+img.pv.big{width:100%;max-width:360px;border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);margin:4px auto 0}
+details.panel>summary{font-weight:600;font-size:15px;color:var(--ink)}
+@media (max-width:560px){
+  .wrap{padding-inline:12px;padding-top:12px;gap:16px}
+  .panel{padding:14px}
+  .poster{border-radius:0;margin-inline:-12px;margin-top:-12px;padding:14px 14px 64px}
+  h1{font-size:40px}
+  .prio{grid-template-columns:minmax(0,1fr);gap:2px}
+  .prio .v{display:none}
+  .xform{grid-template-columns:1fr}
+  .bkform.xform{grid-template-columns:1fr 1fr}
+  .row .btn{flex:1 1 auto}
+}
+.poster h1 span{color:var(--sun)}

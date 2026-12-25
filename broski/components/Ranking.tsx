@@ -60,6 +60,7 @@ export default function Ranking({ store }: { store: TripStore }) {
   const owner = store.members.find((m) => m.role === "owner")?.name || "The captain";
   const nameOf = (id: string) => (id === store.meId ? "you" : store.members.find((m) => m.id === id)?.name || "Someone");
   const [showAll, setShowAll] = useState(false);
+  const [browse, setBrowse] = useState(false);
   const fares = useFares(d.home, d.week || tripWeeks(d)[0]);
   const { g, rows, tags, fans } = useMemo(() => {
     const g = groupParams(store.responses, d);
@@ -86,6 +87,36 @@ export default function Ranking({ store }: { store: TripStore }) {
   if (locked && !list.includes(locked)) list.unshift(locked);
   const lock = (id: string) => { save({ stage: "locked", locked: id, week: d.week || week || undefined }); track("resort_locked", { crew: store.members.length, answered: g.n, rank: rows.findIndex((x: any) => x.r.id === id) + 1 }); };
 
+  const crewAnswers = (
+    <ul className="crewlist">
+      {store.responses.map((r) => {
+        const top = PRIO.filter((p: any) => (r.prio as any)?.[p.k] >= 5).map((p: any) => p.l.toLowerCase());
+        return (
+          <li key={r.userId}><b>{nameOf(r.userId)}</b>
+            <span>{eur(r.budget)} budget · {SKILL.find((s: any) => s.v === +r.skill)?.l || "?"} · {RIDE.find((x: any) => x.v === r.ride)?.l || "Ski"}{top.length ? ` · wants ${top.join(", ")}` : ""}</span></li>
+        );
+      })}
+    </ul>
+  );
+
+  // Once the resort is locked, this tab is a short summary; the ranking waits behind a button.
+  if (locked && !browse) return (
+    <section className="sec">
+      <h2>Locked in</h2>
+      <p className="lede">{d.week ? `${weekLabel(d.week, g.nights)} · ` : ""}{isOwner ? "You picked this from the crew's surveys." : `${owner} picked this from the crew's surveys.`} Next: mark what you book in Booked.</p>
+      <ol className="rank">
+        <Row x={locked} pos="🔒" tags={tags[locked.r.id]} fans={fans[locked.r.id] || []} cons={g.n ? cons(locked) : undefined} nameOf={nameOf} top />
+      </ol>
+      <details className="panel crewans">
+        <summary>The crew&apos;s answers</summary>
+        {crewAnswers}
+      </details>
+      <div className="row">
+        <button className="btn ghost small" type="button" onClick={() => setBrowse(true)}>{isOwner ? "Change the resort or week" : "See the other resorts"}</button>
+      </div>
+    </section>
+  );
+
   return (
     <section className="sec">
       <div className="row" style={{ justifyContent: "space-between" }}>
@@ -96,8 +127,11 @@ export default function Ranking({ store }: { store: TripStore }) {
       {locked ? (
         <div className="panel">
           <h3>🔒 {locked.r.label}{d.week ? ` · ${weekLabel(d.week, g.nights)}` : ""}</h3>
-          <p className="hint">{eur(locked.c.total)} per person, estimate. Next: flights and lodging in Travel.</p>
-          {isOwner && <button className="btn ghost small" type="button" onClick={() => save({ stage: "survey", locked: undefined })}>Change the resort</button>}
+          <p className="hint">{eur(locked.c.total)} per person, estimate. {isOwner ? "Switch to another resort below, or unlock to start over." : ""}</p>
+          <div className="row">
+            <button className="btn small" type="button" onClick={() => setBrowse(false)}>Back to the summary</button>
+            {isOwner && <button className="btn ghost small" type="button" onClick={() => { save({ stage: "survey", locked: undefined }); setBrowse(false); }}>Unlock the resort</button>}
+          </div>
         </div>
       ) : (
         <p className="lede">{isOwner

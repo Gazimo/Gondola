@@ -160,12 +160,12 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
     try {
       const r = await fetch("/api/portrait", { method: "POST", body: fd }); const j = await r.json();
       if (!r.ok) { setMsg(j.error || "Couldn't make it."); return; }
-      rememberLink(j.path, j.url); setPreview(j.url); setFiles([]); onMade(j.path, opts, j.url); track("portrait_made"); setMsg("Done. Press Save card below to put it on your card.");
+      rememberLink(j.path, j.url); setPreview(j.url); onMade(j.path, opts, j.url); track("portrait_made", { redo: !!preview }); setMsg("Like it? Press Save card. Not quite? Try again with the same photos.");
     } catch { setMsg("Couldn't reach the server."); } finally { setBusy(false); }
   };
   return (
     <div className="panel">
-      <b>Make my portrait</b>
+      <b>2 · Your portrait</b>
       <div className="hint">Upload 1 to {MAX_PHOTOS} photos of yourself only. They go to the image model and aren&apos;t stored; the finished portrait is visible to this crew only.</div>
       <div className="tgrid">
         <label className="fld"><span>Background</span><select className="field" value={opts.background} onChange={(e) => setOpts({ ...opts, background: e.target.value })}>{BACKGROUNDS.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
@@ -173,7 +173,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
         <label className="fld"><span>Gear</span><select className="field" value={opts.gear} onChange={(e) => setOpts({ ...opts, gear: e.target.value })}><option value="board">Snowboard</option><option value="ski">Skis</option></select></label>
         <div className="fld"><span>Crew kit</span><div className="field" style={{ display: "flex", alignItems: "center" }}>{(KITS.find((k) => k.v === kit) || KITS[0]).l}</div></div>
       </div>
-      <div className="hint">{traits.length ? `Details from your top traits: ${traits.map((t) => TRAIT_LABEL[t]).join(" and ")}.` : "Tip: rate yourself above 75 on a trait further down first, and your portrait gets a detail that shows it."} The captain picks the crew kit for everyone.</div>
+      <div className="hint">{traits.length ? `Details from your top traits: ${traits.map((t) => TRAIT_LABEL[t]).join(" and ")}.` : "Tip: rate yourself above 75 on a trait in step 1, and your portrait gets a detail that shows it."} The captain picks the crew kit for everyone.</div>
       <div className="fld"><span>Your photos</span>
         <div className="pick">
           <label className="btn ghost small pick-btn">📸 {files.length ? "Change photos" : "Choose photos"}
@@ -181,9 +181,10 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
           {files.map((f, i) => <Thumb key={i} f={f} />)}
           {!files.length && <span className="hint">A clear face, good light. Selfies work.</span>}
         </div></div>
-      <div className="row"><button className="btn small" type="button" disabled={busy || ready === false || !files.length} onClick={make}>{busy ? "Working…" : "Make my portrait"}</button>
-        {ready === false && <span className="hint">Not switched on yet: the captain needs to add an image-model key.</span>}</div>
-      {preview && <img className="pv" src={preview} alt="Your new portrait" />}
+      {preview && <img className="pv big" src={preview} alt="Your new portrait" />}
+      <div className="row"><button className="btn small" type="button" disabled={busy || ready === false || !files.length} onClick={make}>{busy ? "Working…" : preview ? "↻ Try again" : "Make my portrait"}</button>
+        {ready === false && <span className="hint">Not switched on yet: the captain needs to add an image-model key.</span>}
+        {preview && !busy && <span className="hint">Each try uses one of today&apos;s portraits.</span>}</div>
       <span className="hint">{msg}</span>
     </div>
   );
@@ -198,7 +199,8 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit }: { m: Member; onSav
   return (
     <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
       <h3>Edit {m.name}&apos;s card</h3>
-      {portrait}
+      <b>1 · Your ratings</b>
+      {canMake && <div className="hint">Rate yourself first: your top traits become details in your portrait.</div>}
       <input className="field" placeholder="Position (e.g. Après Captain)" value={c.pos || ""} maxLength={40} onChange={(e) => setC({ ...c, pos: e.target.value })} />
       <input className="field" placeholder="Height · ski/board · level" value={c.meta || ""} maxLength={60} onChange={(e) => setC({ ...c, meta: e.target.value })} />
       <input className="field" placeholder="Badges, comma separated (max 4)" value={badges} onChange={(e) => setBadges(e.target.value)} />
@@ -210,6 +212,7 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit }: { m: Member; onSav
           </label>
         ))}
       </div>
+      {portrait}
       <div className="row">
         <button className="btn small" type="button" onClick={() => {
           const avatar = c.avatar && (/^https:\/\//.test(c.avatar) || c.avatar.startsWith("sb:")) ? c.avatar : undefined;

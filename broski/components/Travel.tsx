@@ -48,10 +48,6 @@ export default function Travel({ store }: { store: TripStore }) {
     ["Google Flights", `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${home} to ${gw.code} on ${out} through ${back}`)}`],
     ["Skyscanner", `https://www.skyscanner.net/transport/flights/${home.toLowerCase()}/${gw.code.toLowerCase()}/${out.slice(2).replace(/-/g, "")}/${back.slice(2).replace(/-/g, "")}/?adultsv2=${people}`],
   ] : [];
-  const stays = out ? [
-    ["Booking.com", `https://www.booking.com/searchresults.html?ss=${place}&checkin=${out}&checkout=${back}&group_adults=${people}&no_rooms=1`],
-    ["Airbnb", `https://www.airbnb.com/s/${place}/homes?checkin=${out}&checkout=${back}&adults=${people}`],
-  ] : [];
 
   return (
     <section className="sec">
@@ -82,9 +78,7 @@ export default function Travel({ store }: { store: TripStore }) {
 
       <div className="panel">
         <h3>🏠 Lodging</h3>
-        <p className="hint">Searches open with your dates and group size. Add what you find in Bookings, with its free-cancellation date in the notes.</p>
-        {stays.length ? <div className="row">{stays.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}</div>
-          : <p className="hint">Lodging searches show up once there&apos;s a week to search for.</p>}
+        <p className="hint">Search and mark lodging in Booked, so the crew sees it and it lands in Costs.</p>
       </div>
     </section>
   );

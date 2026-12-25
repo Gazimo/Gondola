@@ -14,8 +14,10 @@ import Travel from "./Travel";
 import TripMenu, { Journey } from "./TripSettings";
 import AccountMenu from "./AccountMenu";
 import Live from "./Live";
+import Peaks from "./Peaks";
 import { track } from "@/lib/track";
-import { ALL_TABS, AFTER_LOCK, homeTab, tabsFor, tripStage } from "@/lib/stage";
+import { ALL_TABS, AFTER_LOCK, homeTab, tabsFor, tripStage, tripNights } from "@/lib/stage";
+import { byId, weekLabel } from "@/lib/engine";
 
 
 type Props = { mode: "demo" } | { mode: "live"; trip: Trip; userId: string };
@@ -26,6 +28,7 @@ export default function TripApp(props: Props) {
   const [copied, setCopied] = useState(false);
   const { stage } = tripStage(store.trip.details, store.members, store.responses);
   const tabs = tabsFor(stage);
+  const resortName = store.trip.details.locked ? (byId(store.trip.details.locked) as any)?.label : "";
   const lockedOut = (k: string) => stage === "plan" && AFTER_LOCK.includes(k);
 
   // Open on what matters for the trip's stage; remember the rider's last tab only within the same stage.
@@ -61,6 +64,7 @@ export default function TripApp(props: Props) {
   return (
     <div className="wrap">
       <header>
+        <div className="poster">
         <div className="topbar">
           <Link className="brand" href="/">Gon<span>dola</span></Link>
           {store.live ? (
@@ -71,7 +75,10 @@ export default function TripApp(props: Props) {
             </div>
           ) : <span className="banner">Demo crew · changes stay in this tab</span>}
         </div>
+        {resortName && <div className="eyebrow" style={{ color: "var(--sun)", position: "relative" }}>{resortName}{store.trip.details.week ? ` · ${weekLabel(store.trip.details.week, tripNights(store.responses))}` : ""}</div>}
         <h1>{store.trip.name}</h1>
+        <Peaks />
+        </div>
         {!store.live && (
           <div className="guide">
             <span>You&apos;re <b>Max</b>, the captain. Leo and Sam already answered the survey.</span>
@@ -121,3 +128,4 @@ function LockedTab({ store, name, go }: { store: ReturnType<typeof useTrip>; nam
     </section>
   );
 }
+

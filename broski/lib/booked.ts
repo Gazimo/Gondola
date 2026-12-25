@@ -1,4 +1,5 @@
-import type { Booking, Expense } from "./types";
+import type { Booking, Expense, TripDetails, Response } from "./types";
+import { byId, groupParams } from "./engine";
 
 export type Kind = Booking["kind"];
 export const KINDS: Kind[] = ["flight", "lodging", "car", "pass", "other"];
@@ -52,4 +53,17 @@ export function bookingExpenses(bookings: Booking[], ids: string[]): (Expense & 
       split: b.for && b.for.length ? b.for.filter((i) => ids.includes(i)) : ids, createdAt: "", kind: "expense" as const, fromBooking: true as const,
     }))
     .filter((x) => x.split.length > 0);
+}
+
+const addDays = (iso: string, n: number) => new Date(new Date(iso + "T00:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10);
+/** Lodging searches for the locked resort and week, filled with the dates and group size. */
+export function staySearches(d: TripDetails, responses: Response[], people: number): [string, string][] {
+  const r: any = d.locked ? byId(d.locked) : null;
+  if (!r || !d.week) return [];
+  const g = groupParams(responses, d);
+  const out = d.week, back = addDays(d.week, g.nights || 4), place = encodeURIComponent(r.locality || r.label), n = Math.max(1, people);
+  return [
+    ["Booking.com", `https://www.booking.com/searchresults.html?ss=${place}&checkin=${out}&checkout=${back}&group_adults=${n}&no_rooms=1`],
+    ["Airbnb", `https://www.airbnb.com/s/${place}/homes?checkin=${out}&checkout=${back}&adults=${n}`],
+  ];
 }

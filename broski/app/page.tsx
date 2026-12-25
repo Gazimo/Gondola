@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Peaks from "@/components/Peaks";
 import { RESORTS } from "@/lib/engine";
 import { hasSupabase } from "@/lib/supabase/config";
 import { serverClient } from "@/lib/supabase/server";
@@ -21,8 +22,11 @@ export default async function Home() {
         </section>
       )}
       <section className="hero">
-        <div className="eyebrow">The group ski-trip planner</div>
-        <h1>Stop arguing.<br /><span>Start shredding.</span></h1>
+        <div className="poster">
+          <div className="eyebrow" style={{ color: "var(--sun)", position: "relative" }}>The group ski-trip planner</div>
+          <h1>Stop arguing.<br /><span>Start shredding.</span></h1>
+          <Peaks />
+        </div>
         <p className="lede">Everyone answers a 2-minute survey. Gondola ranks the resorts that fit the whole crew, the captain picks one, and Gondola keeps the bookings, the money, the snow and the crew cards in one place.</p>
         <div className="steps">
           {[["1 · Survey", "Two minutes each: budget, level, ski or board, dates, what matters."], ["2 · Ranking", `The best fits for the group out of ${RESORTS.length} Alpine resorts, each with what it does best and whose budget or level it misses.`], ["3 · Captain picks", "No waiting on everyone: the captain locks the resort and the week."], ["4 · Travel", "Which airport gives the most ski days, with flight and lodging searches."], ["5 · Split", "Log costs and see who owes whom."], ["6 · Crew", "Player cards and AI portraits for every rider."]].map(([t, d]) => (
