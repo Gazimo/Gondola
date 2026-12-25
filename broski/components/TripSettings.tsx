@@ -61,7 +61,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
 }
 
 // Trip menu in the top bar: the captain renames, removes riders or deletes; anyone else can leave.
-export default function TripMenu({ store }: { store: TripStore }) {
+export default function TripMenu({ store, inline }: { store: TripStore; inline?: boolean }) {
   const isOwner = store.members.find((m) => m.id === store.meId)?.role === "owner";
   const [name, setName] = useState(store.trip.name);
   const [msg, setMsg] = useState("");
@@ -75,10 +75,8 @@ export default function TripMenu({ store }: { store: TripStore }) {
   if (!store.live) return null;
   const act = async (fn: () => Promise<void>, ok: string) => { setMsg(""); try { await fn(); setMsg(ok); } catch (e: any) { setMsg(e?.message || "That didn't work. Try again."); } };
 
-  return (
-    <details className="menu" ref={ref}>
-      <summary aria-label="Trip settings">⚙︎<span className="mname">Trip</span></summary>
-      <div className="pop">
+  const body = (
+      <>
         {isOwner ? (
           <>
             <form className="col" onSubmit={(e) => { e.preventDefault(); act(() => store.renameTrip(name), "Renamed."); }}>
@@ -99,7 +97,13 @@ export default function TripMenu({ store }: { store: TripStore }) {
           <button className="btn ghost small danger" type="button" onClick={() => confirm("Leave this trip? Your survey answers go too.") && act(async () => { await store.leaveTrip(); location.href = "/"; }, "Left.")}>Leave trip</button>
         )}
         {msg && <div className="hint" role="status">{msg}</div>}
-      </div>
+      </>
+  );
+  if (inline) return <div className="col tripset"><b>This trip</b>{body}</div>;
+  return (
+    <details className="menu" ref={ref}>
+      <summary aria-label="Trip settings">⚙︎<span className="mname">Trip</span></summary>
+      <div className="pop">{body}</div>
     </details>
   );
 }

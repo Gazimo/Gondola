@@ -86,7 +86,7 @@ export default function TripApp(props: Props) {
       title = "Let's set up the trip"; lead = "Pick the weeks that could work and your home airport. Then invite the crew.";
       body = <Setup store={store} flat />;
       act = reached > 0 ? <button className="btn" type="button" onClick={() => toStep(1)}>Next: invite the crew</button>
-        : <button className="btn" type="button" disabled>Pick weeks and an airport first</button>;
+        : <><p className="why">Pick at least one week and your home airport</p><button className="btn" type="button" disabled>Continue</button></>;
     } else {
       title = `${captain} is setting up the trip`; lead = "You can answer the survey now. The week question opens once the dates are in.";
       body = <Survey store={store} noSetup />;
@@ -136,19 +136,17 @@ export default function TripApp(props: Props) {
       <header>
         <div className="topbar">
           <Link className="brand" href="/">Gon<span>dola</span></Link>
-          {store.live ? <div className="tools"><TripMenu store={store} /><AccountMenu /></div>
-            : <span className="banner">Demo crew · changes stay in this tab</span>}
-        </div>
-        <div className="tripbar">
-          <div className="tn"><h1>{resortName || store.trip.name}</h1>
-            <span className="hint">{resortName ? `${store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""} · ${riders}` : `${riders} · planning`}</span></div>
           <div className="tbtns">
             <button type="button" className="crewbtn" aria-current={page === "crew" ? "page" : undefined} onClick={() => page === "crew" ? toStep(step) : toPage("crew")} aria-label="Crew: everyone's player cards">
               <span className="fs" aria-hidden="true">{store.members.slice(0, 3).map((m) => <span key={m.id}>{(m.name || "?")[0]}</span>)}</span>Crew</button>
             <button type="button" className="iconbtn" aria-label="Trip menu: resorts, flights, costs, snow" aria-expanded={menu} onClick={() => setMenu(true)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+            {store.live && <AccountMenu><TripMenu store={store} inline /></AccountMenu>}
           </div>
         </div>
+        {!store.live && <span className="banner">Demo crew · changes stay in this tab</span>}
+        <div className="tn"><h1>{resortName || store.trip.name}</h1>
+          <span className="hint">{resortName ? `${store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""} · ${riders}` : `${riders} · planning`}</span></div>
         {!store.live && step === reached && !page && (
           <div className="guide"><span>You&apos;re <b>Max</b>, the captain. Leo and Sam already answered. Follow the gondola: each step has one main button.</span>
             <Link className="btn ghost small" href="/login?next=/new">Start a real trip</Link></div>

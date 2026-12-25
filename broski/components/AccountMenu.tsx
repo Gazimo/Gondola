@@ -8,7 +8,7 @@ const GOOGLE = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
 export type U = { name: string; email?: string; anon: boolean };
 
 // The signed-in rider's menu in the top bar: who you are, keep your account on other devices, sign out.
-export default function AccountMenu({ next, initial }: { next?: string; initial?: U | null }) {
+export default function AccountMenu({ next, initial, children }: { next?: string; initial?: U | null; children?: React.ReactNode }) {
   const sb = browserClient();
   const [u, setU] = useState<U | null | undefined>(initial);
   const [email, setEmail] = useState("");
@@ -46,8 +46,9 @@ export default function AccountMenu({ next, initial }: { next?: string; initial?
 
   return (
     <details className="menu" ref={ref}>
-      <summary aria-label="Your account"><i className="av">{u.name[0]?.toUpperCase()}</i><span className="mname">{u.name}</span></summary>
+      <summary aria-label={children ? "Your account and trip settings" : "Your account"}><i className="av">{u.name[0]?.toUpperCase()}</i><span className="mname">{u.name}</span></summary>
       <div className="pop">
+        {children}
         <div><b>{u.name}</b><div className="hint">{u.anon ? "Signed in on this device only" : u.email}</div></div>
         {u.anon && GOOGLE && <button className="btn small" type="button" onClick={linkGoogle}>Keep my trips with Google</button>}
         {u.anon && (
