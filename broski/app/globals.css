@@ -654,3 +654,34 @@ nav.climb li button:disabled{cursor:default}
 @keyframes wzStamp{from{transform:rotate(-6deg) scale(2.2);opacity:0}}
 @keyframes wzPop{from{transform:scale(.6) rotateY(90deg);opacity:0}}
 @media (max-width:640px){.wz{padding-bottom:calc(env(safe-area-inset-bottom) + 132px)}.tripbar h1{font-size:21px}.crewbtn{padding-right:10px}}
+
+/* ===== Phone polish from Omri's iPhone test (Dec 25) ===== */
+html{-webkit-tap-highlight-color:transparent}
+/* No bounce or pop on tap: it read as flicker */
+.opt input:checked+span,.opt input:checked+span .e,.imp-list li.moved{animation:none!important}
+.opt span,.imp-list li{transition:none!important}
+/* Chips: one height, quieter outline */
+.opt span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--edge);border-radius:999px;box-shadow:none;font-size:15px}
+.opt input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:none}
+/* Buttons: centered labels, one height per size, a lighter press shadow */
+.btn,a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:48px;box-shadow:0 2px 0 var(--edge)}
+.btn.small,a.btn.small{min-height:44px;padding:0 14px;font-size:15px}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.wz .row .btn{flex:1 1 0;min-width:0}
+.bkquick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bkquick .btn:first-child{grid-column:1/-1}
+/* Top bar: settings and account at the same 44px size as Crew and the menu */
+.menu>summary{min-height:44px;min-width:44px;justify-content:center;border:2px solid var(--edge);border-radius:12px;box-shadow:0 2px 0 var(--edge);font-size:20px;padding:0 10px}
+.menu>summary .av{width:28px;height:28px}
+@media (max-width:560px){.menu>summary{padding:0}}
+/* The ranking preview sits in the page on phones instead of covering the survey */
+@media (max-width:640px){
+  .impact{position:static;box-shadow:none}
+  .imp-list li b{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+}
+/* Celebration: scrolls on short screens, card fits, no buttons on the card */
+.party{align-items:flex-start;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+.party .box{margin:auto}
+.party .reveal{max-width:250px}
+.party .reveal button,.party .reveal .pc>button{display:none!important}
+.menu>summary:not(:has(.av)){padding:0 10px}

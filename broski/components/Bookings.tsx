@@ -77,7 +77,7 @@ export default function Bookings({ store }: { store: TripStore }) {
           </div>
         )}
         <p className="bkopen">{missing.length ? <>Still open: {missing.join(" · ")}</> : <>Everything's booked 🎉</>}</p>
-        <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+        <div className="bkquick">
           <button className="btn small" type="button" onClick={() => open("flight")}>✈️ I booked my flight</button>
           <button className="btn ghost small" type="button" onClick={() => open("lodging")}>🏠 Lodging</button>
           <button className="btn ghost small" type="button" onClick={() => open("car")}>🚗 Car</button>
