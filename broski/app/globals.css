@@ -565,8 +565,8 @@ details.panel>summary{font-weight:600;font-size:15px;color:var(--ink)}
   .xform{grid-template-columns:1fr}
   .bkform.xform{grid-template-columns:1fr 1fr}
   .row .btn{flex:1 1 auto}
-  nav[role=tablist]{position:fixed;top:auto;left:0;right:0;bottom:0;z-index:8;border-bottom:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:6px 4px calc(env(safe-area-inset-bottom) + 4px);justify-content:space-around;overflow:visible}
-  nav[role=tablist] button{display:flex;flex-direction:column;align-items:center;gap:2px;font:500 12px var(--f-body);padding:4px 6px;min-width:58px;min-height:48px;border-bottom:0!important;margin:0}
+  nav[role=tablist]{position:fixed;top:auto;left:0;right:0;bottom:0;z-index:8;border-bottom:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:6px 4px calc(env(safe-area-inset-bottom) + 4px);justify-content:space-around;overflow:visible;flex-wrap:nowrap!important}
+  nav[role=tablist] button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;font:500 12px var(--f-body);padding:4px 6px;min-width:58px;min-height:48px;border-bottom:0!important;margin:0}
   nav[role=tablist] button[aria-selected=true]{color:var(--accent);font-weight:600}
   nav[role=tablist] button.desk{display:none}
   nav button .ti{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
