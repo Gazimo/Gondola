@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { byId, eur, groupParams, tripCost, weekLabel } from "@/lib/engine";
+import { byId, eur, groupParams, tripCost } from "@/lib/engine";
 import { bookingExpenses, coverage, CHECKLIST, ICON, LABEL } from "@/lib/booked";
 import { settleUp } from "@/lib/settle";
 import { tripNights } from "@/lib/stage";
@@ -67,7 +67,6 @@ export default function TripSummary({ store, go, shareText }: { store: TripStore
 
   return (
     <section className="sec tripsum">
-      {r && <p className="hint">{r.label}{d.week ? ` · ${weekLabel(d.week, nights)}` : ""} · {store.members.length} rider{store.members.length === 1 ? "" : "s"}</p>}
       <div className="sumcrew">{store.members.map((m) => (
         <button type="button" key={m.id} onClick={() => go("crew")} aria-label={`${m.name}'s card`}>
           <Initial id={m.id} name={m.name} size={38} />
