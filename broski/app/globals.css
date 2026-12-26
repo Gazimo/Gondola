@@ -753,7 +753,7 @@ body{overflow-x:clip}
 .wzstrip .dots .now i{background:#F07A3E;width:18px;height:18px}
 .wzstrip .dots button:disabled{opacity:.45;cursor:default}
 /* Bottom tab bar */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:11;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:4px 4px calc(env(safe-area-inset-bottom) + 4px)}
+.tabbar{position:fixed;top:auto;display:block;overflow:visible;left:0;right:0;bottom:0;z-index:11;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:4px 4px calc(env(safe-area-inset-bottom) + 4px)}
 .tabbar .in{max-width:720px;margin:0 auto;display:flex}
 .tabbar button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:0;background:none;color:var(--muted);font:500 12px var(--f-body);cursor:pointer;position:relative;padding:0}
 .tabbar button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
