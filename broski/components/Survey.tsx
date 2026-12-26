@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RESORTS, PRIO, PRIO_FX, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, weekStartLabel, seasonSaturdays } from "@/lib/engine";
+import { AirportPicker } from "./AirportPicker";
+import { WindowPicker, AvailPicker } from "./DatePicker";
+import { RESORTS, PRIO, PRIO_FX, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, weekStartLabel, hasWindow, windowLabel, windowDays, windowMonths, overlap, stretchLabel, hasAvail } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { burst } from "@/lib/burst";
@@ -31,19 +33,31 @@ function PrioFace({ k, v }: { k: string; v: number }) {
 
 function HomePicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
   const cur = homeAirport(value);
-  const [q, setQ] = useState(cur ? `${cur.city || cur.name} (${cur.code})` : "");
-  const hits = useMemo(() => {
-    const t = q.trim().toLowerCase(); if (t.length < 2) return [];
-    return HOME_AIRPORTS.filter((a) => a.code.toLowerCase() === t || a.city.toLowerCase().includes(t) || a.name.toLowerCase().includes(t)).slice(0, 6);
-  }, [q]);
-  const show = hits.length > 0 && !(cur && q === `${cur.city || cur.name} (${cur.code})`);
   return (
     <div className="q"><label htmlFor="f-home">Where does the crew fly from?</label>
-      <input id="f-home" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="City or airport code, e.g. London or LHR" autoComplete="off" />
-      {show && <div className="opts">{hits.map((a) => (
-        <button key={a.code} type="button" className="btn ghost small" onClick={() => { onChange(a.code); setQ(`${a.city || a.name} (${a.code})`); }}>{a.city || a.name} ({a.code})</button>
-      ))}</div>}
+      <AirportPicker id="f-home" value={value} onChange={(c) => c && onChange(c)} />
       <div className="hint">{cur ? "Flight costs in the ranking are estimates from this airport. Travel links to real fares once the week is set." : "Type a city or an airport code. It's used for flight cost estimates."}</div>
+    </div>
+  );
+}
+
+// Where the crew's free dates overlap, with this rider's unsaved answer in.
+function Overlap({ store, a }: { store: TripStore; a: Answers }) {
+  const details = store.trip.details;
+  const list = useMemo(() => {
+    const others = store.responses.filter((r) => r.userId !== store.meId);
+    const all = [...others, { ...clean(a), userId: store.meId || "me" }];
+    const nights = Math.round(all.reduce((s, r) => s + (+r.nights || 4), 0) / all.length);
+    return { rows: overlap(all, details, nights).slice(0, 3), n: all.filter((r) => hasAvail(r.avail)).length };
+  }, [store.responses, store.meId, details, a]);
+  if (!list.rows.length || list.n < 2) return null;
+  const max = list.rows[0].count;
+  return (
+    <div className="olap" aria-label="Where the crew overlaps">
+      <div className="lbl">Where the crew overlaps</div>
+      {list.rows.map((s) => (
+        <div className="olap-row" key={s.from}><span>{stretchLabel(s)}</span><i style={{ width: `${Math.round((s.count / Math.max(1, list.n)) * 100)}%`, opacity: s.count === max ? 1 : 0.55 }} /><em>{s.count} of {list.n}</em></div>
+      ))}
     </div>
   );
 }
@@ -78,13 +92,9 @@ function PastTrips({ store }: { store: TripStore }) {
 
 export function Setup({ store, flat }: { store: TripStore; flat?: boolean }) {
   const d = store.trip.details;
-  const weeks = tripWeeks(d);
-  const [add, setAdd] = useState("");
   const save = (patch: any) => store.updateDetails((x) => ({ ...x, ...patch }));
-  const toggle = (w: string) => save({ weeks: weeks.includes(w) ? weeks.filter((x) => x !== w) : [...weeks, w].sort() });
-  const today = new Date().toISOString().slice(0, 10);
-  const quick = seasonSaturdays();
-  const [startOpen] = useState(!weeks.length || !d.home);
+  const set = hasWindow(d);
+  const [startOpen] = useState(!set || !d.home);
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const open = () => { if (ref.current) ref.current.open = true; };
@@ -92,24 +102,16 @@ export function Setup({ store, flat }: { store: TripStore; flat?: boolean }) {
     return () => window.removeEventListener("gondola:setup", open);
   }, []);
   const body = (<>
-      <div className="q"><div className="lbl">Which weeks could work? The crew votes on these.</div>
-        <div className="hint">Tap the start day of each week that could work, or add any date. Everyone picks their trip length in the survey.</div>
-        <div className="opts">
-          {[...new Set([...quick, ...weeks])].sort().map((w) => (
-            <label className="opt" key={w}><input type="checkbox" checked={weeks.includes(w)} onChange={() => toggle(w)} /><span>{weekStartLabel(w)}</span></label>
-          ))}
-        </div>
-        <div className="row">
-          <input className="field" type="date" min={today} value={add} onChange={(e) => setAdd(e.target.value)} aria-label="Add a start date" />
-          <button className="btn ghost small" type="button" disabled={!add || weeks.includes(add)} onClick={() => { save({ weeks: [...weeks, add].sort() }); setAdd(""); }}>Add date</button>
-        </div>
+      <div className="q"><div className="lbl">When could the trip happen?</div>
+        <div className="hint">Pick months, or exact dates. Next, everyone marks when they&apos;re free, and Gondola shows where you overlap.</div>
+        <WindowPicker value={d.window || {}} onChange={(w) => save({ window: w })} />
       </div>
       <HomePicker value={d.home || ""} onChange={(home) => save({ home })} />
     </>);
   return (
     flat ? <div className="panel setup" id="setup">{body}</div> :
     <details className="panel setup" id="setup" ref={ref} open={startOpen || undefined}>
-      <summary><b>Trip setup</b> <span className="hint">· {weeks.length ? `${weeks.length} candidate week${weeks.length === 1 ? "" : "s"}` : "no weeks yet"} · {homeAirport(d.home || "")?.code || "no home airport yet"}</span></summary>
+      <summary><b>Trip setup</b> <span className="hint">· {windowLabel(d) || "no dates yet"} · {homeAirport(d.home || "")?.code || "no home airport yet"}</span></summary>
       {body}
     </details>
   );
@@ -119,15 +121,16 @@ export default function Survey({ store, noSetup }: { store: TripStore; noSetup?:
   const mine = store.responses.find((r) => r.userId === store.meId);
   const me = store.members.find((m) => m.id === store.meId);
   const details = store.trip.details;
-  const weeks = tripWeeks(details);
-  const [a, setA] = useState<Answers>(() => clean(mine || { name: me?.name || "" }));
+  const wdays = useMemo(() => new Set(windowDays(details)), [details]);
+  const wmonths = useMemo(() => windowMonths(details), [details]);
+  const [a, setA] = useState<Answers>(() => clean(mine || { name: me?.name || "", avail: { ranges: [], months: [] } }));
   useEffect(() => { if (!mine && me?.name) setA((x) => (x.name ? x : { ...x, name: me.name })); }, [mine, me?.name]);
   const [status, setStatus] = useState("");
   const set = (k: keyof Answers, v: any) => setA((x) => ({ ...x, [k]: v }));
 
   const dirty = useMemo(() => {
     if (!mine) return true;
-    const x = clean(a), y = clean(mine); delete (x as any).name; delete (y as any).name;
+    const x: any = clean(a), y: any = clean(mine); ["name", "likes", "veto"].forEach((k) => { delete x[k]; delete y[k]; });
     return JSON.stringify(x) !== JSON.stringify(y);
   }, [a, mine]);
 
@@ -144,7 +147,7 @@ export default function Survey({ store, noSetup }: { store: TripStore; noSetup?:
     e.preventDefault();
     if (!a.name.trim()) { setStatus("Add your name first."); return; }
     setStatus("Saving…");
-    try { await store.saveAnswers(clean(a)); setStatus("Saved. The group ranking is updated."); track("survey_saved", { first: !mine, crew: store.members.length }); }
+    try { await store.saveAnswers(clean({ ...a, weeks: [], likes: mine?.likes ?? a.likes, veto: mine?.veto ?? a.veto })); setStatus("Saved. The group ranking is updated."); track("survey_saved", { first: !mine, crew: store.members.length }); }
     catch { setStatus("Couldn't save. Try again."); }
   };
 
@@ -183,13 +186,17 @@ export default function Survey({ store, noSetup }: { store: TripStore; noSetup?:
           </div>
         </div>
         <div className="panel">
-          <div className="q"><div className="lbl">Which weeks work for you?</div>
-            {weeks.length ? <><div className="hint">Pick every start day you could make. With {a.nights} nights, the first one is {weekLabel(weeks[0], a.nights)}.</div><Opts list={weeks.map((w) => ({ v: w, l: weekStartLabel(w), e: "📅" }))} value={a.weeks.filter((w) => weeks.includes(w))} multi onChange={(v) => set("weeks", v)} /></>
-              : <div className="hint">{isOwner ? "Pick a few candidate weeks in Trip setup above, and they'll show up here for everyone." : "The captain hasn't picked dates yet. Answer the rest now and come back to vote on weeks."}</div>}</div>
+          <div className="q"><div className="lbl">When can you go?</div>
+            {hasWindow(details) || wmonths.length ? <>
+              <div className="hint">{hasWindow(details) ? `Inside ${store.members.find((m) => m.role === "owner")?.name || "the captain"}'s window: ${windowLabel(details)}.` : "Mark the dates you're free this season."}</div>
+              <AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} />
+              <Overlap store={store} a={a} />
+            </> : <div className="hint">No dates left in the window. Ask the captain to pick new dates.</div>}
+          </div>
           <div className="q"><label htmlFor="f-nights">Trip length</label>
             <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>
               {[3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>
-          <div className="q"><div className="lbl">Where should we sleep?</div><Opts list={LODGING} value={a.lodging} onChange={(v) => set("lodging", v)} /></div>
+          <div className="q"><div className="lbl">Where should we sleep?</div><div className="hint">Pick all that work for you.</div><Opts list={LODGING} value={a.lodging} multi onChange={(v) => set("lodging", v.length ? v : a.lodging)} /></div>
           <PastTrips store={store} />
           <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /></div>
         </div>

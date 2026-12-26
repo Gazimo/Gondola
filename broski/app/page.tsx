@@ -31,13 +31,12 @@ export default async function Home() {
         </div>
         <p className="lede">Everyone answers a 2-minute survey. Gondola ranks the resorts that fit the whole crew, the captain picks one, and Gondola keeps the bookings, the money, the snow and the crew cards in one place.</p>
         <div className="steps">
-          {[["1 · Survey", "Two minutes each: budget, level, ski or board, dates, what matters."], ["2 · Ranking", `The best fits for the group out of ${RESORTS.length} Alpine resorts, each with what it does best and whose budget or level it misses.`], ["3 · Captain picks", "No waiting on everyone: the captain locks the resort and the week."], ["4 · Travel", "Which airport gives the most ski days, with flight and lodging searches."], ["5 · Split", "Log costs and see who owes whom."], ["6 · Crew", "Player cards and AI portraits for every rider."]].map(([t, d]) => (
+          {[["1 · Survey", "Two minutes each: when you're free, budget, level, ski or board, what matters."], ["2 · Ranking", `The best fits for the group out of ${RESORTS.length} Alpine resorts, each with what it does best and whose budget or level it misses.`], ["3 · Captain picks", "The crew likes or vetoes, the captain locks the resort and the dates where most can go."], ["4 · Travel", "Which airport gives the most ski days, with flight and lodging searches."], ["5 · Split", "Log costs and see who owes whom."], ["6 · Crew", "Player cards and AI portraits for every rider."]].map(([t, d]) => (
             <div className="step" key={t}><b>{t}</b><span className="hint">{d}</span></div>
           ))}
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <Link className="btn" href="/demo">Try the demo</Link>
-          {hasSupabase && <Link className="btn ghost" href={user ? "/new" : "/login?next=/new"}>Start a trip</Link>}
+          {hasSupabase ? <Link className="btn" href={user ? "/new" : "/login?next=/new"}>Start a trip</Link> : <Link className="btn" href="/demo">Try the demo</Link>}
         </div>
       </section>
       <p className="hint" style={{ marginTop: 24 }}><Link href="/privacy">Privacy</Link> · Resort data © OpenSkiData contributors (ODbL) · Weather by Open-Meteo</p>

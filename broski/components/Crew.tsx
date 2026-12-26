@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import CrewAnswers from "./CrewAnswers";
 import type { TripStore } from "@/lib/useTrip";
 import type { Member, Card } from "@/lib/types";
 import Anthem from "./Anthem";
@@ -239,7 +240,9 @@ export default function Crew({ store }: { store: TripStore }) {
   const drag = useRef<{ x: number; base: number } | null>(null);
   const [w, setW] = useState(320);
   const step = 360 / N;
+  // Three or more riders sit on a turning prism; two flip like a card.
   const radius = N < 3 ? 0 : Math.round(w / (2 * Math.tan(Math.PI / N)) + 8);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     const measure = () => {
@@ -252,7 +255,7 @@ export default function Crew({ store }: { store: TripStore }) {
   }, [members.length]);
 
   const go = (i: number) => {
-    if (N < 3) { setCur(((i % N) + N) % N); return; }
+    if (N < 2) return;
     let d = (((i - cur) % N) + N) % N; if (d > N / 2) d -= N;
     setCur(((i % N) + N) % N); setAngle((a) => a - d * step);
   };
@@ -267,11 +270,13 @@ export default function Crew({ store }: { store: TripStore }) {
         <>
           <div className="cwrap">
             <button type="button" className="side" style={{ left: "calc(50% - 230px)" }} aria-label="Previous player" onClick={() => go(cur - 1)}>‹</button>
-            <div className="crew" ref={box} style={{ height: h }} tabIndex={0}
+            <div className={`crew${dragging ? " dragging" : ""}`} ref={box} style={{ height: h }} tabIndex={0}
               onKeyDown={(e) => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); }}
-              onPointerDown={(e) => { drag.current = { x: e.clientX, base: angle }; }}
-              onPointerUp={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x; drag.current = null; if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); }}>
-              {N >= 3 ? (
+              onPointerDown={(e) => { if (N < 2 || (e.target as HTMLElement).closest("button,a,input")) return; drag.current = { x: e.clientX, base: angle }; }}
+              onPointerMove={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x; if (!dragging && Math.abs(dx) < 6) return; if (!dragging) setDragging(true); setAngle(drag.current.base + (dx / (w || 320)) * step * 1.2); }}
+              onPointerUp={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x, base = drag.current.base; drag.current = null; setDragging(false); setAngle(base); if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); }}
+              onPointerCancel={() => { if (!drag.current) return; setAngle(drag.current.base); drag.current = null; setDragging(false); }}>
+              {N >= 2 ? (
                 <div className="prism" style={{ height: h, transform: `translateZ(-${radius}px) rotateY(${angle}deg)` }}>
                   {members.map((m, i) => (
                     <div className="face" key={m.id} style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}>
@@ -290,6 +295,7 @@ export default function Crew({ store }: { store: TripStore }) {
           </div>
         </>
       )}
+      {!editing && store.responses.length > 0 && <CrewAnswers store={store} />}
       <CrewExtras store={store} />
     </section>
   );

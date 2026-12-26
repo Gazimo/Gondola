@@ -58,7 +58,7 @@ export default function Bookings({ store }: { store: TripStore }) {
           {CHECKLIST.map((k) => <div key={k} role="columnheader" className="bkh">{ICON[k]} {LABEL[k]}</div>)}
           {members.map((m) => (
             <div key={m.id} role="row" style={{ display: "contents" }}>
-              <div role="rowheader" className="bkn">{m.name}{m.id === me ? " (you)" : ""}</div>
+              <div role="rowheader" className="bkn" title={m.name}>{m.id === me ? "You" : (m.name || "?").split(" ")[0]}</div>
               {CHECKLIST.map((k) => {
                 const c = cov[k][m.id];
                 return c ? (
@@ -72,8 +72,8 @@ export default function Bookings({ store }: { store: TripStore }) {
         </div>
         {lodgingOpen && stays.length > 0 && (
           <div className="bkstay">
-            <span>🏠 Find lodging for the crew, dates filled in:</span>
-            <div className="row">{stays.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}</div>
+            <span>🏠 Find lodging for the crew, with your dates filled in:</span>
+            <div className="row">{stays.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer" aria-label={`Search ${l}`}>{l}</a>)}</div>
           </div>
         )}
         <p className="bkopen">{missing.length ? <>Still open: {missing.join(" · ")}</> : <>Everything's booked 🎉</>}</p>

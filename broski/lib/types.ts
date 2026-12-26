@@ -21,8 +21,13 @@ export type Answers = {
   prio: Record<string, number>;
   weeks: string[];
   nights: number;
-  lodging: string;
+  lodging: string[];
   novelty: string;
+  /** When this rider can go: date ranges [from, to] (YYYY-MM-DD) and whole months (YYYY-MM) where any dates work. */
+  avail: { ranges: [string, string][]; months: string[] };
+  /** Resorts this rider would happily go to (up to 3), and the one they won't. Advice for the captain. */
+  likes: string[];
+  veto: string;
 };
 
 export type Response = Answers & { userId: string };
@@ -62,6 +67,8 @@ export type TripDetails = {
   stage?: "survey" | "shortlist" | "locked";
   home?: string;
   weeks?: string[];
+  /** When the trip could happen, set by the captain: whole months (YYYY-MM), or one date range. */
+  window?: { months?: string[]; from?: string; to?: string };
   shortlist?: string[];
   vetoes?: Record<string, string>;
   locked?: string;

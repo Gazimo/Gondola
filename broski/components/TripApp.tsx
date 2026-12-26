@@ -89,12 +89,12 @@ export default function TripApp(props: Props) {
   else if (step === 0) {
     kicker = "Station 1 · Base camp";
     if (isOwner) {
-      title = "Let's set up the trip"; lead = "Pick the weeks that could work and your home airport. Then invite the crew.";
+      title = "Let's set up the trip"; lead = "Pick when the trip could happen and your home airport. Then invite the crew.";
       body = <Setup store={store} flat />;
       act = reached > 0 ? <button className="btn" type="button" onClick={() => toStep(1)}>Next: invite the crew</button>
-        : <><p className="why">Pick at least one week and your home airport</p><button className="btn" type="button" disabled>Continue</button></>;
+        : <><p className="why">Pick months or dates, and your home airport</p><button className="btn" type="button" disabled>Continue</button></>;
     } else {
-      title = `${captain} is setting up the trip`; lead = "You can answer the survey now. The week question opens once the dates are in.";
+      title = `${captain} is setting up the trip`; lead = "You can answer the survey now, dates included.";
       body = <Survey store={store} noSetup />;
     }
   } else if (step === 1) {

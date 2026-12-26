@@ -70,6 +70,79 @@ export function seasonSaturdays(now = new Date(), count = 12) {
 }
 const isLate = (iso) => { const mo = +iso.slice(5, 7), day = +iso.slice(8, 10); return mo === 4 || (mo === 3 && day >= 18); };
 
+/* ---------- When: the captain's window, each rider's free dates, and where they overlap ---------- */
+const DAY = 864e5;
+const isoOf = (t) => new Date(t).toISOString().slice(0, 10);
+const tOf = (s) => Date.parse(s + "T00:00:00Z");
+export const addDaysISO = (s, n) => isoOf(tOf(s) + n * DAY);
+const isISO = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const isMonth = (s) => typeof s === "string" && /^\d{4}-\d{2}$/.test(s);
+export const monthLabel = (m, long = false) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: long ? "long" : "short", ...(long ? { year: "numeric" } : {}), timeZone: "UTC" });
+export const dayLabel = (d) => fmtDay(new Date(d + "T00:00:00Z"));
+
+export function cleanAvail(a, weeks, nights) {
+  const ranges = (Array.isArray(a?.ranges) ? a.ranges : []).filter((r) => Array.isArray(r) && isISO(r[0]) && isISO(r[1])).map(([x, y]) => (x <= y ? [x, y] : [y, x])).slice(0, 12);
+  const months = [...new Set((Array.isArray(a?.months) ? a.months : []).filter(isMonth))].sort().slice(0, 8);
+  // Surveys from before free dates: each week they ticked becomes a range.
+  if (!a && Array.isArray(weeks)) weeks.filter(isISO).forEach((w) => ranges.push([w, addDaysISO(w, Math.min(7, Math.max(2, +nights || 4)))]));
+  return { ranges, months };
+}
+// Ski-season months from now on (December to April), for the month chips.
+export function seasonMonths(now = new Date(), count = 5) {
+  const out = []; let y = now.getUTCFullYear(), m = now.getUTCMonth();
+  for (let i = 0; out.length < count && i < 18; i++, m++) {
+    if (m > 11) { m = 0; y++; }
+    if (m === 11 || m <= 3) out.push(`${y}-${String(m + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
+const monthDays = (m) => { const out = []; for (let t = tOf(m + "-01"); isoOf(t).startsWith(m); t += DAY) out.push(isoOf(t)); return out; };
+const rangeDays = (a, b) => { const out = []; for (let t = tOf(a); t <= tOf(b) && out.length < 400; t += DAY) out.push(isoOf(t)); return out; };
+export const hasWindow = (d) => !!(d?.window?.months?.length || (d?.window?.from && d?.window?.to) || tripWeeks(d).length);
+// The days a trip could start on: the captain's months or range. Older trips keep their candidate weeks.
+export function windowDays(details = {}, now = new Date()) {
+  const w = details.window || {}, today = isoOf(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  let days = [];
+  if (w.months?.length) days = w.months.filter(isMonth).flatMap(monthDays);
+  else if (isISO(w.from) && isISO(w.to)) days = rangeDays(w.from, w.to);
+  else if (tripWeeks(details).length) days = tripWeeks(details).flatMap((x) => rangeDays(x, addDaysISO(x, 6)));
+  else days = seasonMonths(now).flatMap(monthDays);
+  return [...new Set(days)].filter((d) => d >= today).sort();
+}
+export function windowMonths(details = {}, now = new Date()) { return [...new Set(windowDays(details, now).map((d) => d.slice(0, 7)))]; }
+export function windowLabel(details = {}) {
+  const w = details.window || {};
+  if (w.months?.length) return w.months.map((m) => monthLabel(m)).join(", ");
+  if (w.from && w.to) return `${dayLabel(w.from)}–${dayLabel(w.to)}`;
+  const wk = tripWeeks(details); return wk.length ? `${wk.length} candidate week${wk.length === 1 ? "" : "s"}` : "";
+}
+export function availDays(avail) {
+  const s = new Set();
+  (avail?.ranges || []).forEach(([a, b]) => rangeDays(a, b).forEach((d) => s.add(d)));
+  (avail?.months || []).forEach((m) => monthDays(m).forEach((d) => s.add(d)));
+  return s;
+}
+export const hasAvail = (a) => !!(a?.ranges?.length || a?.months?.length);
+// Where the crew overlaps: for every start day in the window, who can go for `nights` nights.
+// Returns stretches of start days with the same people, most people first.
+export function overlap(resps, details = {}, nights = 4, now = new Date()) {
+  const riders = resps.map((r) => ({ id: r.userId, days: availDays(r.avail || cleanAvail(undefined, r.weeks, r.nights)) })).filter((r) => r.days.size);
+  if (!riders.length) return [];
+  const out = []; let cur = null;
+  for (const d of windowDays(details, now)) {
+    const trip = rangeDays(d, addDaysISO(d, nights));
+    const who = riders.filter((r) => trip.every((x) => r.days.has(x))).map((r) => r.id);
+    const key = who.join(",");
+    if (cur && cur.key === key && addDaysISO(cur.to, 1) === d) cur.to = d;
+    else { cur = { key, from: d, to: d, who, count: who.length, nights }; if (who.length) out.push(cur); }
+  }
+  return out.sort((a, b) => b.count - a.count || a.from.localeCompare(b.from)).map(({ key, ...x }) => x);
+}
+export function stretchLabel(s) {
+  if (!s) return "";
+  return s.from === s.to ? weekLabel(s.from, s.nights) : `Leave ${dayLabel(s.from)}–${dayLabel(s.to)}, ${s.nights} nights`;
+}
+
 /* ---------- Cost tables (estimates, € per person) ---------- */
 // Return flights from a home airport to each gateway. Estimates; real fares go in Bookings.
 // Home airports: the world's large airports (OurAirports). Fares are estimated the same way from
@@ -199,20 +272,23 @@ export function groupParams(resps, details = {}) {
   }
   const w = {}; PRIO.forEach((p) => { w[p.k] = resps.reduce((s, r) => s + (+r.prio?.[p.k] || 3), 0) / resps.length; });
   const weekVotes = {}; resps.forEach((r) => (r.weeks || []).forEach((m) => { if (weeks.includes(m)) weekVotes[m] = (weekVotes[m] || 0) + 1; }));
-  const lc = { apt: 0, hotel: 0, both: 0 }; resps.forEach((r) => lc[r.lodging || "both"]++);
+  const lc = { apt: 0, hotel: 0, both: 0 };
+  resps.forEach((r) => { const l = (Array.isArray(r.lodging) ? r.lodging : [r.lodging || "both"]).filter((x) => x in lc); const k = l.length ? l : ["both"]; k.forEach((x) => (lc[x] += 1 / k.length)); });
   const top = Object.entries(lc).sort((a, b) => b[1] - a[1])[0];
   return {
     n: resps.length, weights: w, nights: Math.round(median(resps.map((r) => +r.nights || 4))),
     style: top[1] / resps.length > 0.5 ? top[0] : "both",
     budgets: resps.map((r) => +r.budget || 2200), skills: resps.map((r) => +r.skill || 2), weekVotes,
-    late: share(resps, (r) => (r.weeks || []).some(isLate)),
+    late: share(resps, (r) => (r.weeks || []).some(isLate) || (r.avail?.ranges || []).some(([a]) => isLate(a)) || (r.avail?.months || []).some((m) => m.endsWith("-04"))),
     novelty: resps.reduce((s, r) => s + (r.novelty === "new" ? 1 : r.novelty === "fav" ? -1 : 0), 0) / resps.length,
     rentShare: share(resps, (r) => r.gear !== "own"), home: details.home || "TLV", weeks,
+    when: overlap(resps, details, Math.round(median(resps.map((r) => +r.nights || 4)))),
   };
 }
 
 // The week with the most votes; ties go to the earlier week.
 export function pickWeek(g) {
+  if (g.when?.length) return g.when[0].from;
   const best = Object.entries(g.weekVotes).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
   return best ? best[0] : null;
 }
@@ -315,6 +391,7 @@ export function makeShortlist(g, details) {
 
 /* ---------- Answers ---------- */
 const pick = (v, list, def) => (list.some((o) => o.v === v) ? v : def);
+const pickMany = (v, list, def) => { const a = (Array.isArray(v) ? v : [v]).filter((x) => list.some((o) => o.v === x)); return a.length ? [...new Set(a)] : def; };
 export function clean(d) {
   const prio = {}; PRIO.forEach((p) => (prio[p.k] = Math.min(5, Math.max(1, Math.round(+d?.prio?.[p.k] || 3)))));
   return {
@@ -324,6 +401,9 @@ export function clean(d) {
     ride: pick(d?.ride, RIDE, "ski"), gear: pick(d?.gear, GEAR, "rent"), prio,
     weeks: (Array.isArray(d?.weeks) ? d.weeks : []).filter((m) => /^\d{4}-\d{2}-\d{2}$/.test(m)),
     nights: Math.min(6, Math.max(2, Math.round(+d?.nights || 4))),
-    lodging: pick(d?.lodging, LODGING, "both"), novelty: pick(d?.novelty, NOVELTY, "any"),
+    lodging: pickMany(d?.lodging, LODGING, ["both"]), novelty: pick(d?.novelty, NOVELTY, "any"),
+    avail: cleanAvail(d?.avail, d?.weeks, d?.nights),
+    likes: (Array.isArray(d?.likes) ? d.likes : []).filter((x) => typeof x === "string" && x.length < 80).slice(0, 3),
+    veto: typeof d?.veto === "string" && d.veto.length < 80 ? d.veto : "",
   };
 }

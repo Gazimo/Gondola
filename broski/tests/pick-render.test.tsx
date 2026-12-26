@@ -28,7 +28,7 @@ describe("captain picks the resort", () => {
     expect(t).toMatch(/Over Sam's budget|Fits everyone's budget and level/);
   });
   it("after the lock the tab is a short summary, with the ranking behind a button", () => {
-    const html = renderToStaticMarkup(createElement(Ranking, { store: store({ locked: "serfaus-fiss-ladis-at", week: DEMO_TRIP.details.weeks![0] }) }));
+    const html = renderToStaticMarkup(createElement(Ranking, { store: store({ locked: "serfaus-fiss-ladis-at", week: DEMO_RESPONSES[0].avail.ranges[0][0] }) }));
     const t = text(html);
     expect(t).toContain("Locked in");
     expect(t).toContain("Next: mark what you book in Booked");

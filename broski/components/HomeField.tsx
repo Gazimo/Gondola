@@ -1,12 +1,14 @@
 "use client";
-import { HOME_AIRPORTS } from "@/lib/engine";
+import { useState } from "react";
+import { AirportPicker } from "./AirportPicker";
 
-// Home airport on the new-trip form: type a city or code and pick from the list.
+// Home airport on the new-trip form. Tel Aviv is filled in, since most crews start there.
 export default function HomeField() {
+  const [code, setCode] = useState("TLV");
   return (
-    <label className="fld"><span>Where does the crew fly from?</span>
-      <input className="field" name="home" list="home-airports" required autoComplete="off" placeholder="City or airport code, e.g. Tel Aviv or LHR" />
-      <datalist id="home-airports">{HOME_AIRPORTS.map((a) => <option key={a.code} value={`${a.city || a.name} (${a.code})`} />)}</datalist>
-    </label>
+    <div className="fld"><label htmlFor="f-new-home"><span>Where does the crew fly from?</span></label>
+      <AirportPicker id="f-new-home" value={code} onChange={setCode} />
+      <input type="hidden" name="home" value={code} />
+    </div>
   );
 }

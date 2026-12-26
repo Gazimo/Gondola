@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { tripWeeks } from "@/lib/engine";
+import { hasWindow } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { tripStage } from "@/lib/stage";
@@ -10,7 +10,7 @@ import { stillOpen } from "@/lib/booked";
 export function wizardIndex(store: TripStore): number {
   const d = store.trip.details;
   const answered = new Set(store.responses.map((r) => r.userId));
-  const setupDone = tripWeeks(d).length > 0 && !!d.home;
+  const setupDone = hasWindow(d) && !!d.home;
   const ts = tripStage(d, store.members, store.responses);
   return d.locked ? (ts.stage === "book" ? 3 : 4) : setupDone ? (answered.size ? 2 : 1) : 0;
 }
@@ -22,7 +22,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   const isOwner = me?.role === "owner";
   const owner = store.members.find((m) => m.role === "owner")?.name || "The captain";
   const answered = new Set(store.responses.map((r) => r.userId));
-  const setupDone = tripWeeks(d).length > 0 && !!d.home;
+  const setupDone = hasWindow(d) && !!d.home;
   // Set up, surveys come in, the captain locks (nobody waits on the slowest rider), then book, then ski.
   const ts = tripStage(d, store.members, store.responses);
   const stage = d.locked ? (ts.stage === "book" ? 3 : 4) : setupDone ? (answered.size ? 2 : 1) : 0;
@@ -36,8 +36,8 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   let say = "", act: [string, () => void] | null = null;
   if (!store.loaded) { say = "Loading the trip…"; }
   else if (stage === 0) {
-    if (isOwner) { say = "Start here: pick the weeks that could work and your home airport. Then invite the crew."; act = ["Set up the trip", () => go("survey", true)]; }
-    else { say = `${owner} is picking the candidate weeks. You can answer the rest of the survey now.`; act = answered.has(store.meId || "") ? null : ["Answer the survey", () => go("survey")]; }
+    if (isOwner) { say = "Start here: pick when the trip could happen and your home airport. Then invite the crew."; act = ["Set up the trip", () => go("survey", true)]; }
+    else { say = `${owner} is setting up the trip. You can answer the survey now, dates included.`; act = answered.has(store.meId || "") ? null : ["Answer the survey", () => go("survey")]; }
   } else if (stage < 3) {
     if (!answered.has(store.meId || "")) { say = "Answer the 2-minute survey. Your answers shape which resort fits."; act = ["Answer the survey", () => go("survey")]; }
     else if (isOwner) { say = `${answered.size} of ${store.members.length} answered. Pick the resort whenever you're ready; you don't need to wait for everyone.`; act = ["Pick the resort", () => go("rank")]; }
