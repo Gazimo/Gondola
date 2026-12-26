@@ -31,7 +31,13 @@ export default function TripApp(props: Props) {
   const reached = wizardIndex(store);
   const [step, setStep] = useState(reached);
   const [page, setPage] = useState<string | null>(null);
-  const [menu, setMenu] = useState(false);
+  const [slim, setSlim] = useState(false);
+  const hero = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = hero.current; if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setSlim(!e.isIntersecting), { rootMargin: "-40px 0px 0px 0px" });
+    io.observe(el); return () => io.disconnect();
+  });
   const [party, setParty] = useState<null | "locked" | "card" | "booked">(null);
   const me = store.members.find((m) => m.id === store.meId);
   const isOwner = me?.role === "owner";
@@ -55,8 +61,8 @@ export default function TripApp(props: Props) {
   }, [store.loaded, reached, mine, open.length]); // eslint-disable-line
 
   const canOpen = (i: number) => i <= Math.max(reached, 1) && !(i >= 3 && !d.locked);
-  const toStep = (i: number) => { setStep(i); setPage(null); setMenu(false); store.setTab(STEPS[i]); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const toPage = (k: string) => { setPage(k); setMenu(false); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const toStep = (i: number) => { setStep(i); setPage(null); store.setTab(STEPS[i]); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const toPage = (k: string) => { setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
   // Older parts of the app still say where to go by tab name.
   const go = (t: string, setup?: boolean) => {
     if (setup) return toStep(0);
@@ -127,44 +133,57 @@ export default function TripApp(props: Props) {
     }
   }
 
-  const PAGES: Record<string, string> = { crew: "Crew", resorts: "All resorts", travel: "Flights", costs: "Costs", snow: "Snow", survey: "My survey answers" };
+  const PAGES: Record<string, string> = { crew: "The crew", resorts: "All resorts", travel: "Flights", costs: "Costs", snow: "Snow", survey: "My survey answers" };
   const lockedOut = (k: string) => ts.stage === "plan" && AFTER_LOCK.includes(k);
-  const back = <button className="btn" type="button" onClick={() => toStep(step)}>Back to step {step + 1}: {STEPS[step]}</button>;
+  const TABS: [string, string][] = [["trip", "Trip"], ["crew", "Crew"], ["travel", "Flights"], ["costs", "Costs"], ["snow", "Snow"]];
+  const active = page || "trip";
+  const shut = (e: React.MouseEvent) => { const det = (e.currentTarget as HTMLElement).closest("details"); if (det) det.open = false; };
+  const more = (
+    <div className="col moremenu">
+      <button type="button" onClick={(e) => { shut(e); toPage("resorts"); }}>All resorts<small>The full comparison</small></button>
+      <button type="button" onClick={(e) => { shut(e); toPage("survey"); }}>My survey answers<small>Change them any time</small></button>
+      {store.live && inviteUrl && <button type="button" onClick={invite}>{copied ? "Link copied ✓" : "Copy invite link"}<small>Send it to the crew</small></button>}
+    </div>
+  );
 
   return (
     <div className="wrap wz">
+      <div className={`wzstrip${slim && !page ? " on" : ""}`} aria-hidden={!(slim && !page)}>
+        <div className="in">
+          <div className="t">{STEPS[step]}<small>Step {step + 1} of 5 · {resortName || store.trip.name}</small></div>
+          <div className="dots">{STEPS.map((s, i) => <button key={s} type="button" tabIndex={slim ? 0 : -1} className={i === step ? "now" : i < reached ? "done" : ""} disabled={!canOpen(i)} aria-label={`Step ${i + 1}, ${s}`} onClick={() => toStep(i)}><i /></button>)}</div>
+        </div>
+      </div>
       <header>
         <div className="topbar">
           <Link className="brand" href="/">Gon<span>dola</span></Link>
-          <div className="tbtns">
-            <button type="button" className="crewbtn" aria-current={page === "crew" ? "page" : undefined} onClick={() => page === "crew" ? toStep(step) : toPage("crew")} aria-label="Crew: everyone's player cards">
-              <span className="fs" aria-hidden="true">{store.members.slice(0, 3).map((m) => <span key={m.id}>{(m.name || "?")[0]}</span>)}</span>Crew</button>
-            <button type="button" className="iconbtn" aria-label="Trip menu: resorts, flights, costs, snow" aria-expanded={menu} onClick={() => setMenu(true)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
-            {store.live && <AccountMenu><TripMenu store={store} inline /></AccountMenu>}
-          </div>
+          {store.live ? <AccountMenu>{more}<TripMenu store={store} inline /></AccountMenu>
+            : <details className="menu"><summary aria-label="More: all resorts, your survey answers"><i className="av">M</i></summary><div className="pop">{more}</div></details>}
         </div>
+        {!page && <div ref={hero}><Climb step={step} reached={reached} open={canOpen} onGo={toStep} /></div>}
         {!store.live && <span className="banner">Demo crew · changes stay in this tab</span>}
-        <div className="tn"><h1>{resortName || store.trip.name}</h1>
-          <span className="hint">{resortName ? `${store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""} · ${riders}` : `${riders} · planning`}</span></div>
+        {!page && <div className="tn"><h1>{resortName || store.trip.name}</h1>
+          <span className="hint">{resortName ? `${store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""} · ${riders}` : `${riders} · planning`}</span></div>}
         {!store.live && step === reached && !page && (
           <div className="guide"><span>You&apos;re <b>Max</b>, the captain. Leo and Sam already answered. Follow the gondola: each step has one main button.</span>
             <Link className="btn ghost small" href="/login?next=/new">Start a real trip</Link></div>
         )}
-        {store.peers.length > 0 && (
+        {store.peers.length > 0 && !page && (
           <div className="online"><span className="dot" />
             <span>{store.peers.length === 1 ? "Online now" : `${store.peers.length} online now`}</span>
             {store.peers.map((p) => <span className="op" key={p.key}><i>{(p.name || "?")[0]}</i>{p.me ? `${p.name} (you)` : p.name}</span>)}
           </div>
         )}
-        {!page && <Climb step={step} reached={reached} open={canOpen} onGo={toStep} />}
         <Live store={store} go={go} />
       </header>
 
       <main id="main">
         {page ? (
           <>
-            <div className="wzh"><p className="kicker">{store.trip.name}</p><h2 className="pt">{page === "crew" ? "The crew" : PAGES[page] || ALL_TABS[page]}</h2></div>
+            <div className="wzh">
+              {(page === "resorts" || page === "survey") && <button className="linkback" type="button" onClick={() => toStep(step)}>‹ Trip</button>}
+              <h2 className="pt">{PAGES[page] || ALL_TABS[page]}</h2>
+            </div>
             {lockedOut(page) ? <LockedTab store={store} name={PAGES[page] || ALL_TABS[page]} go={go} /> : <>
               {page === "crew" && <Crew store={store} />}
               {page === "resorts" && <Resorts store={store} />}
@@ -182,28 +201,35 @@ export default function TripApp(props: Props) {
         )}
       </main>
 
-      {(page || act) && <div className="actbar"><div className="in">{page ? back : act}</div></div>}
-
-      {menu && (
-        <div className="scrim" onClick={(e) => { if (e.target === e.currentTarget) setMenu(false); }} onKeyDown={(e) => { if (e.key === "Escape") setMenu(false); }}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Trip menu">
-            <div className="grab" />
-            <h2>Trip menu</h2>
-            <ul className="smenu">
-              {[["resorts", "🏔️", "All resorts", "The full comparison"], ["travel", "✈️", "Flights", "Who lands when"], ["costs", "💶", "Costs", "Who paid what"], ["snow", "❄️", "Snow", "Conditions at the resort"], ["survey", "📝", "My survey answers", "Change them any time"]].map(([k, i, t, sub], n) => (
-                <li key={k}><button type="button" autoFocus={n === 0} onClick={() => toPage(k)}><span aria-hidden="true" className="mi">{i}</span><span>{t}<small>{sub}</small></span></button></li>
-              ))}
-              {store.live && inviteUrl && <li><button type="button" onClick={invite}><span aria-hidden="true" className="mi">🔗</span><span>{copied ? "Link copied ✓" : "Copy invite link"}<small>Send it to the crew</small></span></button></li>}
-            </ul>
-            <button className="btn ghost" type="button" onClick={() => setMenu(false)}>Close</button>
-          </div>
-        </div>
+      {!page && (act || step > 0) && (
+        <div className="actbar"><div className="in">
+          {step > 0 && <button className="btn ghost back" type="button" onClick={() => toStep(step - 1)} aria-label={`Back to step ${step}: ${STEPS[step - 1]}`}>‹ Back</button>}
+          <div className="main">{act}</div>
+        </div></div>
       )}
+
+      <nav className="tabbar" aria-label="Sections"><div className="in">
+        {TABS.map(([k, l]) => (
+          <button key={k} type="button" aria-current={active === k ? "page" : undefined} onClick={() => k === "trip" ? toStep(step) : toPage(k)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={TAB_ICONS[k]} /></svg>
+            {k === "trip" && <span className="badge" aria-hidden="true">{step + 1}</span>}
+            {l}{k === "trip" && <span className="sr-only">, step {step + 1} of 5</span>}
+          </button>
+        ))}
+      </div></nav>
 
       {party && <Party kind={party} store={store} resort={resortName} onDone={() => { if (party === "booked") toStep(4); setParty(null); }} />}
     </div>
   );
 }
+
+const TAB_ICONS: Record<string, string> = {
+  trip: "m3 20 6-10 4 6 3-4 5 8z",
+  crew: "M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M17 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2 1-4 3-4.5 2 .5 3 2.5 3 4.5",
+  travel: "M2.5 19h19M3 12l4.5 1.5L11 7l2 .5-1.5 7 5 1.5 2-2 1.5.5-1 3.5-16-4z",
+  costs: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M15 9.5c-.6-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3.2 6 1.7 6 4.9 0 1.4-1.3 2.3-3 2.3-1.4 0-2.5-.6-3-1.6M12 6v2M12 16v2",
+  snow: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9",
+};
 
 // The big moments: the resort is locked, your card is in, everything is booked.
 function Party({ kind, store, resort, onDone }: { kind: "locked" | "card" | "booked"; store: ReturnType<typeof useTrip>; resort: string; onDone: () => void }) {

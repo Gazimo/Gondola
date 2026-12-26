@@ -11,18 +11,18 @@ export default function Climb({ step, reached, open, onGo }: { step: number; rea
     <nav className="climb" aria-label="Trip steps">
       <svg viewBox="0 0 400 176" preserveAspectRatio="none" aria-hidden="true">
         <g stroke="#1F2328" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
-          <circle cx="70" cy="34" r="15" fill="#FFD166" />
-          <path d="M-5 180 L40 120 L90 150 L190 70 L240 104 L330 22 L405 70 L405 180 Z" fill="#7FA7C9" />
-          <path d="M310 40 L330 22 L352 42 L340 38 L330 48 L320 38 Z" fill="#fff" />
-          <path d="M172 85 L190 70 L206 84 L196 82 L190 90 L182 82 Z" fill="#fff" />
-          <path d="M-5 180 L60 160 L160 168 L260 150 L405 158 L405 180 Z" fill="#fff" />
-          <path d="M36 150 L366 50 M36 150 v14 M366 50 v-16" fill="none" />
-          <path d="M120 168 l8-14 l8 14 Z M145 170 l7-12 l7 12 Z M300 160 l8-14 l8 14Z" fill="#2F7A4C" />
+          <path vectorEffect="non-scaling-stroke" d="M-5 180 L40 120 L90 150 L190 70 L240 104 L330 22 L405 70 L405 180 Z" fill="#7FA7C9" />
+          <path vectorEffect="non-scaling-stroke" d="M310 40 L330 22 L352 42 L340 38 L330 48 L320 38 Z" fill="#fff" />
+          <path vectorEffect="non-scaling-stroke" d="M172 85 L190 70 L206 84 L196 82 L190 90 L182 82 Z" fill="#fff" />
+          <path vectorEffect="non-scaling-stroke" d="M-5 180 L60 160 L160 168 L260 150 L405 158 L405 180 Z" fill="#fff" />
+          <path vectorEffect="non-scaling-stroke" d="M36 150 L366 50 M36 150 v14 M366 50 v-16" fill="none" />
+          <path vectorEffect="non-scaling-stroke" d="M120 168 l8-14 l8 14 Z M145 170 l7-12 l7 12 Z M300 160 l8-14 l8 14Z" fill="#2F7A4C" />
         </g>
       </svg>
+      <div className="sun" aria-hidden="true" />
       <div className="msg">{MSG[step]}</div>
       <div className="cabin" aria-hidden="true" style={{ left: `${c.x}%`, top: `${c.y}%` }}>
-        <svg viewBox="0 0 42 50"><g stroke="#1F2328" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"><path d="M21 0v12" fill="none" /><rect x="5" y="12" width="32" height="30" rx="7" fill="#F07A3E" /><rect x="10" y="18" width="9" height="9" rx="2" fill="#CFE6F5" /><rect x="23" y="18" width="9" height="9" rx="2" fill="#CFE6F5" /><path d="M5 33h32" fill="none" /></g></svg>
+        <svg viewBox="0 0 42 50"><g stroke="#1F2328" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"><path vectorEffect="non-scaling-stroke" d="M21 0v12" fill="none" /><rect x="5" y="12" width="32" height="30" rx="7" fill="#F07A3E" /><rect x="10" y="18" width="9" height="9" rx="2" fill="#CFE6F5" /><rect x="23" y="18" width="9" height="9" rx="2" fill="#CFE6F5" /><path vectorEffect="non-scaling-stroke" d="M5 33h32" fill="none" /></g></svg>
       </div>
       <ol>
         {STEPS.map((s, i) => {

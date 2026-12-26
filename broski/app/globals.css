@@ -729,3 +729,48 @@ html{-webkit-tap-highlight-color:transparent}
 
 /* While a card is being edited, its own Save and Cancel are the only buttons at the bottom */
 body:has([role=dialog][aria-label^="Edit "]) .actbar{display:none}
+
+/* ===== Navigation v3 (Dec 26): full-width mountain, bottom tab bar, Back and Next for steps ===== */
+body{overflow-x:clip}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wz{padding-bottom:calc(env(safe-area-inset-bottom) + 160px)}
+/* The mountain runs edge to edge */
+.wz nav.climb{margin:4px calc(50% - 50vw) 4px;width:100vw;aspect-ratio:auto;height:clamp(210px,40vw,320px);border-radius:0;border-left:0;border-right:0;box-shadow:none;border-width:2.5px 0}
+.climb .sun{position:absolute;left:14%;top:16%;width:clamp(34px,4vw,48px);aspect-ratio:1;border-radius:50%;background:#FFD166;border:2.5px solid #1F2328}
+.climb .msg{left:max(12px,calc(50vw - 440px + 16px))}
+/* Slim strip once the mountain scrolls away */
+.wzstrip{position:fixed;left:0;right:0;top:0;z-index:12;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 4px) 16px 4px;transform:translateY(-110%);transition:transform .2s}
+.wzstrip.on{transform:none}
+.wzstrip .in{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:10px;min-height:44px}
+.wzstrip .t{font-weight:700;font-size:15px;margin-right:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wzstrip .t small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.wzstrip .dots{display:flex}
+.wzstrip .dots button{width:34px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0;cursor:pointer;position:relative}
+.wzstrip .dots button::before{content:"";position:absolute;left:-50%;right:50%;top:50%;border-top:2px solid var(--line2)}
+.wzstrip .dots button:first-child::before{display:none}
+.wzstrip .dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);background:var(--surface);position:relative;z-index:1}
+.wzstrip .dots .done i{background:var(--good);border-color:var(--good)}
+.wzstrip .dots .now i{background:#F07A3E;width:18px;height:18px}
+.wzstrip .dots button:disabled{opacity:.45;cursor:default}
+/* Bottom tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:11;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:4px 4px calc(env(safe-area-inset-bottom) + 4px)}
+.tabbar .in{max-width:720px;margin:0 auto;display:flex}
+.tabbar button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:0;background:none;color:var(--muted);font:500 12px var(--f-body);cursor:pointer;position:relative;padding:0}
+.tabbar button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-current=page]{color:var(--accent);font-weight:700}
+.tabbar .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:#F07A3E;color:#1A0B03;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px;border:2px solid var(--surface)}
+/* Step actions sit just above the tab bar */
+.actbar{bottom:calc(env(safe-area-inset-bottom) + 61px);border-bottom:0;padding:10px 16px}
+.actbar .in{flex-direction:row;align-items:flex-end;gap:10px;max-width:720px}
+.actbar .back{flex:none;min-height:48px;padding:0 14px}
+.actbar .main{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.actbar .main:empty{display:none}
+.actbar .main .btn{width:100%}
+.linkback{border:0;background:none;color:var(--accent);font:600 16px var(--f-body);min-height:44px;padding:0;cursor:pointer;margin-bottom:2px}
+/* Avatar menu opens down from the avatar */
+.moremenu{gap:2px;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.moremenu button{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:48px;justify-content:center;border:0;background:none;text-align:left;padding:6px 8px;border-radius:10px;cursor:pointer;font:500 16px var(--f-body);color:var(--ink)}
+.moremenu button:hover{background:var(--chip)}
+.moremenu small{font-size:13px;color:var(--muted);font-weight:400}
+.menu{position:relative}
+@media (max-width:640px){.wz{padding-bottom:calc(env(safe-area-inset-bottom) + 160px)}}
