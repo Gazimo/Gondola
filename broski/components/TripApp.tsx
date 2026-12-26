@@ -18,6 +18,7 @@ import Climb, { STEPS } from "./Climb";
 import { track } from "@/lib/track";
 import { ALL_TABS, AFTER_LOCK, tripStage, tripNights } from "@/lib/stage";
 import { stillOpen } from "@/lib/booked";
+import TripSummary from "./TripSummary";
 import { byId, weekLabel } from "@/lib/engine";
 
 
@@ -128,7 +129,7 @@ export default function TripApp(props: Props) {
     else {
       title = ts.daysToGo != null && ts.daysToGo > 0 ? `${ts.daysToGo} day${ts.daysToGo === 1 ? "" : "s"} to go` : "Enjoy the trip!";
       lead = `${resortName || store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""}`;
-      body = <Snow store={store} />;
+      body = <TripSummary store={store} go={(w) => (w === "book" ? toStep(3) : toPage(w))} shareText={`${resortName || store.trip.name}${d.week ? `, ${weekLabel(d.week, tripNights(store.responses))}` : ""}: our ski trip on Gondola 🎿`} />;
     }
   }
 

@@ -7,6 +7,8 @@ import { bookingExpenses } from "@/lib/booked";
 const ways = (n: number) => (n === 1 ? "for one person" : `split ${n} ways`);
 const money = (v: number) => "€" + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+import { settleUp } from "@/lib/settle";
+
 export default function Costs({ store }: { store: TripStore }) {
   const [fx, setFx] = useState<Record<string, number>>({ EUR: 1, USD: 1.16, CHF: 0.93, GBP: 0.86, ILS: 4.3 });
   const [live, setLive] = useState(false);
@@ -22,15 +24,7 @@ export default function Costs({ store }: { store: TripStore }) {
   const toEur = (x: { amount: number; cur: string }) => x.amount / (fx[x.cur] || 1);
   const fromBookings = useMemo(() => bookingExpenses(store.trip.details.bookings || [], ids), [store.trip.details.bookings, ids.join(",")]); // eslint-disable-line
   const all = useMemo(() => [...fromBookings, ...store.expenses], [fromBookings, store.expenses]);
-  const { settle, total } = useMemo(() => {
-    const bal: Record<string, number> = {}; ids.forEach((i) => (bal[i] = 0));
-    all.forEach((x) => { const v = toEur(x), sp = x.split.length ? x.split : ids; bal[x.paidBy] = (bal[x.paidBy] || 0) + v; sp.forEach((n) => (bal[n] = (bal[n] || 0) - v / sp.length)); });
-    const cred = Object.keys(bal).filter((n) => bal[n] > 0.01).map((n) => ({ n, v: bal[n] }));
-    const debt = Object.keys(bal).filter((n) => bal[n] < -0.01).map((n) => ({ n, v: -bal[n] }));
-    const out: { from: string; to: string; v: number }[] = []; let i = 0, j = 0;
-    while (i < debt.length && j < cred.length) { const m = Math.min(debt[i].v, cred[j].v); out.push({ from: debt[i].n, to: cred[j].n, v: m }); debt[i].v -= m; cred[j].v -= m; if (debt[i].v < 0.01) i++; if (cred[j].v < 0.01) j++; }
-    return { settle: out, total: all.filter((x) => x.kind !== "payment").reduce((a, x) => a + toEur(x), 0) };
-  }, [all, fx, ids.join(",")]); // eslint-disable-line
+  const { settle, total } = useMemo(() => settleUp(all, ids, fx), [all, fx, ids.join(",")]); // eslint-disable-line
 
   const [pay, setPay] = useState<{ from: string; to: string; amount: string; cur: string } | null>(null);
   const recordPayment = async (e: React.FormEvent) => {

@@ -889,3 +889,18 @@ body{overflow-x:clip}
 .rowtoggle{display:flex;align-items:center;gap:6px;background:none;border:0;padding:6px 0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:40px}
 .rowtoggle span{color:var(--muted);width:12px}
 .nowt tr.open td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+
+/* Last step: the whole trip on one screen */
+.tripsum{gap:14px}
+.sumcrew{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.sumcrew button{flex:1 0 76px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.sumcrew .ini{margin:0 0 2px}
+.sumcrew b{font-size:13px}
+.sumcrew small{font-size:11px;color:var(--muted);text-align:center;line-height:1.2}
+.sumlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sumrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.sumrow .sumi{font-size:20px;text-align:center}
+.sumrow>div{display:flex;flex-direction:column;min-width:0}
+.sumrow>div span{font-size:13px;color:var(--muted)}
+.sumrow .sumok{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--good,#2f9e6b) 18%,transparent);color:var(--good,#2f9e6b);font-weight:800}
+.sumrow .btn{white-space:nowrap}
