@@ -281,7 +281,7 @@ export default function Crew({ store }: { store: TripStore }) {
           </div>
           <div className="cnav">
             <button type="button" aria-label="Previous player" onClick={() => go(cur - 1)}>‹</button>
-            <div className="cdots">{members.map((m, i) => <button key={m.id} type="button" aria-current={i === cur} onClick={() => go(i)}>{m.name}</button>)}</div>
+            <div className="cdots">{members.map((m, i) => <button key={m.id} type="button" aria-current={i === cur} aria-label={m.name} onClick={() => go(i)}>{(m.name || "?").split(" ")[0]}</button>)}</div>
             <button type="button" aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
           </div>
         </>

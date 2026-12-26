@@ -579,7 +579,7 @@ details.panel>summary{font-weight:600;font-size:15px;color:var(--ink)}
 .hint,.online,.rsub,.kv,.fld,.filters,.weights,.pulse,.banner,.xsplit,.imp-h,.sr-kpi,details summary{font-size:14px}
 .btn.small{min-height:44px;font-size:15px}
 :focus-visible{outline:3px solid var(--accent)!important;outline-offset:2px}
-.cnav button{width:44px;height:44px}
+.cnav>button{width:44px;height:44px}
 .ldel,[aria-label^="Delete "],[aria-label^="Remove "]{min-width:44px;min-height:44px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.flake{display:none}}
 
@@ -722,3 +722,7 @@ html{-webkit-tap-highlight-color:transparent}
 .wz .tn h1{font-size:24px;line-height:1.2;margin:0}
 .tripset{gap:8px;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .menu .pop{max-height:75dvh;overflow:auto}
+
+/* Crew name pills under the cards: first name, one line, never squeezed into a circle */
+.cdots{overflow-x:auto;max-width:calc(100vw - 140px);scrollbar-width:none}
+.cdots button{width:auto;height:auto;min-height:36px;padding:0 14px;white-space:nowrap;flex:none;font-size:14px}
