@@ -28,7 +28,6 @@ export default function CrewAnswers({ store }: { store: TripStore }) {
   return (
     <div className="panel crewans">
       <h3>Crew answers</h3>
-      <p className="hint">Read only. Each rider changes their own in the survey.</p>
       {rows.length ? (
         <div className="cat-wrap">
           <table className="cat">
