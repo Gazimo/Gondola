@@ -20,6 +20,7 @@ export type TripStore = {
   deleteExpense: (id: string) => Promise<void>;
   updateDetails: (fn: (d: TripDetails) => TripDetails) => Promise<void>;
   updateCard: (memberId: string, card: Card) => Promise<void>;
+  renameMember: (memberId: string, name: string) => Promise<void>;
   renameTrip: (name: string) => Promise<void>;
   removeMember: (memberId: string) => Promise<void>;
   /** The captain hands the captaincy to another rider. */
@@ -44,6 +45,7 @@ function useDemoTrip(): TripStore {
     deleteExpense: async (id) => setExpenses((xs) => xs.filter((x) => x.id !== id)),
     updateDetails: async (fn) => setTrip((t) => ({ ...t, details: fn(t.details) })),
     updateCard: async (id, card) => setMembers((ms) => ms.map((m) => (m.id === id ? { ...m, card } : m))),
+    renameMember: async (id, name) => { const n = name.trim().slice(0, 40); if (n) setMembers((ms) => ms.map((m) => (m.id === id ? { ...m, name: n } : m))); },
     renameTrip: async (name) => setTrip((t) => ({ ...t, name })),
     removeMember: async (mid) => { setMembers((ms) => ms.filter((m) => m.id !== mid)); setResponses((rs) => rs.filter((r) => r.userId !== mid)); },
     handCaptain: async (mid) => { setMembers((ms) => ms.map((m) => ({ ...m, role: m.id === mid ? "owner" : "member" }))); setTrip((t) => ({ ...t, ownerId: mid })); },
@@ -120,6 +122,12 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
     updateCard: async (mid, card) => {
       setMembers((ms) => ms.map((m) => (m.id === mid ? { ...m, card } : m)));
       await sb.from("trip_members").update({ card }).eq("trip_id", id).eq("user_id", mid);
+    },
+    renameMember: async (mid, name) => {
+      const n = name.trim().slice(0, 40); if (!n) return;
+      setMembers((ms) => ms.map((m) => (m.id === mid ? { ...m, name: n } : m)));
+      const { error } = await sb.from("trip_members").update({ display_name: n }).eq("trip_id", id).eq("user_id", mid);
+      if (error) { await load(); throw error; }
     },
     renameTrip: async (name) => {
       const n = name.trim().slice(0, 80); if (!n) return;

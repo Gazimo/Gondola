@@ -726,3 +726,6 @@ html{-webkit-tap-highlight-color:transparent}
 /* Crew name pills under the cards: first name, one line, never squeezed into a circle */
 .cdots{overflow-x:auto;max-width:calc(100vw - 140px);scrollbar-width:none}
 .cdots button{width:auto;height:auto;min-height:36px;padding:0 14px;white-space:nowrap;flex:none;font-size:14px}
+
+/* While a card is being edited, its own Save and Cancel are the only buttons at the bottom */
+body:has([role=dialog][aria-label^="Edit "]) .actbar{display:none}

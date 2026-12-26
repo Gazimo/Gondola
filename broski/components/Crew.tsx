@@ -144,7 +144,8 @@ function Thumb({ f }: { f: File }) {
   return u ? <img className="thumb" src={u} alt="" /> : null;
 }
 
-function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string; onMade: (path: string, opts: any, url: string) => void; initial?: Card["portrait"]; stats: Record<string, number>; kit: string }) {
+function PortraitMaker({ tripId, onMade, initial, stats, kit, current }: { tripId: string; onMade: (path: string, opts: any, url: string) => void; initial?: Card["portrait"]; stats: Record<string, number>; kit: string; current?: string }) {
+  const currentUrl = useImage(current);
   const [opts, setOpts] = useState({ background: initial?.background || DEFAULTS.background, light: initial?.light || DEFAULTS.light, gear: initial?.gear || "board" });
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -174,7 +175,8 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
         <div className="fld"><span>Crew kit</span><div className="field" style={{ display: "flex", alignItems: "center" }}>{(KITS.find((k) => k.v === kit) || KITS[0]).l}</div></div>
       </div>
       <div className="hint">{traits.length ? `Details from your top traits: ${traits.map((t) => TRAIT_LABEL[t]).join(" and ")}.` : "Tip: rate yourself above 75 on a trait in step 1, and your portrait gets a detail that shows it."} The captain picks the crew kit for everyone.</div>
-      <div className="fld"><span>Your photos</span>
+      {!preview && currentUrl && <div className="fld"><span>Your portrait now</span><img className="pv big" src={currentUrl} alt="Your current portrait" /><span className="hint">It stays as it is unless you make a new one below.</span></div>}
+      <div className="fld"><span>{currentUrl ? "Photos for a new portrait" : "Your photos"}</span>
         <div className="pick">
           <label className="btn ghost small pick-btn">📸 {files.length ? "Change photos" : "Choose photos"}
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => setFiles(await Promise.all([...(e.target.files || [])].slice(0, MAX_PHOTOS).map(shrink)))} /></label>
@@ -182,7 +184,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
           {!files.length && <span className="hint">A clear face, good light. Selfies work.</span>}
         </div></div>
       {preview && <img className="pv big" src={preview} alt="Your new portrait" />}
-      <div className="row"><button className="btn small" type="button" disabled={busy || ready === false || !files.length} onClick={make}>{busy ? "Working…" : preview ? "↻ Try again" : "Make my portrait"}</button>
+      <div className="row"><button className="btn small" type="button" disabled={busy || ready === false || !files.length} onClick={make}>{busy ? "Working…" : preview ? "↻ Try again" : currentUrl ? "Make a new portrait" : "Make my portrait"}</button>
         {ready === false && <span className="hint">Not switched on yet: the captain needs to add an image-model key.</span>}
         {preview && !busy && <span className="hint">Each try uses one of today&apos;s portraits.</span>}</div>
       <span className="hint">{msg}</span>
@@ -190,15 +192,17 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit }: { tripId: string
   );
 }
 
-function Editor({ m, onSave, onClose, tripId, canMake, kit }: { m: Member; onSave: (c: Card) => void; onClose: () => void; tripId: string; canMake: boolean; kit: string }) {
+function Editor({ m, onSave, onClose, tripId, canMake, kit, canRename }: { m: Member; onSave: (c: Card, name: string) => void; onClose: () => void; tripId: string; canMake: boolean; kit: string; canRename?: boolean }) {
   const [c, setC] = useState<Card>({ r: {}, badges: [], ...m.card });
+  const [name, setName] = useState(m.name || "");
   const [badges, setBadges] = useState((m.card.badges || []).join(", "));
   const portrait = canMake
-    ? <PortraitMaker tripId={tripId} initial={c.portrait} stats={c.r || {}} kit={kit} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { background: opts.background, light: opts.light, gear: opts.gear, kit } }))} />
+    ? <PortraitMaker tripId={tripId} current={m.card.avatar} initial={c.portrait} stats={c.r || {}} kit={kit} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { background: opts.background, light: opts.light, gear: opts.gear, kit } }))} />
     : <input className="field" placeholder="Photo link (https://…)" value={c.avatar?.startsWith("sb:") ? "" : c.avatar || ""} onChange={(e) => setC({ ...c, avatar: e.target.value })} />;
   return (
     <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
       <h3>Edit {m.name}&apos;s card</h3>
+      {canRename && <label className="fld"><span>Name on the card</span><input className="field" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="How the crew knows you" /></label>}
       <b>1 · Your ratings</b>
       {canMake && <div className="hint">Rate yourself first: your top traits become details in your portrait.</div>}
       <input className="field" placeholder="Position (e.g. Après Captain)" value={c.pos || ""} maxLength={40} onChange={(e) => setC({ ...c, pos: e.target.value })} />
@@ -216,8 +220,8 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit }: { m: Member; onSav
       <div className="row">
         <button className="btn small" type="button" onClick={() => {
           const avatar = c.avatar && (/^https:\/\//.test(c.avatar) || c.avatar.startsWith("sb:")) ? c.avatar : undefined;
-          onSave({ ...c, avatar, badges: badges.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 4) });
-        }}>Save card</button>
+          onSave({ ...c, avatar, badges: badges.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 4) }, name);
+        }} disabled={canRename && !name.trim()}>Save card</button>
         <button className="btn ghost small" type="button" onClick={onClose}>Cancel</button>
       </div>
     </div>
@@ -258,7 +262,7 @@ export default function Crew({ store }: { store: TripStore }) {
     <section className="sec">
       <Restyle store={store} />
       {editing ? (
-        <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} onSave={async (c) => { await store.updateCard(editing.id, c); setEdit(null); }} />
+        <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} canRename={editing.id === store.meId || !store.live} onSave={async (c, name) => { await store.updateCard(editing.id, c); if (name.trim() && name.trim() !== editing.name) { try { await store.renameMember(editing.id, name); } catch {} } setEdit(null); }} />
       ) : (
         <>
           <div className="cwrap">
