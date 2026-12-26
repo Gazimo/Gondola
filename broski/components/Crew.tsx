@@ -360,7 +360,7 @@ function CrewExtras({ store }: { store: TripStore }) {
           {KITS.map((k) => <button key={k.v} type="button" role="radio" aria-checked={k.v === kit} className={`kit${k.v === kit ? " on" : ""}`} onClick={() => store.updateDetails((x) => ({ ...x, crewKit: k.v }))}><i style={swatch(k.v)} /><small>{k.l}</small></button>)}
         </div>
         <p className="hint">The outfit in every portrait. Riders who have one can restyle it.</p>
-      </> : <p className="hint">The captain picks the outfit in everyone&apos;s portrait.</p>}
+      </> : <p className="hint">Captain&apos;s call</p>}
     </div>
   );
 }
