@@ -904,3 +904,9 @@ body{overflow-x:clip}
 .sumrow>div span{font-size:13px;color:var(--muted)}
 .sumrow .sumok{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--good,#2f9e6b) 18%,transparent);color:var(--good,#2f9e6b);font-weight:800}
 .sumrow .btn{white-space:nowrap}
+
+/* Flights: date-and-time fields get a full row on phones, and never spill past the card */
+.tgrid input{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.tgrid input[type=datetime-local].field{-webkit-appearance:none;appearance:none;text-align:left;min-height:48px}
+.tgrid input[type=datetime-local]::-webkit-date-and-time-value{text-align:left}
+@media (max-width:720px){.tgrid .fld:has(input[type=datetime-local]){grid-column:1/-1}}

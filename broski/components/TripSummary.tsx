@@ -22,7 +22,8 @@ export default function TripSummary({ store, go, shareText }: { store: TripStore
     const done = ids.filter((id) => cov[k][id]?.done), missing = ids.filter((id) => !cov[k][id]?.done);
     const one = (d.bookings || []).find((b) => !b.removed && b.kind === k && b.status === "booked");
     const perRider = k === "flight" || k === "pass";
-    const text = !missing.length ? (perRider ? "Everyone's booked" : one?.title || "Booked")
+    const named = one?.title && one.title.trim().toLowerCase() !== LABEL[k].toLowerCase() ? one.title : "";
+    const text = !missing.length ? (perRider ? "Everyone's booked" : named || "Booked")
       : !done.length ? "Not booked yet"
       : perRider ? `${done.length} of ${ids.length} booked · ${missing.map(first).join(", ")} still open` : "Not booked yet";
     return { k, ok: !missing.length, text };
@@ -78,7 +79,6 @@ export default function TripSummary({ store, go, shareText }: { store: TripStore
         {CHECKLIST.map((k) => { const x = row(k); return <Line key={k} icon={ICON[k]} title={k === "pass" ? "Ski passes" : k === "flight" ? "Flights" : LABEL[k]} text={x.text} ok={x.ok} act="Mark" onClick={() => go("book")} />; })}
         <Line icon="💶" title="Money" text={moneyText} act="Costs" onClick={() => go("costs")} />
         <Line icon="❄️" title="Snow" text={snowText} act="Snow" onClick={() => go("snow")} />
-        <Line icon="🎵" title="Anthem" text={d.anthem ? "Plays when you open Crew" : "No song yet. Pick one in Crew."} act={d.anthem ? "Play" : "Pick"} onClick={() => go("crew")} />
       </ul>
       <button type="button" className="btn" onClick={share}>Share the trip</button>
     </section>

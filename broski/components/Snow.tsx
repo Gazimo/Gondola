@@ -97,11 +97,11 @@ export default function Snow({ store }: { store: TripStore }) {
             <article className="sr" key={sp.id} data-locked={sp.id === locked || undefined}>
               <header className="sr-h">
                 <b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b>
-                {spots[0]?.id !== sp.id && <button className="btn ghost small" type="button" onClick={() => toggle(sp.id)}>Hide</button>}
                 <span className="row" style={{ gap: 8 }}>
                   {mine && <span className="chip">Added by you</span>}
                   <span className="hint">at {sp.el.toLocaleString("en-US")} m</span>
-                  {mine && <button className="btn ghost small" type="button" onClick={() => remove(sp.id)} aria-label={`Remove ${label(sp.id)}`}>✕ Remove</button>}
+                  {mine ? <button className="btn ghost small" type="button" onClick={() => { remove(sp.id); setShown(open.filter((x) => x !== sp.id)); }} aria-label={`Take ${label(sp.id)} off the comparison`}>✕ Take off the list</button>
+                    : spots[0]?.id !== sp.id && <button className="btn ghost small" type="button" onClick={() => toggle(sp.id)} aria-label={`Close ${label(sp.id)}`}>Close</button>}
                 </span>
               </header>
               <div className="now">

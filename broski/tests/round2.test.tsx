@@ -88,7 +88,7 @@ describe("last step summary", () => {
   it("shows the crew, each booking line, money, snow and the anthem", () => {
     const t = text(renderToStaticMarkup(createElement(TripSummary, { store: store({ locked: "serfaus-fiss-ladis-at", week: DEMO_RESPONSES[0].avail.ranges[0][0] }), go: () => {}, shareText: "x" })));
     expect(t).toContain("Flights"); expect(t).toContain("Lodging"); expect(t).toContain("Ski passes");
-    expect(t).toContain("Money"); expect(t).toContain("Snow"); expect(t).toContain("Anthem");
+    expect(t).toContain("Money"); expect(t).toContain("Snow"); expect(t).not.toContain("Anthem");
     expect(t).toMatch(/1 of 3 booked|2 of 3 booked/);
     expect(t).toContain("Share the trip");
   });

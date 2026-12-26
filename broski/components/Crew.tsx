@@ -346,7 +346,7 @@ function CrewExtras({ store }: { store: TripStore }) {
           <input className="field" placeholder="Spotify track link" value={link} onChange={(e) => setLink(e.target.value)} />
           <button className="btn ghost small" type="button" disabled={!!link && !trackId(link)} onClick={() => store.updateDetails((x) => ({ ...x, anthem: link || undefined }))}>Save anthem</button>
         </div>
-        <div className="hint">Plays once per visit to Crew. In the browser it plays a 30-second preview. The button under it opens the full song in Spotify.</div>
+        <div className="hint">Plays once per visit to Crew. In the browser it plays a 30-second preview. Tap the Spotify logo on the player for the full song.</div>
       </details>
     </>
   );
