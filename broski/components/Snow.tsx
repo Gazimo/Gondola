@@ -67,17 +67,17 @@ export default function Snow({ store }: { store: TripStore }) {
       {spots.length > 0 && (
         <div className="panel snownow">
           <h3>Right now</h3>
+          <p className="hint" style={{ margin: "0 0 6px" }}>Tap a resort to see its 7-day forecast.</p>
           <div className="tablewrap"><table className="nowt">
-            <thead><tr><th>Resort</th><th>Conditions</th><th>On the ground</th><th>Last 3 days</th><th>Next 7 days</th><th><span className="sr-only">Details</span></th></tr></thead>
+            <thead><tr><th>Resort</th><th>Conditions</th><th>On the ground</th><th>Last 3 days</th><th>Next 7 days</th></tr></thead>
             <tbody>{spots.map((sp) => {
               const { past, next } = split(sp), c = conditions(sp.depth, sum(past), sp.temp);
               return (
-                <tr key={sp.id}><td><b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b></td>
+                <tr key={sp.id} className={open.includes(sp.id) ? "open" : ""}><td><button type="button" className="rowtoggle" aria-expanded={open.includes(sp.id)} onClick={() => toggle(sp.id)}><span aria-hidden="true">{open.includes(sp.id) ? "▾" : "▸"}</span> <b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b></button></td>
                   <td><span className={`cond ${c.tone}`}>{c.label}</span></td>
                   <td className="money">{sp.depth == null ? "–" : `${Math.round(sp.depth * 100)} cm`}</td>
                   <td className="money">{sum(past)} cm</td>
-                  <td className="money">{sum(next)} cm</td>
-                  <td><button type="button" className="btn ghost small" aria-expanded={open.includes(sp.id)} onClick={() => toggle(sp.id)}>{open.includes(sp.id) ? "Hide" : "Details"}</button></td></tr>
+                  <td className="money">{sum(next)} cm</td></tr>
               );
             })}</tbody>
           </table></div>

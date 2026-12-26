@@ -886,3 +886,6 @@ body{overflow-x:clip}
 .nowt td .btn{white-space:nowrap}
 .sr-h{gap:8px}
 .anthem-full{margin-top:8px;align-self:flex-start}
+.rowtoggle{display:flex;align-items:center;gap:6px;background:none;border:0;padding:6px 0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:40px}
+.rowtoggle span{color:var(--muted);width:12px}
+.nowt tr.open td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
