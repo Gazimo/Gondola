@@ -774,3 +774,6 @@ body{overflow-x:clip}
 .moremenu small{font-size:13px;color:var(--muted);font-weight:400}
 .menu{position:relative}
 @media (max-width:640px){.wz{padding-bottom:calc(env(safe-area-inset-bottom) + 160px)}}
+
+/* Font: Plus Jakarta Sans (picked Dec 26) */
+:root{--f-display:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--f-body:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
