@@ -129,7 +129,6 @@ export default function TripApp(props: Props) {
       title = ts.daysToGo != null && ts.daysToGo > 0 ? `${ts.daysToGo} day${ts.daysToGo === 1 ? "" : "s"} to go` : "Enjoy the trip!";
       lead = `${resortName || store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""}`;
       body = <Snow store={store} />;
-      act = <button className="btn" type="button" onClick={() => toPage("costs")}>Log a cost</button>;
     }
   }
 

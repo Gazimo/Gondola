@@ -41,5 +41,11 @@ export default function Anthem({ track, once = true }: { track: string; once?: b
     });
     return () => { alive = false; try { ctrl?.destroy?.(); } catch {} };
   }, [track, once]);
-  return <div className="spotify" ref={host} aria-label="Crew anthem player" />;
+  // On iPhone the embed can't see a Spotify login (Safari blocks it), so it plays 30 seconds. The app plays it in full.
+  return (
+    <>
+      <div className="spotify" ref={host} aria-label="Crew anthem player" />
+      <a className="btn ghost small anthem-full" href={`https://open.spotify.com/track/${encodeURIComponent(track)}`} target="_blank" rel="noopener noreferrer">▶ Play the full song in Spotify</a>
+    </>
+  );
 }

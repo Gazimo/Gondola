@@ -25,7 +25,9 @@ export default function Snow({ store }: { store: TripStore }) {
   const [added, setAdded] = useState<string[]>([]);
   useEffect(() => { try { const v = JSON.parse(localStorage.getItem(key) || "[]"); if (Array.isArray(v)) setAdded(v.filter((x) => byId(x)).slice(0, MAX_ADDED)); } catch {} }, [key]);
   const keep = (v: string[]) => { setAdded(v); try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
-  const add = (id: string) => { if (id) keep([id, ...added.filter((x) => x !== id)].slice(0, MAX_ADDED)); };
+  const add = (id: string) => { if (id) { keep([id, ...added.filter((x) => x !== id)].slice(0, MAX_ADDED)); setShown((v) => [...(v || []), id]); } };
+  // Only the main resort opens in full. Others open when someone taps them to compare.
+  const [shown, setShown] = useState<string[] | null>(null);
   const remove = (id: string) => keep(added.filter((x) => x !== id));
 
   // Order on screen: the locked resort, then what you added (newest first), then the crew's top resorts.
@@ -46,6 +48,8 @@ export default function Snow({ store }: { store: TripStore }) {
     return { past: sp.days.filter((x) => x.t < today), next: sp.days.filter((x) => x.t >= today) };
   };
   const options = useMemo(() => [...RESORTS].filter((r: any) => !ids.includes(r.id)).sort((a: any, b: any) => a.label.localeCompare(b.label)), [ids]);
+  const open = shown ?? (ids[0] ? [ids[0]] : []);
+  const toggle = (id: string) => setShown(open.includes(id) ? open.filter((x) => x !== id) : [...open, id]);
   const most = spots.map((sp) => ({ sp, n: sum(split(sp).next) })).sort((a, b) => b.n - a.n)[0];
 
   return (
@@ -64,7 +68,7 @@ export default function Snow({ store }: { store: TripStore }) {
         <div className="panel snownow">
           <h3>Right now</h3>
           <div className="tablewrap"><table className="nowt">
-            <thead><tr><th>Resort</th><th>Conditions</th><th>On the ground</th><th>Last 3 days</th><th>Next 7 days</th></tr></thead>
+            <thead><tr><th>Resort</th><th>Conditions</th><th>On the ground</th><th>Last 3 days</th><th>Next 7 days</th><th><span className="sr-only">Details</span></th></tr></thead>
             <tbody>{spots.map((sp) => {
               const { past, next } = split(sp), c = conditions(sp.depth, sum(past), sp.temp);
               return (
@@ -72,7 +76,8 @@ export default function Snow({ store }: { store: TripStore }) {
                   <td><span className={`cond ${c.tone}`}>{c.label}</span></td>
                   <td className="money">{sp.depth == null ? "–" : `${Math.round(sp.depth * 100)} cm`}</td>
                   <td className="money">{sum(past)} cm</td>
-                  <td className="money">{sum(next)} cm</td></tr>
+                  <td className="money">{sum(next)} cm</td>
+                  <td><button type="button" className="btn ghost small" aria-expanded={open.includes(sp.id)} onClick={() => toggle(sp.id)}>{open.includes(sp.id) ? "Hide" : "Details"}</button></td></tr>
               );
             })}</tbody>
           </table></div>
@@ -80,7 +85,7 @@ export default function Snow({ store }: { store: TripStore }) {
       )}
 
       <div className="snowgrid">
-        {spots.map((sp) => {
+        {spots.filter((sp) => open.includes(sp.id)).map((sp) => {
           const { past, next } = split(sp);
           const fresh = sum(past), c = conditions(sp.depth, fresh, sp.temp);
           const next3 = sum(next.slice(0, 3)), later = sum(next.slice(3));
@@ -92,6 +97,7 @@ export default function Snow({ store }: { store: TripStore }) {
             <article className="sr" key={sp.id} data-locked={sp.id === locked || undefined}>
               <header className="sr-h">
                 <b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b>
+                {spots[0]?.id !== sp.id && <button className="btn ghost small" type="button" onClick={() => toggle(sp.id)}>Hide</button>}
                 <span className="row" style={{ gap: 8 }}>
                   {mine && <span className="chip">Added by you</span>}
                   <span className="hint">at {sp.el.toLocaleString("en-US")} m</span>
@@ -105,7 +111,6 @@ export default function Snow({ store }: { store: TripStore }) {
               <div className="sr-kpi">
                 <span><strong>{sp.depth == null ? "–" : Math.round(sp.depth * 100)}<small>{sp.depth == null ? "" : " cm"}</small></strong>on the ground</span>
                 <span><strong>{fresh}<small> cm</small></strong>fell, last 3 days</span>
-                <span><strong>{sp.temp == null ? "–" : Math.round(sp.temp)}<small>°C</small></strong>now</span>
                 <span className={next3 >= 20 ? "pow" : ""}><strong>{next3}<small> cm</small></strong>coming, next 3 days</span>
                 <span><strong>{later}<small> cm</small></strong>days 4 to 7</span>
               </div>

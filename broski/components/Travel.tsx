@@ -58,17 +58,17 @@ export default function Travel({ store }: { store: TripStore }) {
         <div className="tgrid">
           <label className="fld wide"><span>Fly into</span>
             <select className="field" value={gw?.code} onChange={(e) => { setAp(e.target.value); setDrive(null); }}>
-              {gateways.map((a: any) => <option key={a.code} value={a.code}>{a.name} ({a.code}) · ~{a.hours} h drive{a.fare ? ` · ${a.live?.live ? "return from" : "fare est."} ${eur(a.fare)}` : ""}</option>)}
+              {gateways.map((a: any) => <option key={a.code} value={a.code}>{a.code} · {a.hours} h drive{a.fare ? ` · ${a.live?.live ? "from " : "~"}${eur(a.fare)}` : ""} · {a.name}</option>)}
             </select></label>
           <label className="fld"><span>Land, first day</span><input className="field" type="time" value={landing} onChange={(e) => setLanding(e.target.value)} /></label>
           <label className="fld"><span>Take off, last day</span><input className="field" type="time" value={takeoff} onChange={(e) => setTakeoff(e.target.value)} /></label>
           <label className="fld"><span>Drive (hours)</span><input className="field" type="number" min={0.25} max={6} step={0.25} value={dh} onChange={(e) => setDrive(+e.target.value)} /></label>
         </div>
-        <p className="skidays"><b className="money">{sd.total} ski days</b> <span className="hint">· {sd.full} full days, {sd.first.toFixed(1)} h on the first day, {sd.last.toFixed(1)} h on the last day. Lifts run {hhmm(LIFTS_OPEN)}–{hhmm(LIFTS_CLOSE)}.</span></p>
-        <div className="row">
-          {store.live && <button className="btn ghost small" type="button" onClick={() => store.updateDetails((x) => ({ ...x, travel: { outLand: landing, backTakeoff: takeoff } }))}>Save these times</button>}
+        <p className="skidays"><b>{sd.total} ski days</b> <span className="hint">· {sd.full} full days, {sd.first.toFixed(1)} h on the first day, {sd.last.toFixed(1)} h on the last day. Lifts run {hhmm(LIFTS_OPEN)}–{hhmm(LIFTS_CLOSE)}.</span></p>
+        <div className="btnrow">
+          {store.live && <button className="btn ghost small" type="button" onClick={() => store.updateDetails((x) => ({ ...x, travel: { outLand: landing, backTakeoff: takeoff } }))}>Save times</button>}
           {gw?.live?.live && gw.live.link && <a className="btn small" href={gw.live.link} target="_blank" rel="noopener noreferrer" onClick={() => track("fare_link_opened", { gw: gw.code })}>See the {eur(gw.fare)} fare</a>}
-          {links.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}
+          {links.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer" aria-label={`Search ${l}`}>{l}</a>)}
         </div>
         {!links.length && <p className="hint">Real fare searches show up here once there&apos;s a week to search for{d.home ? "" : " and a home airport"}. The captain sets both in Survey → Trip setup.</p>}
         <p className="src">{fares.n ? "Fares marked \"return from\" are the cheapest that travellers found in the last few days for that month (Travelpayouts); the rest, and drive times, are estimates from distance" : "Fares and drive times are estimates from distance"}{homeAirport(home) ? ` from ${homeAirport(home)!.city || home}` : ""}. The search buttons show real prices. An earlier landing often beats a cheaper fare.</p>

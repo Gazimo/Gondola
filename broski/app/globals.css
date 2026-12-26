@@ -859,3 +859,30 @@ body{overflow-x:clip}
 
 /* Crew cards: two riders flip like a card */
 .crew .prism{will-change:transform}
+
+/* Flights: nothing spills past the card on a phone */
+.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tgrid .wide{grid-column:1/-1}
+.tgrid .fld{min-width:0}
+.tgrid .field{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.tgrid select.field{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding-right:34px}
+.tgrid input[type=time].field,.tgrid input[type=number].field{-webkit-appearance:none;appearance:none;text-align:left}
+.tgrid input[type=time]::-webkit-date-and-time-value{text-align:left}
+.skidays{margin:10px 0 0}.skidays b{font-family:var(--f-display);font-size:22px;font-weight:800;margin-right:4px}
+.btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px}
+.btnrow .btn{width:100%;white-space:nowrap;min-width:0;justify-content:center;text-align:center}
+@media (min-width:721px){.tgrid{grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr))}.tgrid .wide{grid-column:auto}}
+
+/* Snow: four even tiles, seven even day columns */
+.sr-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:560px){.sr-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.days{align-items:stretch}
+.day{justify-content:flex-start;min-width:0}
+.day .wd{white-space:nowrap}
+.day .sky{height:20px;display:grid;place-items:center}
+.day .cm{white-space:nowrap;font-size:11px}
+.day .tt{display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap}
+.day .wind{text-align:center;line-height:1.2}
+.nowt td .btn{white-space:nowrap}
+.sr-h{gap:8px}
+.anthem-full{margin-top:8px;align-self:flex-start}

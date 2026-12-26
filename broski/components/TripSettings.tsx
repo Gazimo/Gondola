@@ -43,7 +43,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
     else if (isOwner) { say = `${answered.size} of ${store.members.length} answered. Pick the resort whenever you're ready; you don't need to wait for everyone.`; act = ["Pick the resort", () => go("rank")]; }
     else { say = `You're in. ${owner} picks the resort from everyone's answers.`; act = ["See the best fits", () => go("rank")]; }
   } else if (ts.stage === "book") { say = "The resort is locked. Mark what you booked so everyone sees what's still open."; act = ["What we booked", () => go("bookings")]; }
-  else if (ts.stage === "before") { say = ts.daysToGo != null && ts.daysToGo > 0 ? `${ts.daysToGo} day${ts.daysToGo === 1 ? "" : "s"} to go. Check the snow and everyone's flights.` : "Enjoy the trip! Log what you spend as you go."; act = ts.daysToGo != null && ts.daysToGo > 0 ? ["Snow report", () => go("snow")] : ["Log a cost", () => go("costs")]; }
+  else if (ts.stage === "before") { say = ts.daysToGo != null && ts.daysToGo > 0 ? `${ts.daysToGo} day${ts.daysToGo === 1 ? "" : "s"} to go. Check the snow and everyone's flights.` : "Enjoy the trip! Add expenses in Costs as you go."; act = ts.daysToGo != null && ts.daysToGo > 0 ? ["Snow report", () => go("snow")] : ["Add an expense", () => go("costs")]; }
   else { say = "Welcome back. Settle up so nobody has to chase anyone."; act = ["Split the costs", () => go("costs")]; }
 
   return (

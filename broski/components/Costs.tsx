@@ -63,7 +63,7 @@ export default function Costs({ store }: { store: TripStore }) {
             {store.members.map((m) => (
               <label key={m.id}><input type="checkbox" checked={f.split.includes(m.id)} onChange={() => setF({ ...f, split: f.split.includes(m.id) ? f.split.filter((x) => x !== m.id) : [...f.split, m.id] })} /> {m.name}</label>
             ))}</div>
-          <button className="btn small" type="submit">Add expense</button>
+          <button className="btn small" type="submit">Add an expense</button>
           <span className="hint">{status}</span>
         </form>
         <div className="xlist">
