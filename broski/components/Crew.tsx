@@ -327,27 +327,40 @@ function Restyle({ store }: { store: TripStore }) {
   );
 }
 
+// Two colours for each crew kit's swatch.
+const SWATCH: Record<string, [string, string]> = { olive: ["#56663a", "#f26b1d"], black: ["#151515", "#d62828"], retro: ["#ff3fa4", "#18c3b4"], alpine: ["#f4f6fa", "#1f3a6b"] };
+const swatch = (v: string) => { const [a, b] = SWATCH[v] || SWATCH.olive; return { background: `linear-gradient(135deg, ${a} 50%, ${b} 50%)` }; };
+
 function CrewExtras({ store }: { store: TripStore }) {
   const d = store.trip.details;
   const id = trackId(d.anthem);
   const [link, setLink] = useState(d.anthem || "");
+  const [editing, setEditing] = useState(false);
   const isOwner = store.members.find((m) => m.id === store.meId)?.role === "owner";
+  const kit = d.crewKit || DEFAULTS.kit;
+  const kitLabel = (KITS.find((k) => k.v === kit) || KITS[0]).l;
+  const bad = !!link && !trackId(link);
+  const save = async () => { if (bad) return; await store.updateDetails((x) => ({ ...x, anthem: link.trim() || undefined })); setEditing(false); };
   return (
-    <>
-      {id && <Anthem track={id} />}
-      <details className="panel">
-        <summary><b>Crew look & anthem</b></summary>
-        <label className="fld"><span>Crew kit, the outfit in everyone&apos;s portrait</span>
-          <select className="field" value={d.crewKit || DEFAULTS.kit} disabled={!isOwner} onChange={(e) => store.updateDetails((x) => ({ ...x, crewKit: e.target.value }))}>
-            {KITS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
-          </select></label>
-        <div className="hint">{isOwner ? "New portraits use it. Riders who already have one get a button to restyle theirs." : "The captain picks this for the whole crew."}</div>
-        <div className="row">
-          <input className="field" placeholder="Spotify track link" value={link} onChange={(e) => setLink(e.target.value)} />
-          <button className="btn ghost small" type="button" disabled={!!link && !trackId(link)} onClick={() => store.updateDetails((x) => ({ ...x, anthem: link || undefined }))}>Save anthem</button>
+    <div className="panel xtra">
+      <div className="xhead"><h3>🎵 Crew anthem</h3>{!editing && <button className="linkbtn" type="button" onClick={() => setEditing(true)}>{id ? "Change" : "Add a song"}</button>}</div>
+      {editing && (
+        <form className="anin" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <input className="field" inputMode="url" autoFocus placeholder="Paste a Spotify song link" aria-label="Spotify song link" value={link} onChange={(e) => setLink(e.target.value)} />
+          <button className="btn small" type="submit" disabled={bad}>Save</button>
+          <button className="btn ghost small" type="button" onClick={() => { setLink(d.anthem || ""); setEditing(false); }}>Cancel</button>
+          {bad && <span className="hint">That isn&apos;t a Spotify song link.</span>}
+        </form>
+      )}
+      {id ? <><Anthem track={id} /><p className="hint">Tap the Spotify logo for the full song.</p></>
+        : !editing && <p className="hint">A song that plays when the crew opens this page.</p>}
+      <div className="xhead"><h3>👕 Crew kit</h3>{!isOwner && <span className="kitnow"><i style={swatch(kit)} />{kitLabel}</span>}</div>
+      {isOwner ? <>
+        <div className="kits" role="radiogroup" aria-label="Crew kit">
+          {KITS.map((k) => <button key={k.v} type="button" role="radio" aria-checked={k.v === kit} className={`kit${k.v === kit ? " on" : ""}`} onClick={() => store.updateDetails((x) => ({ ...x, crewKit: k.v }))}><i style={swatch(k.v)} /><small>{k.l}</small></button>)}
         </div>
-        <div className="hint">Plays once per visit to Crew. In the browser it plays a 30-second preview. Tap the Spotify logo on the player for the full song.</div>
-      </details>
-    </>
+        <p className="hint">The outfit in every portrait. Riders who have one can restyle it.</p>
+      </> : <p className="hint">The captain picks the outfit in everyone&apos;s portrait.</p>}
+    </div>
   );
 }

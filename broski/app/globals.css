@@ -910,3 +910,22 @@ body{overflow-x:clip}
 .tgrid input[type=datetime-local].field{-webkit-appearance:none;appearance:none;text-align:left;min-height:48px}
 .tgrid input[type=datetime-local]::-webkit-date-and-time-value{text-align:left}
 @media (max-width:720px){.tgrid .fld:has(input[type=datetime-local]){grid-column:1/-1}}
+
+/* Crew anthem and kit, one compact panel */
+.xtra{display:flex;flex-direction:column;gap:10px}
+.xtra .xhead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.xtra .xhead h3{margin:0;font-size:16px}
+.xtra .xhead+.xhead,.xtra .hint+.xhead,.xtra .spotify+.xhead{margin-top:6px}
+.xtra .hint{margin:0}
+.xtra .linkbtn{background:none;border:0;padding:6px 2px;color:var(--accent);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.anin{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.anin .field{flex:1 1 100%;min-width:0}
+.anin .btn{flex:1 1 0;white-space:nowrap}
+.kits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kit{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);cursor:pointer;font:inherit}
+.kit i,.kitnow i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.kit small{font-size:11px;line-height:1.2;text-align:center;color:var(--muted)}
+.kit.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.kit.on small{color:var(--ink);font-weight:700}
+.kitnow{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.kitnow i{width:20px;height:20px}
