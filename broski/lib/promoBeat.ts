@@ -5,7 +5,7 @@ export const BPM = 128;
 export const BEAT = 60000 / BPM;
 // Beat 0 is the song's first "It's tricky", 10 s into the video. The time before it is the quiet
 // drum build, shown as the group chat filling up. INTRO is in beats and need not be whole.
-export const INTRO = 10 / (60 / BPM), END = 8;
+export const INTRO = 10 / (60 / BPM), END = 12;
 // The group chat that builds up before the hook, faster toward the drop.
 export const CHAT: [number, string][] = [
   [-19, "Who's in for March?"], [-16, "Which week works?"], [-13, "Too pricey for me"], [-11, "I only ski black runs"],
