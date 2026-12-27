@@ -58,7 +58,10 @@ export default function TripApp(props: Props) {
     const prev = seen.current;
     seen.current = { reached, mine, open: open.length };
     if (!prev) { if (!tour) setStep(reached); return; }
-    if (reached > prev.reached) { setStep(reached); setPage(null); window.scrollTo({ top: 0, behavior: "smooth" }); if (reached === 3 && prev.reached < 3) setParty("locked"); }
+    // Setup is done the moment there are dates and a home airport, but the captain may still be
+    // picking more months, so setup waits for its own Next button instead of jumping ahead.
+    const setupDone = prev.reached === 0 && step === 0;
+    if (reached > prev.reached && !setupDone) { setStep(reached); setPage(null); window.scrollTo({ top: 0, behavior: "smooth" }); if (reached === 3 && prev.reached < 3) setParty("locked"); }
     if (mine && !prev.mine) setParty("card");
     if (reached >= 3 && prev.open > 0 && open.length === 0) setParty("booked");
   }, [store.loaded, reached, mine, open.length]); // eslint-disable-line
