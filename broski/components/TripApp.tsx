@@ -19,10 +19,11 @@ import { track } from "@/lib/track";
 import { ALL_TABS, AFTER_LOCK, tripStage, tripNights } from "@/lib/stage";
 import { stillOpen } from "@/lib/booked";
 import TripSummary from "./TripSummary";
+import Tour from "./Tour";
 import { byId, weekLabel } from "@/lib/engine";
 
 
-type Props = { mode: "demo" } | { mode: "live"; trip: Trip; userId: string };
+type Props = { mode: "demo"; tour?: boolean } | { mode: "live"; trip: Trip; userId: string };
 
 export default function TripApp(props: Props) {
   const store = useTrip(props as any);
@@ -30,7 +31,7 @@ export default function TripApp(props: Props) {
   const d = store.trip.details;
   const ts = tripStage(d, store.members, store.responses);
   const reached = wizardIndex(store);
-  const [step, setStep] = useState(reached);
+  const [step, setStep] = useState(props.mode === "demo" && props.tour ? 0 : reached);
   const [page, setPage] = useState<string | null>(null);
   const [slim, setSlim] = useState(false);
   const hero = useRef<HTMLDivElement>(null);
@@ -46,6 +47,7 @@ export default function TripApp(props: Props) {
   const resortName = d.locked ? (byId(d.locked) as any)?.label : "";
   const mine = store.responses.some((r) => r.userId === store.meId);
   const open = stillOpen(d.bookings || [], store.members);
+  const tour = props.mode === "demo" && !!props.tour;
   const riders = `${store.members.length} ${store.members.length === 1 ? "rider" : "riders"}`;
 
   // Follow the trip forward when it reaches a new step, and celebrate the big moments.
@@ -55,7 +57,7 @@ export default function TripApp(props: Props) {
     if (!store.loaded) return;
     const prev = seen.current;
     seen.current = { reached, mine, open: open.length };
-    if (!prev) { setStep(reached); return; }
+    if (!prev) { if (!tour) setStep(reached); return; }
     if (reached > prev.reached) { setStep(reached); setPage(null); window.scrollTo({ top: 0, behavior: "smooth" }); if (reached === 3 && prev.reached < 3) setParty("locked"); }
     if (mine && !prev.mine) setParty("card");
     if (reached >= 3 && prev.open > 0 && open.length === 0) setParty("booked");
@@ -63,6 +65,7 @@ export default function TripApp(props: Props) {
 
   const canOpen = (i: number) => i <= Math.max(reached, 1) && !(i >= 3 && !d.locked);
   const toStep = (i: number) => { setStep(i); setPage(null); store.setTab(STEPS[i]); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  if (tour && typeof window !== "undefined") (window as any).__tourStep = toStep;
   const toPage = (k: string) => { setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
   // Older parts of the app still say where to go by tab name.
   const go = (t: string, setup?: boolean) => {
@@ -161,10 +164,10 @@ export default function TripApp(props: Props) {
             : <details className="menu"><summary aria-label="More: all resorts, your survey answers"><i className="av">M</i></summary><div className="pop">{more}</div></details>}
         </div>
         {!page && <div ref={hero}><Climb step={step} reached={reached} open={canOpen} onGo={toStep} /></div>}
-        {!store.live && <span className="banner">Demo crew · changes stay in this tab</span>}
+        {!store.live && !tour && <span className="banner">Demo crew · changes stay in this tab</span>}
         {!page && <div className="tn"><h1>{resortName || store.trip.name}</h1>
           <span className="hint">{resortName ? `${store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""} · ${riders}` : `${riders} · planning`}</span></div>}
-        {!store.live && step === reached && !page && (
+        {!store.live && !tour && step === reached && !page && (
           <div className="guide"><span>You&apos;re <b>Max</b>, the captain. Leo and Sam already answered. Follow the gondola: each step has one main button.</span>
             <Link className="btn ghost small" href="/login?next=/new">Start a real trip</Link></div>
         )}
@@ -218,6 +221,7 @@ export default function TripApp(props: Props) {
         ))}
       </div></nav>
 
+      {tour && <Tour />}
       {party && <Party kind={party} store={store} resort={resortName} onDone={() => { if (party === "booked") toStep(4); setParty(null); }} />}
     </div>
   );

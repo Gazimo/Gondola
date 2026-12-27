@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 const GOOGLE = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
+// Email sign-in links wait for a custom mail sender (the built-in one sends only a few an hour).
+const EMAIL = process.env.NEXT_PUBLIC_EMAIL_SIGNIN === "1" || !GOOGLE;
 
 function Login() {
   const raw = useSearchParams().get("next") || "/";
@@ -23,7 +25,7 @@ function Login() {
     if (!name.trim()) return;
     setState("busy"); setErr("");
     const { error } = await sb.auth.signInAnonymously({ options: { data: meta } });
-    if (error) { setState("idle"); setErr("Quick join is switched off on this deployment. Use the email link instead."); return; }
+    if (error) { setState("idle"); setErr(EMAIL ? "Quick join is switched off on this deployment. Use the email link instead." : "Quick join is switched off right now. Try Continue with Google."); return; }
     router.replace(next); router.refresh();
   };
   const magic = async (e: React.FormEvent) => {
@@ -56,7 +58,7 @@ function Login() {
                 {err && <p className="hint" role="alert" style={{ color: "var(--red)", margin: 0 }}>{err}</p>}
               </form>
               <p className="hint" style={{ margin: 0 }}>By continuing you agree that your trip data is shared with your crew. <Link href="/privacy">Privacy</Link></p>
-              <details className="more">
+              {EMAIL && <details className="more">
                 <summary>Use Gondola on more than one device? Sign in with email</summary>
                 <form className="sec" style={{ gap: 10, marginTop: 10 }} onSubmit={magic}>
                   <label className="fld"><span>Email</span>
@@ -64,7 +66,7 @@ function Login() {
                   <button className="btn ghost" type="submit" disabled={state === "busy" || !email}>Email me a sign-in link</button>
                   <p className="hint" style={{ margin: 0 }}>Open the link on this same device. The first email may be titled &quot;Confirm your signup&quot;.</p>
                 </form>
-              </details>
+              </details>}
             </>
           )}
       </div>

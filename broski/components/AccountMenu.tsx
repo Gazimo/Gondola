@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 
 const GOOGLE = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
+// Email sign-in links wait for a custom mail sender (the built-in one sends only a few an hour).
+const EMAIL = process.env.NEXT_PUBLIC_EMAIL_SIGNIN === "1" || !GOOGLE;
 
 export type U = { name: string; email?: string; anon: boolean };
 
@@ -40,7 +42,7 @@ export default function AccountMenu({ next, initial, children }: { next?: string
     if (error) setMsg(/already|exists|linked/i.test(error.message) ? "That Google account already has its own Gondola sign-in. Sign out and continue with Google instead." : error.message);
   };
   const signOut = async () => {
-    if (u.anon && !confirm("You joined with just a name, so signing out loses your trips on this device unless you add an email first. Sign out anyway?")) return;
+    if (u.anon && !confirm(`You joined with just a name, so signing out loses your trips on this device unless you ${EMAIL ? "add an email" : "keep them with Google"} first. Sign out anyway?`)) return;
     await sb.auth.signOut(); location.href = "/";
   };
 
@@ -51,7 +53,7 @@ export default function AccountMenu({ next, initial, children }: { next?: string
         {children}
         <div><b>{u.name}</b><div className="hint">{u.anon ? "Signed in on this device only" : u.email}</div></div>
         {u.anon && GOOGLE && <button className="btn small" type="button" onClick={linkGoogle}>Keep my trips with Google</button>}
-        {u.anon && (
+        {u.anon && EMAIL && (
           <form className="col" onSubmit={addEmail}>
             <label className="fld"><span>{GOOGLE ? "Or use your email" : "Use Gondola on your other devices"}</span>
               <input className="field" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>

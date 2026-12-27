@@ -45,3 +45,9 @@ export const DEMO_EXPENSES: Expense[] = [
   { id: "e1", what: "Fuel on the way up", amount: 74, cur: "EUR", paidBy: "m3", split: ["m1", "m2", "m3"], createdAt: "2026-10-24T18:50:00Z", kind: "expense" },
   { id: "e2", what: "Supermarket run", amount: 96, cur: "EUR", paidBy: "m2", split: ["m1", "m2", "m3"], createdAt: "2026-10-25T10:00:00Z", kind: "expense" },
 ];
+
+// The self-playing tour (/tour) uses the real crew behind Gondola, with their portraits.
+const TOUR_CREW: Record<string, [string, string]> = { m1: ["Omri", "/crew/omri.jpg"], m2: ["Orel", "/crew/orel.jpg"], m3: ["Eyal", "/crew/eyal.jpg"] };
+export const TOUR_TRIP: Trip = { ...DEMO_TRIP, name: "Alps trip 2027" };
+export const TOUR_MEMBERS: Member[] = DEMO_MEMBERS.map((m) => ({ ...m, name: TOUR_CREW[m.id][0], card: { ...m.card, avatar: TOUR_CREW[m.id][1] } }));
+export const TOUR_RESPONSES: Response[] = DEMO_RESPONSES.map((r) => ({ ...r, name: TOUR_CREW[r.userId][0] }));

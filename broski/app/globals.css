@@ -929,3 +929,144 @@ body{overflow-x:clip}
 .kit.on small{color:var(--ink);font-weight:700}
 .kitnow{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
 .kitnow i{width:20px;height:20px}
+
+/* Self-playing tour (/tour) */
+.tour-shield{position:fixed;inset:0;z-index:40}
+.tour-prog{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:42;transition:width .6s ease}
+.tour-cap{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);z-index:42;width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:16px;background:#14181c;color:#fff;font-weight:800;font-size:18px;line-height:1.25;text-align:center;box-shadow:0 12px 30px -10px rgba(0,0,0,.55);animation:tourIn .35s cubic-bezier(.3,1.3,.6,1)}
+@keyframes tourIn{from{opacity:0;transform:translate(-50%,-8px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.tour-ring{position:fixed;z-index:43;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);pointer-events:none;animation:tourTap .7s ease-out forwards}
+@keyframes tourTap{0%{transform:scale(1.5);opacity:0}35%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:.9}}
+.tour-card{position:fixed;inset:0;z-index:44;display:flex;align-items:center;justify-content:center;padding:24px;background:color-mix(in srgb,var(--bg) 94%,transparent);text-align:center}
+.tour-card .box{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:360px}
+.tour-card .brand.big{font-size:40px}
+.tour-card .lead{margin:0;color:var(--muted);font-size:18px}
+.tour-card .url{margin:0;font-weight:800;font-size:20px;color:var(--accent)}
+.tour-card .btn{min-width:220px}
+.tour-card .row{display:flex;flex-direction:column;gap:10px;align-items:center}
+.tour-card .tagline{margin:0;font-family:var(--f-display);font-weight:800;font-size:28px;line-height:1.15;letter-spacing:-.5px}
+
+/* Promo stage (/promo), 540x960 for a 1080x1920 story video */
+.promo{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#000}
+.pm-stage{position:relative;width:540px;height:960px;overflow:hidden;color:#fff;font-family:"Plus Jakarta Sans",var(--f-display);perspective:1400px}
+.pm-mtn{position:absolute;inset:0;width:100%;height:100%}
+.pm-far{animation:pmDrift 30s ease-in-out infinite alternate}
+.pm-near{animation:pmDrift 30s ease-in-out infinite alternate-reverse}
+@keyframes pmDrift{from{transform:translateX(-12px)}to{transform:translateX(12px)}}
+.pm-snow i{position:absolute;top:-10px;width:4px;height:4px;border-radius:50%;background:#fff;animation:pmFall linear infinite}
+@keyframes pmFall{to{transform:translate3d(30px,980px,0)}}
+.pm-intro,.pm-app,.pm-end{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.pm-intro{display:flex;flex-direction:column;justify-content:center;padding:0 44px;transform:scale(1.04)}
+.pm-intro.on{opacity:1;transform:none}
+.pm-intro .pm-kick{margin:0 0 14px;font-size:20px;font-weight:500;color:#9fb2cc}
+.pm-intro h1,.pm-head h2,.pm-end h2{margin:0;display:flex;flex-direction:column;letter-spacing:-1px;line-height:1.05}
+.pm-intro h1 span{font-size:52px;font-weight:400;color:#dfe6f0}
+.pm-intro h1 b{font-size:60px;font-weight:800;color:#ff7a2f}
+@keyframes pmUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.pm-app{transform:translateY(40px)}
+.pm-app.on{opacity:1;transform:none}
+.pm-head{position:absolute;top:54px;left:40px;right:40px;min-height:150px}
+.pm-count{margin:0 0 10px;font-family:"IBM Plex Mono",monospace;font-size:14px;letter-spacing:.12em;color:#ff7a2f}
+.pm-head h2 span{font-size:30px;font-weight:400;color:#dfe6f0}
+.pm-head h2 b{font-size:36px;font-weight:800}
+.pm-glow{position:absolute;left:50%;top:600px;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,47,.28),transparent 65%);filter:blur(10px)}
+.pm-phone{position:absolute;left:50%;top:252px;width:309px;margin-left:-154.5px;padding:10px;border-radius:50px;background:linear-gradient(145deg,#2b2d31,#0c0d0f);box-shadow:0 0 0 1.5px #3a3d42 inset,0 40px 80px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06);transform-style:preserve-3d}
+.pm-screen{position:relative;width:289px;height:625px;border-radius:40px;overflow:hidden;background:#f7f7f5}
+.pm-screen iframe{position:absolute;top:0;left:0;width:390px;height:844px;border:0;transform:scale(.741);transform-origin:0 0}
+.pm-island{position:absolute;top:9px;left:50%;width:84px;height:24px;margin-left:-42px;border-radius:14px;background:#000}
+.pm-tag{position:absolute;left:40px;top:812px;padding:9px 16px;border-radius:999px;background:rgba(20,24,30,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);font-size:15px;font-weight:600;color:#fff}
+.pm-end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:0 40px;transform:scale(.96)}
+.pm-end.on{opacity:1;transform:none}
+.pm-brand{font-weight:800;font-size:44px;letter-spacing:.04em}
+.pm-brand span{color:#ff7a2f}
+.pm-end h2 span{font-size:34px;font-weight:400;color:#dfe6f0}
+.pm-end h2 b{font-size:42px;font-weight:800}
+.pm-sub{margin:0;font-size:22px;font-weight:600;color:#ff9a5c}
+.pm-url{margin:8px 0 0;padding:10px 22px;border-radius:999px;background:#ff7a2f;color:#14181c;font-weight:800;font-size:20px}
+.tour-ring.beat{animation:tourTapBeat .47s ease-out forwards}
+@keyframes tourTapBeat{0%{transform:scale(1.6);opacity:0}50%{transform:scale(1);opacity:1}100%{transform:scale(.85);opacity:1}}
+/* Promo, beat version: hard cuts and text that slams in on the beat */
+.pm-intro,.pm-app,.pm-end{transition:none;transform:none}
+.pm-stage .slam{animation:pmSlam calc(var(--beat) * .6) cubic-bezier(.2,1.4,.4,1) both}
+.pm-stage .slam.big{animation-name:pmSlamBig}
+.pm-stage .d1{animation-delay:var(--beat)}
+.pm-stage .d2{animation-delay:calc(var(--beat) * 2)}
+.pm-stage .d3{animation-delay:calc(var(--beat) * 3)}
+.pm-stage .d5{animation-delay:calc(var(--beat) * 5)}
+.pm-stage .d7{animation-delay:calc(var(--beat) * 7)}
+@keyframes pmSlam{0%{opacity:0;transform:scale(1.3) translateY(6px)}60%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:none}}
+@keyframes pmSlamBig{0%{opacity:0;transform:scale(1.8) rotate(-3deg)}55%{opacity:1;transform:scale(.95) rotate(0)}100%{opacity:1;transform:none}}
+.pm-intro h1 span,.pm-intro h1 b,.pm-head h2 span,.pm-head h2 b,.pm-end h2 span,.pm-end h2 b{transform-origin:0 50%}
+.pm-end h2 span,.pm-end h2 b{transform-origin:50% 50%}
+.pm-intro h1 span{font-size:40px;font-weight:500;line-height:1.1;margin-bottom:10px}
+.pm-intro h1 b{font-size:72px}
+.pm-head h2 b{font-size:34px}
+.pm-head h2.list b{font-size:31px;line-height:1.18}
+/* Promo intro: the group chat filling up before the hook */
+.pm-intro{justify-content:flex-start;padding-top:150px}
+.pm-stage .soft{animation:pmSoft calc(var(--beat) * 4) ease-out both}
+@keyframes pmSoft{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pm-chatcount{margin:26px 0 0;font-family:"IBM Plex Mono",monospace;font-size:15px;letter-spacing:.06em;color:#ff9a5c;animation:pmSlam calc(var(--beat) * .5) both}
+.pm-chat{position:absolute;left:36px;right:36px;bottom:150px;display:flex;flex-direction:column;gap:10px}
+.pm-chat .bub{max-width:80%;white-space:nowrap;padding:11px 16px;border-radius:20px;font-size:19px;font-weight:600;line-height:1.2;animation:pmBub calc(var(--beat) * .7) cubic-bezier(.2,1.4,.4,1) both}
+.pm-chat .bub.bl{align-self:flex-start;background:#2a3446;color:#e8edf5;border-bottom-left-radius:6px}
+.pm-chat .bub.br{align-self:flex-end;background:#ff7a2f;color:#14181c;border-bottom-right-radius:6px}
+@keyframes pmBub{from{opacity:0;transform:translateY(16px) scale(.85)}to{opacity:1;transform:none}}
+.pm-intro h1 b.big{margin-top:6px}
+.pm-stage .d4{animation-delay:calc(var(--beat) * 4)}
+/* Promo v4: headline alone, then the phone alone and zoomed */
+.pm-title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 40px 60px}
+.pm-title .pm-count{font-size:16px;margin-bottom:16px}
+.pm-title h2{margin:0;display:flex;flex-direction:column;letter-spacing:-1px;line-height:1.06}
+.pm-title h2 span{font-size:40px;font-weight:400;color:#dfe6f0;transform-origin:0 50%}
+.pm-title h2 b{font-size:50px;font-weight:800;transform-origin:0 50%}
+.pm-title h2.list b{font-size:44px;line-height:1.2}
+.pm-phone{position:absolute;left:50%;top:50%;width:309px;height:645px;margin:-322px 0 0 -154.5px;padding:0;background:none;box-shadow:none;border-radius:0;opacity:0;transform:translateY(40px);transition:opacity calc(var(--beat) * .4) ease-out,transform calc(var(--beat) * .6) cubic-bezier(.2,.8,.2,1)}
+.pm-phone.on{opacity:1;transform:none}
+.pm-zoom{width:100%;height:100%;transition:transform calc(var(--beat) * 6) cubic-bezier(.2,.6,.3,1)}
+.pm-bezel{padding:10px;border-radius:50px;background:linear-gradient(145deg,#2b2d31,#0c0d0f);box-shadow:0 0 0 1.5px #3a3d42 inset,0 40px 80px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06)}
+.pm-label{position:absolute;left:24px;top:24px;z-index:5;display:flex;align-items:center;gap:10px;padding:9px 16px 9px 10px;border-radius:999px;background:rgba(10,14,20,.86);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);font-size:16px;font-weight:700;color:#fff}
+.pm-label b{font-family:"IBM Plex Mono",monospace;font-size:13px;padding:3px 8px;border-radius:999px;background:#ff7a2f;color:#14181c}
+.pm-intro{padding-top:190px}
+/* Promo v5: headlines slide over the app in a blurred band */
+.pm-band{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:6;padding:26px 36px 30px;background:rgba(8,11,17,.72);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
+.pm-band.in{animation:pmBandIn calc(var(--beat) * .7) cubic-bezier(.2,.9,.2,1) both}
+.pm-band.out{animation:pmBandOut calc(var(--beat) * .6) cubic-bezier(.6,0,.8,.3) both}
+@keyframes pmBandIn{from{transform:translate(-105%,-50%)}to{transform:translate(0,-50%)}}
+@keyframes pmBandOut{from{transform:translate(0,-50%)}to{transform:translate(105%,-50%)}}
+.pm-band .pm-count{margin:0 0 10px;font-family:"IBM Plex Mono",monospace;font-size:14px;letter-spacing:.08em;color:#ff9a5c}
+.pm-band h2{margin:0;display:flex;flex-direction:column;letter-spacing:-1px;line-height:1.06}
+.pm-band h2 span{font-size:34px;font-weight:400;color:#dfe6f0;transform-origin:0 50%}
+.pm-band h2 b{font-size:42px;font-weight:800;color:#fff;transform-origin:0 50%}
+.pm-band h2.list b{font-size:38px;line-height:1.2}
+.pm-phone.on .pm-zoom{transition:transform calc(var(--beat) * 2) cubic-bezier(.3,.7,.3,1)}
+/* Promo v6: no band; the headline sits over the app with a soft shadow, the screen dims behind it */
+.pm-zoom{transform:scale(1.2);transform-origin:50% 50%;transition:none}
+.pm-phone.on .pm-zoom{transition:none}
+.pm-screen{transition:filter calc(var(--beat) * .6) ease}
+.pm-zoom.dim .pm-screen{filter:brightness(.42) saturate(.8)}
+.pm-over{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:6;padding:0 38px;text-shadow:0 2px 6px rgba(0,0,0,.55),0 4px 28px rgba(0,0,0,.7)}
+.pm-over.in{animation:pmOverIn calc(var(--beat) * .8) cubic-bezier(.2,.9,.2,1) both}
+.pm-over.out{animation:pmOverOut calc(var(--beat) * .7) ease-in both}
+@keyframes pmOverIn{from{opacity:0;transform:translateY(calc(-50% + 18px))}to{opacity:1;transform:translateY(-50%)}}
+@keyframes pmOverOut{from{opacity:1;transform:translateY(-50%)}to{opacity:0;transform:translateY(calc(-50% - 14px))}}
+.pm-over .pm-count{margin:0 0 12px;font-family:"IBM Plex Mono",monospace;font-size:15px;letter-spacing:.08em;color:#ffb07a}
+.pm-over h2{margin:0;display:flex;flex-direction:column;letter-spacing:-1px;line-height:1.08}
+.pm-over h2 span{font-size:38px;font-weight:500;color:#fff;transform-origin:0 50%}
+.pm-over h2 b{font-size:46px;font-weight:800;color:#fff;transform-origin:0 50%}
+.pm-over h2.list b{font-size:44px;line-height:1.22}
+.promo{position:fixed;inset:0;display:block;min-height:0;background:#000;overflow:hidden}
+.pm-stage{margin:0}
+/* Cheaper to draw while recording: the phone is painted from the start (just invisible), and the
+   dim is a dark layer over the screen instead of a filter on the whole page inside it. */
+.pm-phone{opacity:.001}
+.pm-phone.on{opacity:1}
+.pm-zoom.dim .pm-screen{filter:none}
+.pm-screen{transition:none}
+.pm-dim{position:absolute;inset:0;background:#000;opacity:0;transition:opacity calc(var(--beat) * .6) ease;pointer-events:none}
+.pm-dim.on{opacity:.55}
+.herocta{gap:10px;margin:4px 0 18px;flex-wrap:wrap}
+.herocta .btn{flex:1 1 180px}
+.tour-card .what{margin:0;font-weight:700;color:var(--muted)}
+.pm-what{margin:6px 0 0;font-size:20px;font-weight:600;color:#dfe6f0;letter-spacing:.01em}
+.pm-stage .d5{animation-delay:calc(var(--beat) * 5)}

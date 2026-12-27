@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserClient } from "./supabase/client";
 import { clean } from "./engine";
-import { DEMO_TRIP, DEMO_MEMBERS, DEMO_RESPONSES, DEMO_EXPENSES } from "./demo";
+import { DEMO_TRIP, DEMO_MEMBERS, DEMO_RESPONSES, DEMO_EXPENSES, TOUR_TRIP, TOUR_MEMBERS, TOUR_RESPONSES } from "./demo";
 import type { Trip, Member, Response, Expense, TripDetails, Card, Answers, Peer } from "./types";
 
 export type TripStore = {
@@ -31,15 +31,15 @@ export type TripStore = {
 };
 
 /* ---------------- Demo: everything stays in this browser tab ---------------- */
-function useDemoTrip(): TripStore {
-  const [trip, setTrip] = useState<Trip>(DEMO_TRIP);
-  const [members, setMembers] = useState<Member[]>(DEMO_MEMBERS);
-  const [responses, setResponses] = useState<Response[]>(DEMO_RESPONSES);
+function useDemoTrip(tour = false): TripStore {
+  const [trip, setTrip] = useState<Trip>(tour ? TOUR_TRIP : DEMO_TRIP);
+  const [members, setMembers] = useState<Member[]>(tour ? TOUR_MEMBERS : DEMO_MEMBERS);
+  const [responses, setResponses] = useState<Response[]>(tour ? TOUR_RESPONSES : DEMO_RESPONSES);
   const [expenses, setExpenses] = useState<Expense[]>(DEMO_EXPENSES);
   const meId = "m1";
   return {
     live: false, loaded: true, trip, members, responses, expenses, meId,
-    peers: [{ key: "me", name: "Max", me: true }],
+    peers: [{ key: "me", name: tour ? "Omri" : "Max", me: true }],
     saveAnswers: async (a) => setResponses((rs) => [...rs.filter((r) => r.userId !== meId), { ...clean(a), userId: meId }]),
     addExpense: async (e) => setExpenses((xs) => [...xs, { ...e, id: "e" + Date.now(), createdAt: new Date().toISOString() }]),
     deleteExpense: async (id) => setExpenses((xs) => xs.filter((x) => x.id !== id)),
@@ -148,10 +148,10 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
   };
 }
 
-export function useTrip(opts: { mode: "demo" } | { mode: "live"; trip: Trip; userId: string }): TripStore {
+export function useTrip(opts: { mode: "demo"; tour?: boolean } | { mode: "live"; trip: Trip; userId: string }): TripStore {
   // Hooks must run unconditionally; the mode never changes for a mounted page.
   const isDemo = opts.mode === "demo";
-  const demo = isDemo ? useDemoTrip() : null; // eslint-disable-line react-hooks/rules-of-hooks
+  const demo = isDemo ? useDemoTrip(!!(opts as any).tour) : null; // eslint-disable-line react-hooks/rules-of-hooks
   const live = !isDemo ? useLiveTrip((opts as any).trip, (opts as any).userId) : null; // eslint-disable-line react-hooks/rules-of-hooks
   return useMemo(() => (demo || live)!, [demo, live]);
 }

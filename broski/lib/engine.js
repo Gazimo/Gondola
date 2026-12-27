@@ -140,7 +140,7 @@ export function overlap(resps, details = {}, nights = 4, now = new Date()) {
 }
 export function stretchLabel(s) {
   if (!s) return "";
-  return s.from === s.to ? weekLabel(s.from, s.nights) : `Leave ${dayLabel(s.from)}–${dayLabel(s.to)}, ${s.nights} nights`;
+  return s.from === s.to ? weekLabel(s.from, s.nights) : `Fly out ${dayLabel(s.from)}–${dayLabel(s.to)}, ${s.nights} nights`;
 }
 
 /* ---------- Cost tables (estimates, € per person) ---------- */
