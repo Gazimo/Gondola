@@ -57,83 +57,75 @@ export default function Snow({ store }: { store: TripStore }) {
       <div className="row" style={{ justifyContent: "space-between" }}>
         <p className="lede" style={{ margin: 0 }}>Snow on the mountain right now, and what&apos;s coming in the next 7 days{most && most.n >= 10 ? <>. Most new snow ahead: <b>{label(most.sp.id)}</b>, {most.n} cm.</> : "."}</p>
         <select className="field compact" value="" onChange={(e) => add(e.target.value)} aria-label="Compare another resort" disabled={added.length >= MAX_ADDED}>
-          <option value="">{added.length >= MAX_ADDED ? "Remove one to add another" : "Compare another resort…"}</option>
+          <option value="">{added.length >= MAX_ADDED ? "Remove one to add another" : "+ Add a resort to compare"}</option>
           {options.map((r: any) => <option key={r.id} value={r.id}>{r.label}</option>)}
         </select>
       </div>
       {err && <p className="hint">The forecast service is busy. Try again in a bit.</p>}
       {!data && !err && <p className="hint">Loading the snow report…</p>}
 
-      {spots.length > 0 && (
-        <div className="panel snownow">
-          <h3>Right now</h3>
-          <p className="hint" style={{ margin: "0 0 6px" }}>Tap a resort to see its 7-day forecast.</p>
-          <div className="tablewrap"><table className="nowt">
-            <thead><tr><th>Resort</th><th>Conditions</th><th>On the ground</th><th>Last 3 days</th><th>Next 7 days</th></tr></thead>
-            <tbody>{spots.map((sp) => {
-              const { past, next } = split(sp), c = conditions(sp.depth, sum(past), sp.temp);
-              return (
-                <tr key={sp.id} className={open.includes(sp.id) ? "open" : ""}><td><button type="button" className="rowtoggle" aria-expanded={open.includes(sp.id)} onClick={() => toggle(sp.id)}><span aria-hidden="true">{open.includes(sp.id) ? "▾" : "▸"}</span> <b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b></button></td>
-                  <td><span className={`cond ${c.tone}`}>{c.label}</span></td>
-                  <td className="money">{sp.depth == null ? "–" : `${Math.round(sp.depth * 100)} cm`}</td>
-                  <td className="money">{sum(past)} cm</td>
-                  <td className="money">{sum(next)} cm</td></tr>
-              );
-            })}</tbody>
-          </table></div>
-        </div>
-      )}
-
-      <div className="snowgrid">
-        {spots.filter((sp) => open.includes(sp.id)).map((sp) => {
+      {/* One row per resort with its numbers in words; tapping the row opens its 7-day forecast
+          right under it, so it is clear what the tap did. */}
+      <div className="snowlist">
+        {spots.map((sp) => {
           const { past, next } = split(sp);
           const fresh = sum(past), c = conditions(sp.depth, fresh, sp.temp);
-          const next3 = sum(next.slice(0, 3)), later = sum(next.slice(3));
-          const best = next.reduce((a, x) => (x.snow > (a?.snow || 0) ? x : a), null as Day | null);
-          const mx = Math.max(10, ...next.map((x) => x.snow || 0));
-          const rainy = next.filter((x) => x.rain >= 2 && x.hi > 1 && (x.freeze ?? 0) > sp.el);
-          const mine = added.includes(sp.id);
+          const isOpen = open.includes(sp.id);
           return (
-            <article className="sr" key={sp.id} data-locked={sp.id === locked || undefined}>
-              <header className="sr-h">
-                <b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b>
-                <span className="row" style={{ gap: 8 }}>
-                  {mine && <span className="chip">Added by you</span>}
-                  <span className="hint">at {sp.el.toLocaleString("en-US")} m</span>
-                  {mine ? <button className="btn ghost small" type="button" onClick={() => { remove(sp.id); setShown(open.filter((x) => x !== sp.id)); }} aria-label={`Take ${label(sp.id)} off the comparison`}>✕ Take off the list</button>
-                    : spots[0]?.id !== sp.id && <button className="btn ghost small" type="button" onClick={() => toggle(sp.id)} aria-label={`Close ${label(sp.id)}`}>Close</button>}
+            <div className={`srow${isOpen ? " open" : ""}`} key={sp.id}>
+              <button type="button" className="srow-h" aria-expanded={isOpen} aria-controls={`sr-${sp.id}`} onClick={() => toggle(sp.id)}>
+                <span className="srow-top">
+                  <b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b>
+                  <span className={`cond ${c.tone}`}>{sky(sp.code)} {c.label}</span>
                 </span>
-              </header>
-              <div className="now">
-                <span className={`cond big ${c.tone}`}>{sky(sp.code)} {c.label}</span>
-                <span>{c.text}</span>
-              </div>
-              <div className="sr-kpi">
-                <span><strong>{sp.depth == null ? "–" : Math.round(sp.depth * 100)}<small>{sp.depth == null ? "" : " cm"}</small></strong>on the ground</span>
-                <span><strong>{fresh}<small> cm</small></strong>fell, last 3 days</span>
-                <span className={next3 >= 20 ? "pow" : ""}><strong>{next3}<small> cm</small></strong>coming, next 3 days</span>
-                <span><strong>{later}<small> cm</small></strong>days 4 to 7</span>
-              </div>
-              {best && best.snow >= 10 && <div className="powder">❄️ Powder day ahead: <b>{wd(best.t)}</b>, {Math.round(best.snow)} cm</div>}
-              <h4 className="sub">Next 7 days</h4>
-              <div className="days">
-                {next.map((x, i) => (
-                  <div className={"day" + (i === 0 ? " today" : "")} key={x.t}>
-                    <span className="wd">{i === 0 ? "Today" : wd(x.t)}</span>
-                    <span className="sky" aria-hidden>{sky(x.code)}</span>
-                    <span className="barbox">{x.snow >= 0.5 && <span className="bar" style={{ height: `${Math.round(8 + (92 * x.snow) / mx)}%` }} />}</span>
-                    <span className="cm">{x.snow >= 0.5 ? `${Math.round(x.snow)} cm` : "–"}</span>
-                    <span className="tt">{Math.round(x.hi)}° <i>{Math.round(x.lo)}°</i></span>
-                    {x.wind != null && <span className="wind" title="Max wind">{Math.round(x.wind)} km/h</span>}
-                  </div>
-                ))}
-              </div>
-              <p className="hint">Freezing level up to {Math.max(...next.map((x) => x.freeze || 0)).toLocaleString("en-US")} m this week{rainy.length ? `. Rain possible at this height on ${rainy.map((x) => wd(x.t)).join(", ")}.` : "."}</p>
-            </article>
+                <span className="srow-nums">
+                  <span><strong>{sp.depth == null ? "–" : `${Math.round(sp.depth * 100)} cm`}</strong> on the ground</span>
+                  <span><strong>{fresh} cm</strong> last 3 days</span>
+                  <span><strong>{sum(next)} cm</strong> next 7 days</span>
+                </span>
+                <span className="srow-more">{isOpen ? "Hide forecast ▴" : "7-day forecast ▾"}</span>
+              </button>
+              {isOpen && <Detail sp={sp} locked={locked} mine={added.includes(sp.id)} onRemove={() => { remove(sp.id); setShown(open.filter((x) => x !== sp.id)); }} split={split} wd={wd} />}
+            </div>
           );
         })}
       </div>
       <p className="src">Weather model data from <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>, a third of the way down from the top lift. These are model estimates, not the depths a resort reports, so check its own snow report before you go.</p>
     </section>
+  );
+}
+
+function Detail({ sp, locked, mine, onRemove, split, wd }: { sp: Spot; locked?: string; mine: boolean; onRemove: () => void; split: (s: Spot) => { past: Day[]; next: Day[] }; wd: (t: string) => string }) {
+  const { past, next } = split(sp);
+  const fresh = sum(past), c = conditions(sp.depth, fresh, sp.temp);
+  const next3 = sum(next.slice(0, 3)), later = sum(next.slice(3));
+  const best = next.reduce((a, x) => (x.snow > (a?.snow || 0) ? x : a), null as Day | null);
+  const mx = Math.max(10, ...next.map((x) => x.snow || 0));
+  const rainy = next.filter((x) => x.rain >= 2 && x.hi > 1 && (x.freeze ?? 0) > sp.el);
+  return (
+    <article className="sr" id={`sr-${sp.id}`} data-locked={sp.id === locked || undefined}>
+      <div className="now">
+        <span>{c.text} Measured at {sp.el.toLocaleString("en-US")} m.</span>
+        {mine && <button className="btn ghost small" type="button" onClick={onRemove}>✕ Remove from compare</button>}
+      </div>
+      <div className="sr-kpi">
+        <span className={next3 >= 20 ? "pow" : ""}><strong>{next3}<small> cm</small></strong>coming, next 3 days</span>
+        <span><strong>{later}<small> cm</small></strong>days 4 to 7</span>
+      </div>
+      {best && best.snow >= 10 && <div className="powder">❄️ Powder day ahead: <b>{wd(best.t)}</b>, {Math.round(best.snow)} cm</div>}
+      <div className="days">
+        {next.map((x, i) => (
+          <div className={"day" + (i === 0 ? " today" : "")} key={x.t}>
+            <span className="wd">{i === 0 ? "Today" : wd(x.t)}</span>
+            <span className="sky" aria-hidden>{sky(x.code)}</span>
+            <span className="barbox">{x.snow >= 0.5 && <span className="bar" style={{ height: `${Math.round(8 + (92 * x.snow) / mx)}%` }} />}</span>
+            <span className="cm">{x.snow >= 0.5 ? `${Math.round(x.snow)} cm` : "–"}</span>
+            <span className="tt">{Math.round(x.hi)}° <i>{Math.round(x.lo)}°</i></span>
+            {x.wind != null && <span className="wind" title="Max wind">{Math.round(x.wind)} km/h</span>}
+          </div>
+        ))}
+      </div>
+      <p className="hint">Freezing level up to {Math.max(...next.map((x) => x.freeze || 0)).toLocaleString("en-US")} m this week{rainy.length ? `. Rain possible at this height on ${rainy.map((x) => wd(x.t)).join(", ")}.` : "."}</p>
+    </article>
   );
 }

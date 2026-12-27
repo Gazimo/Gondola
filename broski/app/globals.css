@@ -1070,3 +1070,16 @@ body{overflow-x:clip}
 .tour-card .what{margin:0;font-weight:700;color:var(--muted)}
 .pm-what{margin:6px 0 0;font-size:20px;font-weight:600;color:#dfe6f0;letter-spacing:.01em}
 .pm-stage .d5{animation-delay:calc(var(--beat) * 5)}
+/* Snow: one readable row per resort; its forecast opens right under it */
+.snowlist{display:flex;flex-direction:column;gap:10px}
+.srow{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.srow.open{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.srow-h{display:flex;flex-direction:column;gap:6px;width:100%;padding:14px 16px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.srow-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.srow-top b{font-size:16px}
+.srow-nums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted)}
+.srow-nums strong{color:var(--ink);font-weight:700}
+.srow-more{font-size:14px;font-weight:700;color:var(--accent)}
+.srow .sr{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;box-shadow:none}
+.srow .sr .now{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.srow .sr-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
