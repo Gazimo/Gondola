@@ -60,7 +60,8 @@ export default function TripApp(props: Props) {
     if (!prev) { if (!tour) setStep(reached); return; }
     // Setup is done the moment there are dates and a home airport, but the captain may still be
     // picking more months, so setup waits for its own Next button instead of jumping ahead.
-    const setupDone = prev.reached === 0 && step === 0;
+    // Likewise a friend answering doesn't pull the captain off the invite screen or their own survey.
+    const setupDone = (prev.reached === 0 && step === 0) || (step === 1 && isOwner && !mine);
     if (reached > prev.reached && !setupDone) { setStep(reached); setPage(null); window.scrollTo({ top: 0, behavior: "smooth" }); if (reached === 3 && prev.reached < 3) setParty("locked"); }
     if (mine && !prev.mine) setParty("card");
     if (reached >= 3 && prev.open > 0 && open.length === 0) setParty("booked");
@@ -78,6 +79,12 @@ export default function TripApp(props: Props) {
   };
 
   useEffect(() => { if (store.live) track("trip_opened", { crew: store.members.length, stage: d.stage || "survey" }); }, [store.trip.id]); // eslint-disable-line
+  // The captain's own invite screen comes before their survey. Once they move past it, or friends
+  // have joined, it folds into the answers screen. Remembered per trip in this browser.
+  const invKey = `gondola-invited:${store.trip.id}`;
+  const [invited, setInvited] = useState(false);
+  useEffect(() => { try { setInvited(localStorage.getItem(invKey) === "1"); } catch {} }, [invKey]);
+  const doneInviting = () => { try { localStorage.setItem(invKey, "1"); } catch {} setInvited(true); track("invite_step_done", { crew: store.members.length }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const [inviteUrl, setInviteUrl] = useState("");
   useEffect(() => { if (store.trip.joinCode) setInviteUrl(`${location.origin}/join/${store.trip.joinCode}`); }, [store.trip.joinCode]);
   const invite = async () => {
@@ -104,10 +111,32 @@ export default function TripApp(props: Props) {
       title = `${captain} is setting up the trip`; lead = "You can answer the survey now, dates included.";
       body = <Survey store={store} noSetup />;
     }
+  } else if (step === 1 && isOwner && !mine && !invited) {
+    kicker = "Station 2 · Gather the crew";
+    title = "Invite the crew";
+    lead = "Send your friends the trip link. Each one joins and answers a 2-minute survey, and you'll see them land here.";
+    const others = store.members.filter((m) => m.id !== store.meId);
+    const waInvite = `Ski trip "${store.trip.name}" 🏂 Join the crew and answer the 2-minute survey so we can pick a resort: ${inviteUrl}`;
+    body = <div className="panel invite">
+      <div className="inv-acts">
+        {inviteUrl
+          ? <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(waInvite)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("invite_whatsapp", { crew: store.members.length })}>Invite on WhatsApp</a>
+          : <button className="btn" type="button" disabled>Invite on WhatsApp</button>}
+        <button className="btn ghost" type="button" onClick={invite} disabled={!inviteUrl}>{copied ? "Link copied ✓" : "Copy invite link"}</button>
+      </div>
+      {inviteUrl && <div className="inv-link" aria-label="Invite link">{inviteUrl.replace(/^https?:\/\//, "")}</div>}
+      <h3>{others.length ? `${others.length} joined so far` : "Nobody has joined yet"}</h3>
+      <ul className="wholist">
+        {store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}{m.role === "owner" ? " · captain" : ""}</span><span className="tag ok">Joined</span></li>)}
+        {!others.length && <li className="inv-wait"><span className="av">?</span><span className="grow">Your friends show up here as they join</span></li>}
+      </ul>
+      <p className="hint">You don&apos;t have to wait for them. Fill in your own answers next, and the link keeps working.</p>
+    </div>;
+    act = <button className="btn" type="button" onClick={doneInviting}>{others.length ? "Next: your own answers" : "I sent it, next: my answers"}</button>;
   } else if (step === 1) {
     kicker = "Station 2 · Gather the crew";
-    title = isOwner ? "Get everyone's answers" : mine ? "You're in" : "Answer the survey";
-    lead = isOwner ? "Each rider answers a 2-minute survey. You don't have to wait for everyone." : mine ? `${captain} picks the resort from everyone's answers. You can still change yours.` : "Two minutes. Your answers shape which resort fits the crew.";
+    title = isOwner ? (mine ? "Get everyone's answers" : "Your own answers") : mine ? "You're in" : "Answer the survey";
+    lead = isOwner ? (mine ? "Each rider answers a 2-minute survey. You don't have to wait for everyone." : "Your 2-minute survey, same as the crew's. You'll see their answers come in above.") : mine ? `${captain} picks the resort from everyone's answers. You can still change yours.` : "Two minutes. Your answers shape which resort fits the crew.";
     body = <>
       <div className="panel">
         <h2>{answered.size} of {store.members.length} answered</h2>
