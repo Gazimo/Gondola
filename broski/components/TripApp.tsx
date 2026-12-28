@@ -90,7 +90,18 @@ export default function TripApp(props: Props) {
     if (t in map) toStep(map[t]); else toPage(t);
   };
 
-  useEffect(() => { if (store.live) track("trip_opened", { crew: store.members.length, stage: d.stage || "survey" }); }, [store.trip.id]); // eslint-disable-line
+  // Counted once the crew has loaded, so crew is the real size (it was 0 when sent on first render).
+  const opened = useRef("");
+  useEffect(() => {
+    if (!store.live || !store.loaded || opened.current === store.trip.id) return;
+    opened.current = store.trip.id;
+    track("trip_opened", { crew: store.members.length, stage: d.stage || "survey", captain: isOwner });
+    const u = new URL(location.href);
+    if (u.searchParams.get("via") === "invite") {
+      track("joined_via_invite", { crew: store.members.length, captain: isOwner });
+      u.searchParams.delete("via"); history.replaceState(null, "", u.pathname + u.search + u.hash);
+    }
+  }, [store.live, store.loaded, store.trip.id]); // eslint-disable-line
   // The captain's own invite screen comes before their survey. Once they move past it, or friends
   // have joined, it folds into the answers screen. Remembered per trip in this browser.
   const invKey = `gondola-invited:${store.trip.id}`;

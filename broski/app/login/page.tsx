@@ -3,6 +3,10 @@ import { browserClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { track } from "@/lib/track";
+
+// Remembers which way a sign-in started, so the next page can report it finished (see AuthEvents).
+const started = (method: string) => { try { localStorage.setItem("gondola-signin", method); } catch {} track("sign_in_started", { method }); };
 
 const GOOGLE = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
 // Email sign-in links wait for a custom mail sender (the built-in one sends only a few an hour).
@@ -23,7 +27,7 @@ function Login() {
   const quick = async () => {
     if (!sb) return;
     if (!name.trim()) return;
-    setState("busy"); setErr("");
+    setState("busy"); setErr(""); started("name");
     const { error } = await sb.auth.signInAnonymously({ options: { data: meta } });
     if (error) { setState("idle"); setErr(EMAIL ? "Quick join is switched off on this deployment. Use the email link instead." : "Quick join is switched off right now. Try Continue with Google."); return; }
     router.replace(next); router.refresh();
@@ -31,12 +35,12 @@ function Login() {
   const magic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sb || !/^\S+@\S+\.\S+$/.test(email)) return;
-    setState("busy"); setErr("");
+    setState("busy"); setErr(""); started("email");
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(), data: meta } });
     if (error) { setState("idle"); setErr(/rate|limit/i.test(error.message) ? "Too many emails for now. Try again in a while, or use quick join." : "Couldn't send the link to that address. Try quick join instead."); return; }
     setState("sent");
   };
-  const google = () => sb?.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
+  const google = () => { started("google"); return sb?.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } }); };
 
   return (
     <div className="wrap">

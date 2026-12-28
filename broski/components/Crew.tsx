@@ -180,7 +180,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit, current }: { tripI
       <div className="fld"><span>{currentUrl ? "Photos for a new portrait" : "Your photos"}</span>
         <div className="pick">
           <label className="btn ghost small pick-btn">📸 {files.length ? "Change photos" : "Choose photos"}
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => setFiles(await Promise.all([...(e.target.files || [])].slice(0, MAX_PHOTOS).map(shrink)))} /></label>
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => { const fs = await Promise.all([...(e.target.files || [])].slice(0, MAX_PHOTOS).map(shrink)); setFiles(fs); if (fs.length) track("photo_uploaded", { photos: fs.length }); }} /></label>
           {files.map((f, i) => <Thumb key={i} f={f} />)}
           {!files.length && <span className="hint">A clear face, good light. Selfies work.</span>}
         </div></div>
