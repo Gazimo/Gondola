@@ -8,5 +8,7 @@ export type Ev = "trip_opened" | "survey_saved" | "shortlist_made" | "vote_start
   | "invite_copied" | "invite_whatsapp" | "invite_step_done" | "nudge_whatsapp" | "booking_added" | "booking_marked" | "expense_added" | "portrait_made" | "flight_saved" | "fare_link_opened";
 export function track(e: Ev, props: Record<string, string | number | boolean | undefined> = {}) {
   if (!process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN) return;
+  // The demo, tour and promo play a made-up crew, so their clicks would look like real trips.
+  if (typeof location !== "undefined" && /^\/(demo|tour|promo)(\/|$)/.test(location.pathname)) return;
   try { posthog.capture(e, props); } catch {}
 }

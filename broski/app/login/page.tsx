@@ -30,6 +30,8 @@ function Login() {
     setState("busy"); setErr(""); started("name");
     const { error } = await sb.auth.signInAnonymously({ options: { data: meta } });
     if (error) { setState("idle"); setErr(EMAIL ? "Quick join is switched off on this deployment. Use the email link instead." : "Quick join is switched off right now. Try Continue with Google."); return; }
+    try { localStorage.removeItem("gondola-signin"); } catch {}
+    track("sign_in_completed", { method: "name" });
     router.replace(next); router.refresh();
   };
   const magic = async (e: React.FormEvent) => {
