@@ -147,7 +147,7 @@ export default function TripApp(props: Props) {
           : <button className="btn" type="button" disabled>Invite on WhatsApp</button>}
         <button className="btn ghost" type="button" onClick={invite} disabled={!inviteUrl}>{copied ? "Link copied ✓" : "Copy invite link"}</button>
       </div>
-      {inviteUrl && <div className="inv-link" aria-label="Invite link">{inviteUrl.replace(/^https?:\/\//, "")}</div>}
+      {inviteUrl && <div className="inv-link" aria-label="Invite link" onCopy={() => track("invite_link_selected", { crew: store.members.length })}>{inviteUrl.replace(/^https?:\/\//, "")}</div>}
       <h3>{others.length ? `${others.length} joined so far` : "Nobody has joined yet"}</h3>
       <ul className="wholist">
         {store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}{m.role === "owner" ? " · captain" : ""}</span><span className="tag ok">Joined</span></li>)}
