@@ -26,7 +26,7 @@ export default function CrewAnswers({ store }: { store: TripStore }) {
   const rows = store.members.filter((m) => byId.has(m.id));
   const missing = store.members.filter((m) => !byId.has(m.id));
   return (
-    <div className="panel crewans">
+    <div className="panel crewans" data-private>
       <h3>Crew answers</h3>
       {rows.length ? (
         <div className="cat-wrap">

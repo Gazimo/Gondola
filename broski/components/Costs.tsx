@@ -44,7 +44,7 @@ export default function Costs({ store }: { store: TripStore }) {
   };
 
   return (
-    <section className="sec">
+    <section className="sec" data-private>
       <div className="panel">
         <h3>💸 Expense log</h3>
         {fromBookings.length > 0 && <p className="hint">Booked items with a price are counted here already. Add only what's not in What we booked, like fuel or groceries.</p>}

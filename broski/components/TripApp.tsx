@@ -40,6 +40,18 @@ export default function TripApp(props: Props) {
     const io = new IntersectionObserver(([e]) => setSlim(!e.isIntersecting), { rootMargin: "-40px 0px 0px 0px" });
     io.observe(el); return () => io.disconnect();
   });
+  // For session recordings: every name, note and free text that belongs to this trip, so the
+  // recorder hides it wherever it shows up (see instrumentation-client.ts).
+  useEffect(() => {
+    if (!store.live) return;
+    const out: string[] = [store.trip.name, d.anthem || ""];
+    store.members.forEach((m) => { out.push(m.name, ...(m.name || "").split(/\s+/).filter((w) => w.length >= 3), m.card?.pos || "", m.card?.meta || "", m.card?.flight?.note || ""); });
+    store.responses.forEach((r) => out.push(r.name || ""));
+    (d.bookings || []).forEach((b) => out.push(b.title, b.place || "", b.notes || "", b.ref || "", b.url || ""));
+    store.expenses.forEach((e) => out.push(e.what));
+    store.peers.forEach((p) => out.push(p.name));
+    (window as any).__gondolaPrivate = [...new Set(out.map((x) => (x || "").trim().toLowerCase()).filter((x) => x.length >= 2))];
+  });
   const [party, setParty] = useState<null | "locked" | "card" | "booked">(null);
   const me = store.members.find((m) => m.id === store.meId);
   const isOwner = me?.role === "owner";
