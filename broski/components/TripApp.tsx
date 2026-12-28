@@ -155,7 +155,7 @@ export default function TripApp(props: Props) {
       </ul>
       <p className="hint">You don&apos;t have to wait for them. Fill in your own answers next, and the link keeps working.</p>
     </div>;
-    act = <button className="btn" type="button" onClick={doneInviting}>{others.length ? "Next: your own answers" : "I sent it, next: my answers"}</button>;
+    act = <button className="btn" type="button" onClick={doneInviting}>{others.length ? "Next: your own answers" : "Skip for now, invite later"}</button>;
   } else if (step === 1) {
     kicker = "Station 2 · Gather the crew";
     title = isOwner ? (mine ? "Get everyone's answers" : "Your own answers") : mine ? "You're in" : "Answer the survey";
