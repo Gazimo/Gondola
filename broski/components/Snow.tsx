@@ -50,12 +50,10 @@ export default function Snow({ store }: { store: TripStore }) {
   const options = useMemo(() => [...RESORTS].filter((r: any) => !ids.includes(r.id)).sort((a: any, b: any) => a.label.localeCompare(b.label)), [ids]);
   const open = shown ?? (ids[0] ? [ids[0]] : []);
   const toggle = (id: string) => setShown(open.includes(id) ? open.filter((x) => x !== id) : [...open, id]);
-  const most = spots.map((sp) => ({ sp, n: sum(split(sp).next) })).sort((a, b) => b.n - a.n)[0];
 
   return (
     <section className="sec">
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <p className="lede" style={{ margin: 0 }}>Snow on the mountain right now, and what&apos;s coming in the next 7 days{most && most.n >= 10 ? <>. Most new snow ahead: <b>{label(most.sp.id)}</b>, {most.n} cm.</> : "."}</p>
+      <div className="row" style={{ justifyContent: "flex-end" }}>
         <select className="field compact" value="" onChange={(e) => add(e.target.value)} aria-label="Compare another resort" disabled={added.length >= MAX_ADDED}>
           <option value="">{added.length >= MAX_ADDED ? "Remove one to add another" : "+ Add a resort to compare"}</option>
           {options.map((r: any) => <option key={r.id} value={r.id}>{r.label}</option>)}
@@ -78,41 +76,28 @@ export default function Snow({ store }: { store: TripStore }) {
                   <b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b>
                   <span className={`cond ${c.tone}`}>{sky(sp.code)} {c.label}</span>
                 </span>
-                <span className="srow-nums">
-                  <span><strong>{sp.depth == null ? "–" : `${Math.round(sp.depth * 100)} cm`}</strong> on the ground</span>
-                  <span><strong>{fresh} cm</strong> last 3 days</span>
-                  <span><strong>{sum(next)} cm</strong> next 7 days</span>
+                <span className="srow-mid">
+                  <span className="srow-big"><strong>{sum(next)}<small> cm</small></strong>new in 7 days</span>
+                  <span className="spark" aria-hidden>{next.slice(0, 7).map((x) => <i key={x.t} style={{ height: `${Math.round(6 + (94 * Math.min(x.snow || 0, 30)) / 30)}%` }} />)}</span>
                 </span>
-                <span className="srow-more">{isOpen ? "Hide forecast ▴" : "7-day forecast ▾"}</span>
+                <span className="srow-base">{sp.depth == null ? "" : `${Math.round(sp.depth * 100)} cm base`}{fresh ? ` · ${fresh} cm last 3 days` : ""}<span className="srow-chev">{isOpen ? "▴" : "▾"}</span></span>
               </button>
               {isOpen && <Detail sp={sp} locked={locked} mine={added.includes(sp.id)} onRemove={() => { remove(sp.id); setShown(open.filter((x) => x !== sp.id)); }} split={split} wd={wd} />}
             </div>
           );
         })}
       </div>
-      <p className="src">Weather model data from <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>, a third of the way down from the top lift. These are model estimates, not the depths a resort reports, so check its own snow report before you go.</p>
+      <p className="src">Model estimates · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
     </section>
   );
 }
 
 function Detail({ sp, locked, mine, onRemove, split, wd }: { sp: Spot; locked?: string; mine: boolean; onRemove: () => void; split: (s: Spot) => { past: Day[]; next: Day[] }; wd: (t: string) => string }) {
-  const { past, next } = split(sp);
-  const fresh = sum(past), c = conditions(sp.depth, fresh, sp.temp);
-  const next3 = sum(next.slice(0, 3)), later = sum(next.slice(3));
-  const best = next.reduce((a, x) => (x.snow > (a?.snow || 0) ? x : a), null as Day | null);
+  const { next } = split(sp);
   const mx = Math.max(10, ...next.map((x) => x.snow || 0));
   const rainy = next.filter((x) => x.rain >= 2 && x.hi > 1 && (x.freeze ?? 0) > sp.el);
   return (
     <article className="sr" id={`sr-${sp.id}`} data-locked={sp.id === locked || undefined}>
-      <div className="now">
-        <span>{c.text} Measured at {sp.el.toLocaleString("en-US")} m.</span>
-        {mine && <button className="btn ghost small" type="button" onClick={onRemove}>✕ Remove from compare</button>}
-      </div>
-      <div className="sr-kpi">
-        <span className={next3 >= 20 ? "pow" : ""}><strong>{next3}<small> cm</small></strong>coming, next 3 days</span>
-        <span><strong>{later}<small> cm</small></strong>days 4 to 7</span>
-      </div>
-      {best && best.snow >= 10 && <div className="powder">❄️ Powder day ahead: <b>{wd(best.t)}</b>, {Math.round(best.snow)} cm</div>}
       <div className="days">
         {next.map((x, i) => (
           <div className={"day" + (i === 0 ? " today" : "")} key={x.t}>
@@ -125,7 +110,8 @@ function Detail({ sp, locked, mine, onRemove, split, wd }: { sp: Spot; locked?: 
           </div>
         ))}
       </div>
-      <p className="hint">Freezing level up to {Math.max(...next.map((x) => x.freeze || 0)).toLocaleString("en-US")} m this week{rainy.length ? `. Rain possible at this height on ${rainy.map((x) => wd(x.t)).join(", ")}.` : "."}</p>
+      {rainy.length > 0 && <p className="hint">Rain possible on {rainy.map((x) => wd(x.t)).join(", ")}</p>}
+      {mine && <button className="btn ghost small" type="button" onClick={onRemove}>Remove from compare</button>}
     </article>
   );
 }
