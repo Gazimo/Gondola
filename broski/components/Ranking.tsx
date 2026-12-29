@@ -65,7 +65,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
   const [showAll, setShowAll] = useState(false);
   const [browse, setBrowse] = useState(false);
   const guessWeek = useMemo(() => pickWeek(groupParams(store.responses, d)) || undefined, [store.responses, d]);
-  const fares = useFares(d.home, d.week || guessWeek);
+  const fares = useFares(d.home || "TLV", d.week || guessWeek);
   const people = (id: string) => store.members.find((m) => m.id === id)?.name || "Someone";
   const mine = store.responses.find((r) => r.userId === store.meId);
   const [voteMsg, setVoteMsg] = useState("");
@@ -178,7 +178,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
         ))}</div>}
       </div>
 
-      <p className="hint legend">Circles show whose survey each resort fits best. {isOwner ? "👍 and 👎 come from the crew. You make the call." : `Like up to 3 resorts and veto one. ${owner} makes the call.`}</p>
+      {!isOwner && <p className="hint legend">Like up to 3, veto one.</p>}
       {voteMsg && <p className="hint" role="alert">{voteMsg}</p>}
       {!isOwner && !mine && <p className="hint">Answer the survey to like or veto resorts.</p>}
       <ol className="rank">{list.map((x: any, i: number) => {

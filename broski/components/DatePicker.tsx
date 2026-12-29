@@ -87,7 +87,7 @@ export function WindowPicker({ value, onChange }: { value: Window; onChange: (w:
     <div className="dp">
       <Seg value={tab} onChange={setTab} />
       {tab === "flex" ? (
-        <><div className="hint">Which months could work?</div><MonthChips months={months} value={value.months || []} onChange={(v) => onChange({ months: v })} /></>
+        <MonthChips months={months} value={value.months || []} onChange={(v) => onChange({ months: v })} />
       ) : (
         <Calendar months={months} multi={false} ranges={value.from && value.to ? [[value.from, value.to]] : []} onChange={(r) => onChange(r[0] ? { from: r[0][0], to: r[0][1] } : {})} />
       )}

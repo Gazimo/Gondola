@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Stop = { title: string; text: string; icon: React.ReactNode };
 type Pt = [number, number];
-type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[] };
+type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[]; trail?: boolean };
 
 // Piste-map style: sky, a hazy far range, a big mountain with a sunlit face and a shaded face,
 // snow, trees and coloured pistes, and the lift line climbing it with four stations.
@@ -23,8 +23,9 @@ const trees = (xy: Pt[], k = 1) => xy.map(([x, y], i) => (
 
 const PHONE: Layout = {
   w: 360, h: 700,
-  pts: [[46, 630], [94, 450], [142, 270], [190, 96]],
-  side: ["r", "r", "r", "b"],
+  pts: [[190, 112], [96, 290], [250, 460], [104, 632]],
+  side: ["l", "r", "l", "r"],
+  trail: true,
   art: (<>
     {DEFS("p")}
     <rect width="360" height="700" fill="url(#psky)" />
@@ -37,11 +38,8 @@ const PHONE: Layout = {
     <path d="M70 330 l18 -30 M40 400 l22 -34 M270 330 l-14 -26 M310 420 l-16 -30" stroke="#6E90B3" strokeWidth="2" strokeLinecap="round" opacity=".6" />
     {piste("M196 102 C240 205 300 262 250 340 C200 418 300 480 250 560 C214 620 250 660 236 700", "#D9433B")}
     {piste("M198 104 C268 210 334 300 320 410 C310 500 346 580 340 700", "#2F6FD1")}
-    {piste("M184 106 C130 220 70 290 50 400 C36 480 22 560 14 640", "#1F2328", 3)}
     <path d="M-10 700 L-10 626 C80 596 200 650 370 602 L370 700 Z" fill="url(#psnow)" />
     {trees([[16, 596], [30, 602], [300, 584], [316, 578], [332, 588], [346, 582], [200, 520], [214, 526], [280, 470], [294, 464]])}
-    {[[1 / 6], [0.5], [5 / 6]].map(([t], i) => { const x = 46 + (190 - 46) * t, y = 630 + (96 - 630) * t; return <path key={i} d={`M${x} ${y} l0 ${24 - 10 * t} M${x - 7} ${y + 4} l14 0`} stroke="#1F2328" strokeWidth="2.5" strokeLinecap="round" />; })}
-    <path d="M46 630 L190 96" stroke="#1F2328" strokeWidth="2.5" strokeLinecap="round" />
   </>),
 };
 const WIDE: Layout = {
@@ -77,19 +75,43 @@ function along(pts: Pt[], p: number): Pt {
   return pts[pts.length - 1];
 }
 
+// A smooth line through the stations (Catmull-Rom), as an SVG path and as points to move along.
+function curve(pts: Pt[]) {
+  const out: Pt[] = [];
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p2[0]} ${p2[1]}`;
+    for (let k = 0; k <= 20; k++) {
+      const t = k / 20, u = 1 - t;
+      out.push([u * u * u * p1[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p2[0], u * u * u * p1[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p2[1]]);
+    }
+  }
+  return { d, out };
+}
+
 function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; cls: string }) {
   const n = stops.length;
-  const [cx, cy] = along(L.pts, p);
+  const c = L.trail ? curve(L.pts) : null;
+  const [cx, cy] = c ? along(c.out, p) : along(L.pts, p);
   const pct = (x: number, y: number) => ({ left: `${(x / L.w) * 100}%`, top: `${(y / L.h) * 100}%` });
   return (
     <div className={`rm ${cls}`} style={{ aspectRatio: `${L.w} / ${L.h}` }}>
-      <svg viewBox={`0 0 ${L.w} ${L.h}`} preserveAspectRatio="none" aria-hidden>{L.art}</svg>
+      <svg viewBox={`0 0 ${L.w} ${L.h}`} preserveAspectRatio="none" aria-hidden>{L.art}
+        {c && <>
+          <path d={c.d} fill="none" stroke="#FFFFFF" strokeWidth="9" strokeLinecap="round" opacity=".85" />
+          <path d={c.d} fill="none" stroke="#1F2328" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 9" opacity=".45" />
+          <path d={c.d} fill="none" stroke="#F07A3E" strokeWidth="5" strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
+        </>}
+      </svg>
       {stops.map((s, i) => (
         <div key={s.title} className={`rs rs-s${L.side[i]}${p >= (i / (n - 1)) * 0.95 ? " on" : ""}`} style={pct(...L.pts[i])}>
           <span className="rs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{s.icon}</svg></span>
           <span className="rs-t"><b>{s.title}</b><span>{s.text}</span></span>
         </div>
       ))}
+      {c ? <span className="rm-dot" style={pct(cx, cy)} aria-hidden /> :
       <svg className="rm-cab" viewBox="0 0 40 46" style={pct(cx, cy)} aria-hidden>
         <g stroke="var(--edge)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
           <path d="M20 1 L20 13" fill="none" />
@@ -97,7 +119,7 @@ function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; c
           <rect x="9" y="19" width="9" height="8" rx="2" fill="#CFE6F5" />
           <rect x="22" y="19" width="9" height="8" rx="2" fill="#CFE6F5" />
         </g>
-      </svg>
+      </svg>}
     </div>
   );
 }

@@ -31,7 +31,7 @@ function PrioFace({ k, v }: { k: string; v: number }) {
   return <i className="pf" style={{ ["--s" as any]: 0.75 + v * 0.17 }} aria-hidden="true" key={e + v}>{e}</i>;
 }
 
-function HomePicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+export function HomePicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
   const cur = homeAirport(value);
   return (
     <div className="q"><label htmlFor="f-home">Where does the crew fly from?</label>
@@ -94,7 +94,7 @@ export function Setup({ store, flat }: { store: TripStore; flat?: boolean }) {
   const d = store.trip.details;
   const save = (patch: any) => store.updateDetails((x) => ({ ...x, ...patch }));
   const set = hasWindow(d);
-  const [startOpen] = useState(!set || !d.home);
+  const [startOpen] = useState(!set);
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const open = () => { if (ref.current) ref.current.open = true; };
@@ -102,23 +102,100 @@ export function Setup({ store, flat }: { store: TripStore; flat?: boolean }) {
     return () => window.removeEventListener("gondola:setup", open);
   }, []);
   const body = (<>
-      <div className="q"><div className="lbl">When could the trip happen?</div>
-        <div className="hint">Pick months, or exact dates. Next, everyone marks when they&apos;re free, and Gondola shows where you overlap.</div>
+      <div className="q">{!flat && <div className="lbl">When could the trip happen?</div>}
         <WindowPicker value={d.window || {}} onChange={(w) => save({ window: w })} />
       </div>
-      <HomePicker value={d.home || ""} onChange={(home) => save({ home })} />
     </>);
   return (
     flat ? <div className="panel setup" id="setup">{body}</div> :
     <details className="panel setup" id="setup" ref={ref} open={startOpen || undefined}>
-      <summary><b>Trip setup</b> <span className="hint">· {windowLabel(d) || "no dates yet"} · {homeAirport(d.home || "")?.code || "no home airport yet"}</span></summary>
+      <summary><b>Trip dates</b> <span className="hint">· {windowLabel(d) || "no dates yet"}</span></summary>
       {body}
     </details>
   );
 }
 
-export default function Survey({ store, noSetup }: { store: TripStore; noSetup?: boolean }) {
+// First answers come one question per screen, like a booking app: big choices, a progress bar,
+// Back and Next. Once saved, the full form below is there to change anything.
+function Stepper({ value, onChange, min, max, step, fmt }: { value: number; onChange: (v: number) => void; min: number; max: number; step: number; fmt: (v: number) => string }) {
+  return (
+    <div className="stepper">
+      <button type="button" aria-label="Less" disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>−</button>
+      <b>{fmt(value)}</b>
+      <button type="button" aria-label="More" disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>+</button>
+    </div>
+  );
+}
+function Tiles({ list, value, onChange, multi, max }: { list: any[]; value: any; onChange: (v: any) => void; multi?: boolean; max?: number }) {
+  return (
+    <div className="tiles">
+      {list.map((o) => {
+        const on = multi ? (value as any[]).includes(o.v) : value === o.v;
+        const full = multi && max && !on && (value as any[]).length >= max;
+        return (
+          <button type="button" key={String(o.v)} className={"tile" + (on ? " on" : "")} aria-pressed={on} disabled={!!full}
+            onClick={() => onChange(multi ? (on ? value.filter((x: any) => x !== o.v) : [...value, o.v]) : o.v)}>
+            {o.e && <i>{o.e}</i>}<span>{o.l}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }) {
+  const me = store.members.find((m) => m.id === store.meId);
+  const details = store.trip.details;
+  const wdays = useMemo(() => new Set(windowDays(details)), [details]);
+  const wmonths = useMemo(() => windowMonths(details), [details]);
+  const [a, setA] = useState<Answers>(() => clean({ name: me?.name || "", avail: { ranges: [], months: [] } } as any));
+  const set = (k: keyof Answers, v: any) => setA((x) => ({ ...x, [k]: v }));
+  const topPrio = PRIO.filter((p: any) => a.prio[p.k] >= 5).map((p: any) => p.k);
+  const setTop = (keys: string[]) => set("prio", Object.fromEntries(PRIO.map((p: any) => [p.k, keys.includes(p.k) ? 5 : 2])));
+  const [i, setI] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const hasDates = hasWindow(details) || wmonths.length > 0;
+  const steps: { t: string; ok: boolean; body: React.ReactNode }[] = [
+    ...(!me?.name ? [{ t: "What's your name?", ok: !!a.name.trim(), body: <input className="field big" autoFocus value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="Your name" /> }] : []),
+    ...(hasDates ? [{ t: "When are you free?", ok: hasAvail(a.avail), body: <><AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} /><Overlap store={store} a={a} /></> }] : []),
+    { t: "How many nights?", ok: true, body: <Stepper value={a.nights} min={3} max={6} step={1} fmt={(v) => `${v} nights`} onChange={(v) => set("nights", v)} /> },
+    { t: "Your budget, all in", ok: true, body: <><Stepper value={a.budget} min={1000} max={5000} step={100} fmt={eur} onChange={(v) => set("budget", v)} /><p className="flow-sub">Flights, lodging, pass and food</p></> },
+    { t: "Your level", ok: true, body: <Tiles list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /> },
+    { t: "Ski or board?", ok: true, body: <><Tiles list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /><div className="flow-gap" /><Tiles list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></> },
+    { t: "What matters most?", ok: topPrio.length > 0, body: <><Tiles multi max={3} list={PRIO.map((p: any) => ({ v: p.k, l: p.l, e: PRIO_FX[p.k]?.r.slice(-1)[0] }))} value={topPrio} onChange={setTop} /><p className="flow-sub">Pick up to 3</p></> },
+    { t: "Where to sleep?", ok: a.lodging.length > 0, body: <Tiles multi list={LODGING} value={a.lodging} onChange={(v) => set("lodging", v)} /> },
+    { t: "Somewhere new?", ok: true, body: <Tiles list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /> },
+  ];
+  const last = i === steps.length - 1;
+  const toTop = () => requestAnimationFrame(() => document.querySelector(".flow")?.scrollIntoView({ block: "start" }));
+  const s = steps[Math.min(i, steps.length - 1)];
+  const finish = async () => {
+    setBusy(true); setErr("");
+    try { await store.saveAnswers(clean({ ...a, weeks: [] })); track("survey_saved", { first: true, crew: store.members.length }); }
+    catch { setErr("Couldn't save. Try again."); setBusy(false); }
+  };
+  return (
+    <section className="flow" style={{ scrollMarginTop: 72 }}>
+      <div className="flow-bar" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={i + 1}><i style={{ width: `${((i + 1) / steps.length) * 100}%` }} /></div>
+      <h3 className="flow-t">{s.t}</h3>
+      <div className="flow-body">{s.body}</div>
+      {err && <p className="hint">{err}</p>}
+      <div className="actbar flow-nav"><div className="in">
+        {(i > 0 || onBack) && <button type="button" className="btn ghost back" onClick={() => { if (i > 0) { setI(i - 1); toTop(); } else onBack?.(); }}>‹ Back</button>}
+        <div className="main"><button type="button" className="btn" disabled={!s.ok || busy} onClick={() => { if (last) finish(); else { setI(i + 1); toTop(); } }}>{last ? (busy ? "Saving…" : "Done") : "Next"}</button></div>
+      </div></div>
+    </section>
+  );
+}
+
+export default function Survey({ store, noSetup, onBack }: { store: TripStore; noSetup?: boolean; onBack?: () => void }) {
   const mine = store.responses.find((r) => r.userId === store.meId);
+  if (!mine && store.meId) return <SurveyFlow store={store} onBack={onBack} />;
+  return <SurveyForm store={store} noSetup={noSetup} mine={mine} />;
+}
+
+function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: boolean; mine?: Answers & { userId: string } }) {
   const me = store.members.find((m) => m.id === store.meId);
   const details = store.trip.details;
   const wdays = useMemo(() => new Set(windowDays(details)), [details]);
@@ -155,21 +232,19 @@ export default function Survey({ store, noSetup }: { store: TripStore; noSetup?:
   return (
     <section className="sec">
       {isOwner && !noSetup && <Setup store={store} />}
-      {details.stage && details.stage !== "survey" && <div className="editing">The resort is picked. You can still change your answers; they update each resort's match.</div>}
-      {mine && <div className="editing">✏️ <b>Your saved answers.</b> Tweak anything, watch the preview, then hit <b>Update</b>.</div>}
       <form className="sec" onSubmit={save} noValidate>
         <div className="panel">
           <div className="q"><label htmlFor="f-name">Your name</label>
             <input id="f-name" className="field" value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="How the crew knows you" /></div>
           <div className="q"><label htmlFor="f-budget">All-in budget per person</label>
             <input id="f-budget" type="range" min={1000} max={5000} step={50} value={a.budget} onChange={(e) => set("budget", +e.target.value)} />
-            <div className="hint">Flights, lodging, pass, rental and food: <b className="money">{eur(a.budget)}</b></div></div>
+            <div className="hint"><b className="money">{eur(a.budget)}</b></div></div>
           <div className="q"><div className="lbl">Your level</div><Opts list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /></div>
           <div className="q"><div className="lbl">Ski or snowboard?</div><Opts list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /></div>
           <div className="q"><div className="lbl">Gear</div><Opts list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></div>
         </div>
         <div className="panel">
-          <div className="q"><div className="lbl">How much does each of these matter?</div><div className="hint">1 = don&apos;t care, 5 = deal-breaker. Each one is scored from measured data.</div></div>
+          <div className="q"><div className="lbl">How much does each matter?</div></div>
           <div className="prio">
             {PRIO.map((p: any) => (
               <div key={p.k} style={{ display: "contents" }}>
@@ -196,7 +271,7 @@ export default function Survey({ store, noSetup }: { store: TripStore; noSetup?:
           <div className="q"><label htmlFor="f-nights">Trip length</label>
             <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>
               {[3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>
-          <div className="q"><div className="lbl">Where should we sleep?</div><div className="hint">Pick all that work for you.</div><Opts list={LODGING} value={a.lodging} multi onChange={(v) => set("lodging", v.length ? v : a.lodging)} /></div>
+          <div className="q"><div className="lbl">Where should we sleep?</div><Opts list={LODGING} value={a.lodging} multi onChange={(v) => set("lodging", v.length ? v : a.lodging)} /></div>
           <PastTrips store={store} />
           <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /></div>
         </div>

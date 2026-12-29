@@ -10,7 +10,7 @@ import { stillOpen } from "@/lib/booked";
 export function wizardIndex(store: TripStore): number {
   const d = store.trip.details;
   const answered = new Set(store.responses.map((r) => r.userId));
-  const setupDone = hasWindow(d) && !!d.home;
+  const setupDone = hasWindow(d);
   const ts = tripStage(d, store.members, store.responses);
   return d.locked ? (ts.stage === "book" ? 3 : 4) : setupDone ? (answered.size ? 2 : 1) : 0;
 }

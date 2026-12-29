@@ -32,11 +32,10 @@ describe("what we booked", () => {
   });
   it("renders the checklist and the open items", () => {
     const t = text(renderToStaticMarkup(createElement(Bookings, { store: store() })));
-    expect(t).toContain("What we booked");
-    expect(t).toContain("Still open: Sam's flight · Lodging · Ski passes for everyone");
-    expect(t).toContain("Confirmation K7Q2PX");
-    expect(t).toContain("by Max · for the crew");
-    expect(t).toContain("I booked my flight");
+    expect(t).toContain("Flight 2 of 3 booked");
+    expect(t).toContain("Lodging Not booked yet");
+    expect(t).toContain("Car Booked by Max · EUR 390");
+    expect(t).toContain("Ski pass Not booked yet");
   });
   it("costs include booked items once, marked as coming from bookings", () => {
     const t = text(renderToStaticMarkup(createElement(Costs, { store: store() })));

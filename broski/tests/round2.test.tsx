@@ -51,7 +51,7 @@ describe("answers", () => {
 describe("screens", () => {
   it("riders can like and veto, and see who fits best", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));
-    expect(t).toContain("Like up to 3 resorts and veto one");
+    expect(t).toContain("Like up to 3, veto one");
     expect(t).toContain("Best fit for");
     expect(t).not.toContain("Top 3 for");
     expect(t).toContain("Crew answers");
@@ -59,7 +59,6 @@ describe("screens", () => {
   });
   it("the captain sees the crew's likes and makes the call", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1") })));
-    expect(t).toContain("You make the call");
     expect(t).toMatch(/Liked by/);
     expect(t).toContain("Lock this resort");
   });
@@ -71,7 +70,6 @@ describe("screens", () => {
     const t = text(renderToStaticMarkup(createElement(Survey, { store: store({}, "m2") })));
     expect(t).toContain("When can you go?");
     expect(t).toContain("Flexible");
-    expect(t).toContain("Pick all that work for you");
   });
   it("the crew answers table has one row per rider", () => {
     const h = renderToStaticMarkup(createElement(CrewAnswers, { store: store({}) }));

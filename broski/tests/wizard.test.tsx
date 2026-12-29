@@ -10,7 +10,8 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
 
 describe("step-by-step flow", () => {
   it("knows which step the trip has reached", () => {
-    expect(wizardIndex(store({ weeks: [], home: "" }, []))).toBe(0);
+    expect(wizardIndex(store({ weeks: [], home: "", window: {} }, []))).toBe(0);
+    expect(wizardIndex(store({ home: "" }, []))).toBe(1); // no home airport needed: Tel Aviv by default
     expect(wizardIndex(store({ weeks: ["2027-02-13"], home: "TLV" }, []))).toBe(1);
     expect(wizardIndex(store({ weeks: ["2027-02-13"], home: "TLV" }))).toBe(2);
     expect(wizardIndex(store({ weeks: ["2027-02-13"], home: "TLV", locked: "serfaus-fiss-ladis-at", week: "2027-02-13" }))).toBeGreaterThanOrEqual(3);

@@ -5,6 +5,7 @@ import { fareFor, homeAirport, byId, groupParams, pickWeek, rankResorts, weekLab
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { useFares } from "@/lib/useFares";
+import { AirportPicker } from "./AirportPicker";
 
 const LIFTS_OPEN = 8.5, LIFTS_CLOSE = 16.5;
 const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
@@ -31,7 +32,7 @@ export default function Travel({ store }: { store: TripStore }) {
   const out = week, back = week ? addDays(week, nights) : "";
   const people = Math.max(1, store.members.length);
   const home = d.home || "TLV";
-  const fares = useFares(d.home, week);
+  const fares = useFares(d.home || "TLV", week);
   const gateways = useMemo(() => (r ? AIRPORTS.map((a: any) => ({ ...a, hours: driveHours(haversine(r.lat, r.lon, a.lat, a.lon)), fare: fareFor(home, a.code)?.amount || 0, live: fareFor(home, a.code) }))
     .filter((a: any) => a.hours <= 4).sort((a: any, b: any) => a.hours - b.hours).slice(0, 5) : []), [r, home, fares.ver]); // eslint-disable-line
   const [ap, setAp] = useState<string>(gateways[0]?.code || "");
@@ -52,6 +53,10 @@ export default function Travel({ store }: { store: TripStore }) {
   return (
     <section className="sec">
       <p className="lede">{d.locked ? "Locked" : "Top pick so far"}: <b>{r.label}</b>{week ? ` · ${weekLabel(week, nights)}` : ""} · {people} people.</p>
+      <details className="homeline">
+        <summary>Flying from <b>{homeAirport(home)?.city || home} ({home})</b> · Change</summary>
+        <AirportPicker id="f-home" value={d.home || ""} onChange={(c) => c && store.updateDetails((x) => ({ ...x, home: c }))} />
+      </details>
 
       <div className="panel">
         <h3>✈️ Which airport gives the most ski days?</h3>
@@ -70,7 +75,7 @@ export default function Travel({ store }: { store: TripStore }) {
           {gw?.live?.live && gw.live.link && <a className="btn small" href={gw.live.link} target="_blank" rel="noopener noreferrer" onClick={() => track("fare_link_opened", { gw: gw.code })}>See the {eur(gw.fare)} fare</a>}
           {links.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer" aria-label={`Search ${l}`}>{l}</a>)}
         </div>
-        {!links.length && <p className="hint">Real fare searches show up here once there&apos;s a week to search for{d.home ? "" : " and a home airport"}. The captain sets both in Survey → Trip setup.</p>}
+        {!links.length && <p className="hint">Fare searches show up here once the week is set.</p>}
         <p className="src">{fares.n ? "Fares marked \"return from\" are the cheapest that travellers found in the last few days for that month (Travelpayouts); the rest, and drive times, are estimates from distance" : "Fares and drive times are estimates from distance"}{homeAirport(home) ? ` from ${homeAirport(home)!.city || home}` : ""}. The search buttons show real prices. An earlier landing often beats a cheaper fare.</p>
       </div>
 

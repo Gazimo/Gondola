@@ -120,24 +120,26 @@ export default function TripApp(props: Props) {
   const waNudge = store.live && inviteUrl ? <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(nudge)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("nudge_whatsapp", { stage: reached })}>{store.members.length < 2 ? "Invite on WhatsApp" : "Nudge on WhatsApp"}</a> : null;
 
   // One screen per step: a title, what to do, the step's content, and one main button at the bottom.
+  // While a rider answers for the first time, the survey's own Back and Next take the bottom bar.
+  const flowing = !!store.loaded && !!store.meId && !mine && ((step === 1 && (!isOwner || invited)) || (step === 0 && !isOwner));
   let kicker = "", title = "", lead = "", body: React.ReactNode = null, act: React.ReactNode = null;
   const answered = new Set(store.responses.map((r) => r.userId));
   if (!store.loaded) { title = "Loading the trip…"; }
   else if (step === 0) {
     kicker = "Station 1 · Base camp";
     if (isOwner) {
-      title = "Let's set up the trip"; lead = "Pick when the trip could happen and your home airport. Then invite the crew.";
+      title = "When could you go?"; lead = "";
       body = <Setup store={store} flat />;
       act = reached > 0 ? <button className="btn" type="button" onClick={() => toStep(1)}>Next: invite the crew</button>
-        : <><p className="why">Pick months or dates, and your home airport</p><button className="btn" type="button" disabled>Continue</button></>;
+        : <button className="btn" type="button" disabled>Next: invite the crew</button>;
     } else {
-      title = `${captain} is setting up the trip`; lead = "You can answer the survey now, dates included.";
+      title = `${captain} is picking dates`; lead = "";
       body = <Survey store={store} noSetup />;
     }
   } else if (step === 1 && isOwner && !mine && !invited) {
     kicker = "Station 2 · Gather the crew";
     title = "Invite the crew";
-    lead = "Send your friends the trip link. Each one joins and answers a 2-minute survey, and you'll see them land here.";
+    lead = "";
     const others = store.members.filter((m) => m.id !== store.meId);
     const waInvite = `Ski trip "${store.trip.name}" 🏂 Join the crew and answer the 2-minute survey so we can pick a resort: ${inviteUrl}`;
     body = <div className="panel invite">
@@ -153,37 +155,36 @@ export default function TripApp(props: Props) {
         {store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}{m.role === "owner" ? " · captain" : ""}</span><span className="tag ok">Joined</span></li>)}
         {!others.length && <li className="inv-wait"><span className="av">?</span><span className="grow">Your friends show up here as they join</span></li>}
       </ul>
-      <p className="hint">You don&apos;t have to wait for them. Fill in your own answers next, and the link keeps working.</p>
     </div>;
     act = <button className="btn" type="button" onClick={doneInviting}>{others.length ? "Next: your own answers" : "Skip for now, invite later"}</button>;
   } else if (step === 1) {
     kicker = "Station 2 · Gather the crew";
-    title = isOwner ? (mine ? "Get everyone's answers" : "Your own answers") : mine ? "You're in" : "Answer the survey";
-    lead = isOwner ? (mine ? "Each rider answers a 2-minute survey. You don't have to wait for everyone." : "Your 2-minute survey, same as the crew's. You'll see their answers come in above.") : mine ? `${captain} picks the resort from everyone's answers. You can still change yours.` : "Two minutes. Your answers shape which resort fits the crew.";
-    body = <>
+    title = isOwner ? (mine ? "Get everyone's answers" : "Your answers") : mine ? "You're in" : "Your answers";
+    lead = "";
+    body = !mine ? <Survey store={store} noSetup onBack={() => toStep(0)} /> : <>
       <div className="panel">
         <h2>{answered.size} of {store.members.length} answered</h2>
         <div className="meter" role="progressbar" aria-label="Answers in" aria-valuemin={0} aria-valuemax={store.members.length} aria-valuenow={answered.size}><i style={{ width: `${store.members.length ? (answered.size / store.members.length) * 100 : 0}%` }} /></div>
         <ul className="wholist">{store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}{m.role === "owner" ? " · captain" : ""}</span>{answered.has(m.id) ? <span className="tag ok">✓ Answered</span> : <span className="tag wait">Not yet</span>}</li>)}</ul>
         {waNudge && <div className="row">{waNudge}{isOwner && <button className="btn ghost" type="button" onClick={invite}>{copied ? "Link copied ✓" : "Copy invite link"}</button>}</div>}
       </div>
-      {mine ? <details className="panel"><summary><b>Your answers</b></summary><Survey store={store} noSetup /></details> : <Survey store={store} noSetup />}
+      <details className="panel"><summary><b>Your answers</b></summary><Survey store={store} noSetup /></details>
     </>;
     act = reached >= 2 || mine ? <button className="btn" type="button" onClick={() => toStep(2)}>{isOwner ? "Pick the resort now" : "See the best fits"}</button> : null;
   } else if (step === 2) {
     kicker = "Station 3 · Captain's call";
     title = d.locked ? `${resortName} it is` : isOwner ? "Pick the resort" : `${captain} is picking the resort`;
-    lead = d.locked ? `${d.week ? weekLabel(d.week, tripNights(store.responses)) + ". " : ""}${isOwner ? "You picked it" : `${captain} picked it`} from the crew's surveys. Booking is open for everyone.` : isOwner ? "The best fits for your crew, from everyone's answers. Lock one; no need to wait for anyone." : "Nothing to do right now. Here's how the resorts stack up for the crew.";
+    lead = d.locked && d.week ? weekLabel(d.week, tripNights(store.responses)) : "";
     body = <Ranking store={store} bare />;
     act = d.locked ? <button className="btn" type="button" onClick={() => toStep(3)}>Start booking</button> : null;
   } else if (step === 3) {
     kicker = "Station 4 · Lock it in";
-    title = "Book the trip"; lead = open.length ? "" : "Everything is booked. Nice work, crew.";
+    title = open.length ? "Book the trip" : "All booked"; lead = "";
     body = <Bookings store={store} />;
     act = <button className={open.length ? "btn ghost" : "btn"} type="button" onClick={() => toStep(4)}>{open.length ? "Skip to the trip page" : "On to the trip"}</button>;
   } else {
     kicker = "Station 5 · Send it";
-    if (ts.stage === "after") { title = "Welcome back"; lead = "Settle up so nobody has to chase anyone."; body = <Costs store={store} />; }
+    if (ts.stage === "after") { title = "Welcome back"; lead = ""; body = <Costs store={store} />; }
     else {
       title = ts.daysToGo != null && ts.daysToGo > 0 ? `${ts.daysToGo} day${ts.daysToGo === 1 ? "" : "s"} to go` : "Enjoy the trip!";
       lead = `${resortName || store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""}`;
@@ -253,13 +254,13 @@ export default function TripApp(props: Props) {
           </>
         ) : (
           <>
-            <div className="wzh"><p className="kicker">{kicker}</p><h2 className="pt">{title}</h2>{lead && <p className="lead">{lead}</p>}</div>
+            <div className="wzh"><h2 className="pt">{title}</h2>{lead && <p className="lead">{lead}</p>}</div>
             {body}
           </>
         )}
       </main>
 
-      {!page && (act || step > 0) && (
+      {!page && (act || step > 0) && !flowing && (
         <div className="actbar"><div className="in">
           {step > 0 && <button className="btn ghost back" type="button" onClick={() => toStep(step - 1)} aria-label={`Back to step ${step}: ${STEPS[step - 1]}`}>‹ Back</button>}
           <div className="main">{act}</div>
