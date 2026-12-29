@@ -220,13 +220,9 @@ export default function TripApp(props: Props) {
             : <details className="menu"><summary aria-label="More: all resorts, your survey answers"><i className="av">M</i></summary><div className="pop">{more}</div></details>}
         </div>
         {!page && <div ref={hero}><Climb step={step} reached={reached} open={canOpen} onGo={toStep} /></div>}
-        {!store.live && !tour && <span className="banner">Demo crew · changes stay in this tab</span>}
+        {!store.live && !tour && <div className="exbar"><span>Example trip</span><Link href="/login?next=/new">Start your own →</Link></div>}
         {!page && <div className="tn"><h1>{resortName || store.trip.name}</h1>
           <span className="hint">{resortName ? `${store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""} · ${riders}` : `${riders} · planning`}</span></div>}
-        {!store.live && !tour && step === reached && !page && (
-          <div className="guide"><span>You&apos;re <b>Max</b>, the captain. Leo and Sam already answered. Follow the gondola: each step has one main button.</span>
-            <Link className="btn ghost small" href="/login?next=/new">Start a real trip</Link></div>
-        )}
         {store.peers.length > 0 && !page && (
           <div className="online"><span className="dot" />
             <span>{store.peers.length === 1 ? "Online now" : `${store.peers.length} online now`}</span>

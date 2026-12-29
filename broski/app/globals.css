@@ -1202,3 +1202,5 @@ body{margin:0}
 .rm-phone .rs-t span{font-size:14px;color:#3F4650}
 .rs:not(.on) .rs-t{opacity:.78}
 .rs .rs-t{transition:opacity .35s}
+.exbar{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;padding:8px 12px;border-radius:10px;background:var(--chip);color:var(--muted)}
+.exbar a{color:var(--accent);font-weight:600;text-decoration:none}
