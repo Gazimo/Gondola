@@ -30,7 +30,7 @@ export default async function Home() {
           <p className="land-sub">Everyone answers. Gondola finds the resort that works for the whole crew.</p>
           <div className="land-cta">
             <Link className="btn" href={start}>{startLabel}</Link>
-            <Link className="btn ghost" href="/tour">▶ 1-min tour</Link>
+            {hasSupabase && <Link className="land-ex" href="/demo">See an example trip →</Link>}
           </div>
         </div>
         <HeroPeaks />

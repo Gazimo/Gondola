@@ -1123,3 +1123,5 @@ body{margin:0}
 }
 .land-end{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:8px}
 .land-end .btn{min-height:50px;padding-inline:28px;font-size:16px}
+.land-cta{flex-direction:column;align-items:flex-start;gap:12px}
+.land-ex{color:var(--ink);font-weight:600;font-size:15px;text-underline-offset:3px}
