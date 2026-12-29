@@ -36,7 +36,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   let say = "", act: [string, () => void] | null = null;
   if (!store.loaded) { say = "Loading the trip…"; }
   else if (stage === 0) {
-    if (isOwner) { say = "Start here: pick when the trip could happen and your home airport. Then invite the crew."; act = ["Set up the trip", () => go("survey", true)]; }
+    if (isOwner) { say = "Start here: pick when the trip could happen, then invite the crew."; act = ["Set up the trip", () => go("survey", true)]; }
     else { say = `${owner} is setting up the trip. You can answer the survey now, dates included.`; act = answered.has(store.meId || "") ? null : ["Answer the survey", () => go("survey")]; }
   } else if (stage < 3) {
     if (!answered.has(store.meId || "")) { say = "Answer the 2-minute survey. Your answers shape which resort fits."; act = ["Answer the survey", () => go("survey")]; }

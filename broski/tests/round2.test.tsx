@@ -5,7 +5,7 @@ import { clean, overlap, windowDays, groupParams, pickWeek, cleanAvail } from ".
 import Ranking from "../components/Ranking";
 import Survey from "../components/Survey";
 import CrewAnswers from "../components/CrewAnswers";
-import HomeField from "../components/HomeField";
+import Travel from "../components/Travel";
 import { DEMO_TRIP, DEMO_MEMBERS, DEMO_RESPONSES } from "../lib/demo";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
@@ -75,9 +75,9 @@ describe("screens", () => {
     const h = renderToStaticMarkup(createElement(CrewAnswers, { store: store({}) }));
     expect((h.match(/<tr>/g) || []).length).toBe(1 + DEMO_RESPONSES.length);
   });
-  it("the new-trip form starts with Tel Aviv", () => {
-    const h = renderToStaticMarkup(createElement(HomeField));
-    expect(h).toContain('value="TLV"'); expect(h).toContain("Tel Aviv (TLV)");
+  it("with no home airport set, Flights says Tel Aviv and offers a change", () => {
+    const t = text(renderToStaticMarkup(createElement(Travel, { store: store({ home: "" }) })));
+    expect(t).toContain("Flying from Tel Aviv (TLV) · Change");
   });
 });
 

@@ -70,7 +70,7 @@ export default function TripApp(props: Props) {
     const prev = seen.current;
     seen.current = { reached, mine, open: open.length };
     if (!prev) { if (!tour) setStep(reached); return; }
-    // Setup is done the moment there are dates and a home airport, but the captain may still be
+    // Setup is done the moment there are dates, but the captain may still be
     // picking more months, so setup waits for its own Next button instead of jumping ahead.
     // Likewise a friend answering doesn't pull the captain off the invite screen or their own survey.
     const setupDone = (prev.reached === 0 && step === 0) || (step === 1 && isOwner && !mine);

@@ -31,15 +31,6 @@ function PrioFace({ k, v }: { k: string; v: number }) {
   return <i className="pf" style={{ ["--s" as any]: 0.75 + v * 0.17 }} aria-hidden="true" key={e + v}>{e}</i>;
 }
 
-export function HomePicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
-  const cur = homeAirport(value);
-  return (
-    <div className="q"><label htmlFor="f-home">Where does the crew fly from?</label>
-      <AirportPicker id="f-home" value={value} onChange={(c) => c && onChange(c)} />
-      <div className="hint">{cur ? "Flight costs in the ranking are estimates from this airport. Travel links to real fares once the week is set." : "Type a city or an airport code. It's used for flight cost estimates."}</div>
-    </div>
-  );
-}
 
 // Where the crew's free dates overlap, with this rider's unsaved answer in.
 function Overlap({ store, a }: { store: TripStore; a: Answers }) {
