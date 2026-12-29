@@ -1,5 +1,5 @@
 import Link from "next/link";
-import HeroPeaks from "@/components/HeroPeaks";
+import Route from "@/components/Route";
 import { RESORTS } from "@/lib/engine";
 import { hasSupabase } from "@/lib/supabase/config";
 import { serverClient } from "@/lib/supabase/server";
@@ -33,7 +33,8 @@ export default async function Home() {
             {hasSupabase && <Link className="land-ex" href="/demo">See an example trip →</Link>}
           </div>
         </div>
-        <HeroPeaks />
+        <h2 className="sr-only">How it works</h2>
+        <Route stops={STEPS.map(([title, text, icon]) => ({ title, text, icon }))} />
       </section>
       <div className="wrap land-body">
         {trips.length > 0 && (
@@ -42,17 +43,6 @@ export default async function Home() {
             <div className="triplist">{trips.map((t: any) => <Link className="tripitem" key={t.id} href={`/trip/${t.id}`}>{t.name}<span aria-hidden>→</span></Link>)}</div>
           </section>
         )}
-        <section className="how">
-          <h2>How it works</h2>
-          <ol className="howsteps">
-            {STEPS.map(([t, d, icon], i) => (
-              <li key={t}>
-                <span className="hs-ic" aria-hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{icon}</svg><i>{i + 1}</i></span>
-                <span className="hs-t"><b>{t}</b><span>{d}</span></span>
-              </li>
-            ))}
-          </ol>
-        </section>
         <div className="land-end">
           <Link className="btn" href={start}>{startLabel}</Link>
           <span className="hint">Free. No bookings, no ads.</span>
