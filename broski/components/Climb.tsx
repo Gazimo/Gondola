@@ -2,7 +2,6 @@
 // The trip's progress as a drawing: a gondola climbs the mountain, one station per step.
 // Stations the trip has reached can be tapped to go back to them.
 export const STEPS = ["Setup", "Survey", "Pick", "Book", "Ski"];
-const MSG = ["At the base. Let's get going", "Climbing: gathering the crew", "Halfway up: the captain's call", "Almost at the top: booking", "Summit! Time to ski"];
 const pt = (i: number) => ({ x: (36 + i * 82.5) / 4, y: (150 - i * 25) / 1.76 });
 
 export default function Climb({ step, reached, open, onGo }: { step: number; reached: number; open: (i: number) => boolean; onGo: (i: number) => void }) {
@@ -20,7 +19,6 @@ export default function Climb({ step, reached, open, onGo }: { step: number; rea
         </g>
       </svg>
       <div className="sun" aria-hidden="true" />
-      <div className="msg">{MSG[step]}</div>
       <div className="cabin" aria-hidden="true" style={{ left: `${c.x}%`, top: `${c.y}%` }}>
         <svg viewBox="0 0 42 50"><g stroke="#1F2328" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"><path vectorEffect="non-scaling-stroke" d="M21 0v12" fill="none" /><rect x="5" y="12" width="32" height="30" rx="7" fill="#F07A3E" /><rect x="10" y="18" width="9" height="9" rx="2" fill="#CFE6F5" /><rect x="23" y="18" width="9" height="9" rx="2" fill="#CFE6F5" /><path vectorEffect="non-scaling-stroke" d="M5 33h32" fill="none" /></g></svg>
       </div>

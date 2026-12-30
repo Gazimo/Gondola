@@ -4,11 +4,16 @@ import { RESORTS } from "@/lib/engine";
 import { hasSupabase } from "@/lib/supabase/config";
 import { serverClient } from "@/lib/supabase/server";
 import AccountMenu from "@/components/AccountMenu";
+import TripsList, { type TripRow } from "@/components/TripsList";
 
 export default async function Home() {
   const sb = await serverClient();
   const user = sb ? (await sb.auth.getUser()).data.user : null;
-  const trips = sb && user ? (await sb.from("trips").select("id,name").order("created_at", { ascending: false })).data || [] : [];
+  let trips: TripRow[] = [];
+  if (sb && user) {
+    const full = await sb.from("trips").select("id,name,created_at,details,trip_members(display_name)").order("created_at", { ascending: false });
+    trips = (full.error ? (await sb.from("trips").select("id,name").order("created_at", { ascending: false })).data : full.data) as TripRow[] || [];
+  }
   const start = hasSupabase ? (user ? "/new" : "/login?next=/new") : "/demo";
   const startLabel = hasSupabase ? "Start a trip" : "Try the demo";
   const STEPS: [string, string, React.ReactNode][] = [
@@ -37,12 +42,7 @@ export default async function Home() {
         <Route stops={STEPS.map(([title, text, icon]) => ({ title, text, icon }))} />
       </section>
       <div className="wrap land-body">
-        {trips.length > 0 && (
-          <section className="panel">
-            <h3>Your trips</h3>
-            <div className="triplist">{trips.map((t: any) => <Link className="tripitem" key={t.id} href={`/trip/${t.id}`}>{t.name}<span aria-hidden>→</span></Link>)}</div>
-          </section>
-        )}
+        <TripsList trips={trips} />
         <div className="land-end">
           <Link className="btn" href={start}>{startLabel}</Link>
           <span className="hint">Free. No bookings, no ads.</span>

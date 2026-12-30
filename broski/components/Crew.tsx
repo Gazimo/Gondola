@@ -34,7 +34,7 @@ function rememberLink(path: string, url: string) {
   const v = { url, exp: Date.now() + 23 * 3600e3 };
   signed.set(path, v); try { localStorage.setItem(`gondola-img:${path}`, JSON.stringify(v)); } catch {}
 }
-function useImage(src?: string) {
+export function useImage(src?: string) {
   const [url, setUrl] = useState<string | undefined>(src && !src.startsWith("sb:") ? src : undefined);
   useEffect(() => {
     if (!src) { setUrl(undefined); return; }
@@ -69,6 +69,12 @@ function Snow({ layer, seed }: { layer: "back" | "front"; seed: string }) {
       })}
     </svg>
   );
+}
+
+// A rider's face: their card photo when they made one, else their initial.
+export function Face({ src, name }: { src?: string; name: string }) {
+  const url = useImage(src && (/^https:\/\//.test(src) || src.startsWith("sb:")) ? src : undefined);
+  return url ? <img className="av face" src={url} alt="" /> : <i className="av">{(name || "?")[0]?.toUpperCase()}</i>;
 }
 
 export function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit: () => void; mine?: boolean }) {

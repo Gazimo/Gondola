@@ -127,21 +127,15 @@ function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; c
 export default function Route({ stops }: { stops: Stop[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [p, setP] = useState(0);
+  // The trail draws itself once, when the mountain comes into view, so every step is seen.
   useEffect(() => {
     const el = ref.current; if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setP(1); return; }
-    let raf = 0;
-    const on = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const r = el.getBoundingClientRect(), vh = window.innerHeight;
-        setP(Math.max(0, Math.min(1, (vh * 0.85 - r.top - r.height * 0.15) / (r.height * 0.75))));
-      });
-    };
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
-    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
+    let raf = 0, t0 = 0;
+    const run = (t: number) => { if (!t0) t0 = t; const k = Math.min(1, (t - t0) / 2600); setP(1 - Math.pow(1 - k, 2)); if (k < 1) raf = requestAnimationFrame(run); };
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); raf = requestAnimationFrame(run); } }, { threshold: 0.35 });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
   }, []);
   return (
     <div className="route" ref={ref}>

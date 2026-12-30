@@ -142,21 +142,21 @@ export default function TripApp(props: Props) {
     lead = "";
     const others = store.members.filter((m) => m.id !== store.meId);
     const waInvite = `Ski trip "${store.trip.name}" 🏂 Join the crew and answer the 2-minute survey so we can pick a resort: ${inviteUrl}`;
-    body = <div className="panel invite">
-      <div className="inv-acts">
-        {inviteUrl
-          ? <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(waInvite)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("invite_whatsapp", { crew: store.members.length })}>Invite on WhatsApp</a>
-          : <button className="btn" type="button" disabled>Invite on WhatsApp</button>}
-        <button className="btn ghost" type="button" onClick={invite} disabled={!inviteUrl}>{copied ? "Link copied ✓" : "Copy invite link"}</button>
-      </div>
-      {inviteUrl && <div className="inv-link" aria-label="Invite link" onCopy={() => track("invite_link_selected", { crew: store.members.length })}>{inviteUrl.replace(/^https?:\/\//, "")}</div>}
-      <h3>{others.length ? `${others.length} joined so far` : "Nobody has joined yet"}</h3>
-      <ul className="wholist">
-        {store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}{m.role === "owner" ? " · captain" : ""}</span><span className="tag ok">Joined</span></li>)}
-        {!others.length && <li className="inv-wait"><span className="av">?</span><span className="grow">Your friends show up here as they join</span></li>}
+    body = <div className="invite2">
+      {inviteUrl
+        ? <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(waInvite)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("invite_whatsapp", { crew: store.members.length })}>Invite on WhatsApp</a>
+        : <button className="btn wa" type="button" disabled>Invite on WhatsApp</button>}
+      {inviteUrl && <div className="linkbox">
+        <span className="inv-link" aria-label="Invite link" onCopy={() => track("invite_link_selected", { crew: store.members.length })}>{inviteUrl.replace(/^https?:\/\//, "")}</span>
+        <button type="button" onClick={invite}>{copied ? "Copied ✓" : "Copy"}</button>
+      </div>}
+      <ul className="wholist slim">
+        {store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}</span><span className="tag ok">Joined</span></li>)}
+        {!others.length && <li className="inv-wait"><span className="av">?</span><span className="grow">Friends show up here as they join</span></li>}
       </ul>
     </div>;
-    act = <button className="btn" type="button" onClick={doneInviting}>{others.length ? "Next: your own answers" : "Skip for now, invite later"}</button>;
+    act = others.length ? <button className="btn" type="button" onClick={doneInviting}>Next: your answers</button>
+      : <button className="quiet" type="button" onClick={doneInviting}>Skip for now</button>;
   } else if (step === 1) {
     kicker = "Station 2 · Gather the crew";
     title = isOwner ? (mine ? "Get everyone's answers" : "Your answers") : mine ? "You're in" : "Your answers";
@@ -199,9 +199,8 @@ export default function TripApp(props: Props) {
   const shut = (e: React.MouseEvent) => { const det = (e.currentTarget as HTMLElement).closest("details"); if (det) det.open = false; };
   const more = (
     <div className="col moremenu">
-      <button type="button" onClick={(e) => { shut(e); toPage("resorts"); }}>All resorts<small>The full comparison</small></button>
-      <button type="button" onClick={(e) => { shut(e); toPage("survey"); }}>My survey answers<small>Change them any time</small></button>
-      {store.live && inviteUrl && <button type="button" onClick={invite}>{copied ? "Link copied ✓" : "Copy invite link"}<small>Send it to the crew</small></button>}
+      <button type="button" className="mrow" onClick={(e) => { shut(e); toPage("survey"); }}>My answers</button>
+      {store.live && inviteUrl && <button type="button" className="mrow" onClick={invite}>{copied ? "Link copied ✓" : "Copy invite link"}</button>}
     </div>
   );
 
@@ -216,7 +215,10 @@ export default function TripApp(props: Props) {
       <header>
         <div className="topbar">
           <Link className="brand" href="/">Gon<span>dola</span></Link>
-          {store.live ? <AccountMenu>{more}<TripMenu store={store} inline /></AccountMenu>
+          <nav className="toptabs" aria-label="Sections, desktop">
+            {TABS.map(([k, l]) => <button key={k} type="button" aria-current={active === k ? "page" : undefined} onClick={() => k === "trip" ? toStep(step) : toPage(k)}>{l}</button>)}
+          </nav>
+          {store.live ? <AccountMenu face={store.members.find((m) => m.id === store.meId)?.card?.avatar}>{more}<TripMenu store={store} inline /></AccountMenu>
             : <details className="menu"><summary aria-label="More: all resorts, your survey answers"><i className="av">M</i></summary><div className="pop">{more}</div></details>}
         </div>
         {!page && <div ref={hero}><Climb step={step} reached={reached} open={canOpen} onGo={toStep} /></div>}

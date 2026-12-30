@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
+import { Face } from "./Crew";
 
 const GOOGLE = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
 // Email sign-in links wait for a custom mail sender (the built-in one sends only a few an hour).
@@ -10,7 +11,7 @@ const EMAIL = process.env.NEXT_PUBLIC_EMAIL_SIGNIN === "1" || !GOOGLE;
 export type U = { name: string; email?: string; anon: boolean };
 
 // The signed-in rider's menu in the top bar: who you are, keep your account on other devices, sign out.
-export default function AccountMenu({ next, initial, children }: { next?: string; initial?: U | null; children?: React.ReactNode }) {
+export default function AccountMenu({ next, initial, children, face }: { next?: string; initial?: U | null; children?: React.ReactNode; face?: string }) {
   const sb = browserClient();
   const [u, setU] = useState<U | null | undefined>(initial);
   const [email, setEmail] = useState("");
@@ -48,10 +49,11 @@ export default function AccountMenu({ next, initial, children }: { next?: string
 
   return (
     <details className="menu" ref={ref}>
-      <summary aria-label={children ? "Your account and trip settings" : "Your account"}><i className="av">{u.name[0]?.toUpperCase()}</i><span className="mname">{u.name}</span></summary>
+      <summary aria-label={children ? "Your account and trip settings" : "Your account"}><Face src={face} name={u.name} /><span className="mname">{u.name}</span></summary>
       <div className="pop">
+        <div className="me"><Face src={face} name={u.name} /><div><b>{u.name}</b><div className="hint">{u.anon ? "Signed in on this device only" : u.email}</div></div></div>
+        <Link className="mrow" href="/">My trips</Link>
         {children}
-        <div><b>{u.name}</b><div className="hint">{u.anon ? "Signed in on this device only" : u.email}</div></div>
         {u.anon && GOOGLE && <button className="btn small" type="button" onClick={linkGoogle}>Keep my trips with Google</button>}
         {u.anon && EMAIL && (
           <form className="col" onSubmit={addEmail}>
@@ -60,8 +62,7 @@ export default function AccountMenu({ next, initial, children }: { next?: string
             <button className={GOOGLE ? "btn ghost small" : "btn small"} type="submit" disabled={!email}>Send me a sign-in link</button>
           </form>
         )}
-        <Link className="btn ghost small" href="/">My trips</Link>
-        <button className="btn ghost small" type="button" onClick={signOut}>Sign out</button>
+        <button className="mrow" type="button" onClick={signOut}>Sign out</button>
         {msg && <div className="hint" role="status">{msg}</div>}
       </div>
     </details>
