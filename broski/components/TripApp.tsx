@@ -31,7 +31,7 @@ export default function TripApp(props: Props) {
   const d = store.trip.details;
   const ts = tripStage(d, store.members, store.responses);
   const reached = wizardIndex(store);
-  const [step, setStep] = useState(props.mode === "demo" && props.tour ? 0 : reached);
+  const [step, setStep] = useState(Math.max(1, props.mode === "demo" && props.tour ? 1 : reached));
   const [page, setPage] = useState<string | null>(null);
   const [slim, setSlim] = useState(false);
   const hero = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export default function TripApp(props: Props) {
     // Setup is done the moment there are dates, but the captain may still be
     // picking more months, so setup waits for its own Next button instead of jumping ahead.
     // Likewise a friend answering doesn't pull the captain off the invite screen or their own survey.
-    const setupDone = (prev.reached === 0 && step === 0) || (step === 1 && isOwner && !mine);
+    const setupDone = step === 1 && isOwner && !mine;
     if (reached > prev.reached && !setupDone) { setStep(reached); setPage(null); window.scrollTo({ top: 0, behavior: "smooth" }); if (reached === 3 && prev.reached < 3) setParty("locked"); }
     if (mine && !prev.mine) setParty("card");
     if (reached >= 3 && prev.open > 0 && open.length === 0) setParty("booked");
@@ -85,7 +85,7 @@ export default function TripApp(props: Props) {
   const toPage = (k: string) => { setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
   // Older parts of the app still say where to go by tab name.
   const go = (t: string, setup?: boolean) => {
-    if (setup) return toStep(0);
+    if (setup) return toStep(1);
     const map: Record<string, number> = { survey: 1, rank: 2, bookings: 3 };
     if (t in map) toStep(map[t]); else toPage(t);
   };
@@ -121,7 +121,7 @@ export default function TripApp(props: Props) {
 
   // One screen per step: a title, what to do, the step's content, and one main button at the bottom.
   // While a rider answers for the first time, the survey's own Back and Next take the bottom bar.
-  const flowing = !!store.loaded && !!store.meId && !mine && ((step === 1 && (!isOwner || invited)) || (step === 0 && !isOwner));
+  const flowing = !!store.loaded && !!store.meId && !mine && (step === 1 && (!isOwner || invited));
   let kicker = "", title = "", lead = "", body: React.ReactNode = null, act: React.ReactNode = null;
   const answered = new Set(store.responses.map((r) => r.userId));
   if (!store.loaded) { title = "Loading the trip…"; }
@@ -161,7 +161,7 @@ export default function TripApp(props: Props) {
     kicker = "Station 2 · Gather the crew";
     title = isOwner ? (mine ? "Get everyone's answers" : "Your answers") : mine ? "You're in" : "Your answers";
     lead = "";
-    body = !mine ? <Survey store={store} noSetup onBack={() => toStep(0)} /> : <>
+    body = !mine ? <Survey store={store} noSetup /> : <>
       <div className="panel">
         <h2>{answered.size} of {store.members.length} answered</h2>
         <div className="meter" role="progressbar" aria-label="Answers in" aria-valuemin={0} aria-valuemax={store.members.length} aria-valuenow={answered.size}><i style={{ width: `${store.members.length ? (answered.size / store.members.length) * 100 : 0}%` }} /></div>
@@ -208,8 +208,8 @@ export default function TripApp(props: Props) {
     <div className="wrap wz">
       <div className={`wzstrip${slim && !page ? " on" : ""}`} aria-hidden={!(slim && !page)}>
         <div className="in">
-          <div className="t">{STEPS[step]}<small>Step {step + 1} of 5 · {resortName || store.trip.name}</small></div>
-          <div className="dots">{STEPS.map((s, i) => <button key={s} type="button" tabIndex={slim ? 0 : -1} className={i === step ? "now" : i < reached ? "done" : ""} disabled={!canOpen(i)} aria-label={`Step ${i + 1}, ${s}`} onClick={() => toStep(i)}><i /></button>)}</div>
+          <div className="t">{STEPS[step]}<small>Step {step} of 4 · {resortName || store.trip.name}</small></div>
+          <div className="dots">{STEPS.map((s, i) => i === 0 ? null : <button key={s} type="button" tabIndex={slim ? 0 : -1} className={i === step ? "now" : i < reached ? "done" : ""} disabled={!canOpen(i)} aria-label={`Step ${i}, ${s}`} onClick={() => toStep(i)}><i /></button>)}</div>
         </div>
       </div>
       <header>
@@ -258,9 +258,9 @@ export default function TripApp(props: Props) {
         )}
       </main>
 
-      {!page && (act || step > 0) && !flowing && (
+      {!page && (act || step > 1) && !flowing && (
         <div className="actbar"><div className="in">
-          {step > 0 && <button className="btn ghost back" type="button" onClick={() => toStep(step - 1)} aria-label={`Back to step ${step}: ${STEPS[step - 1]}`}>‹ Back</button>}
+          {step > 1 && <button className="btn ghost back" type="button" onClick={() => toStep(step - 1)} aria-label={`Back to step ${step - 1}: ${STEPS[step - 1]}`}>‹ Back</button>}
           <div className="main">{act}</div>
         </div></div>
       )}
@@ -269,8 +269,8 @@ export default function TripApp(props: Props) {
         {TABS.map(([k, l]) => (
           <button key={k} type="button" aria-current={active === k ? "page" : undefined} onClick={() => k === "trip" ? toStep(step) : toPage(k)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={TAB_ICONS[k]} /></svg>
-            {k === "trip" && <span className="badge" aria-hidden="true">{step + 1}</span>}
-            {l}{k === "trip" && <span className="sr-only">, step {step + 1} of 5</span>}
+            {k === "trip" && <span className="badge" aria-hidden="true">{step}</span>}
+            {l}{k === "trip" && <span className="sr-only">, step {step} of 4</span>}
           </button>
         ))}
       </div></nav>

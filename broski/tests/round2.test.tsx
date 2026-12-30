@@ -13,9 +13,9 @@ const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&#x27;|&apos;/g,
 const store = (details: any, meId = "m1"): any => ({ live: false, loaded: true, trip: { ...DEMO_TRIP, details: { ...DEMO_TRIP.details, ...details } }, members: DEMO_MEMBERS, responses: DEMO_RESPONSES, expenses: [], meId, peers: [], saveAnswers: async () => {}, updateDetails: async () => {}, updateCard: async () => {}, renameMember: async () => {} });
 
 describe("dates: window, free dates, overlap", () => {
-  it("a window of months gives every day of those months", () => {
+  it("dates come from the whole season ahead, whatever an old trip's window says", () => {
     const d = windowDays({ window: { months: ["2027-02"] } }, NOW);
-    expect(d[0]).toBe("2027-02-01"); expect(d.length).toBe(28);
+    expect(d[0]).toBe("2026-12-26"); expect(d).toContain("2027-02-01"); expect(d).toContain("2027-04-30"); expect(d).not.toContain("2027-05-01");
   });
   it("finds the stretch where most riders can go", () => {
     const r = [

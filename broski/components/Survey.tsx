@@ -222,7 +222,6 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
   const isOwner = me?.role === "owner";
   return (
     <section className="sec">
-      {isOwner && !noSetup && <Setup store={store} />}
       <form className="sec" onSubmit={save} noValidate>
         <div className="panel">
           <div className="q"><label htmlFor="f-name">Your name</label>
@@ -254,7 +253,6 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
         <div className="panel">
           <div className="q"><div className="lbl">When can you go?</div>
             {hasWindow(details) || wmonths.length ? <>
-              <div className="hint">{hasWindow(details) ? `Inside ${store.members.find((m) => m.role === "owner")?.name || "the captain"}'s window: ${windowLabel(details)}.` : "Mark the dates you're free this season."}</div>
               <AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} />
               <Overlap store={store} a={a} />
             </> : <div className="hint">No dates left in the window. Ask the captain to pick new dates.</div>}

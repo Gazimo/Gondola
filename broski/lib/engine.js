@@ -99,14 +99,12 @@ export function seasonMonths(now = new Date(), count = 5) {
 const monthDays = (m) => { const out = []; for (let t = tOf(m + "-01"); isoOf(t).startsWith(m); t += DAY) out.push(isoOf(t)); return out; };
 const rangeDays = (a, b) => { const out = []; for (let t = tOf(a); t <= tOf(b) && out.length < 400; t += DAY) out.push(isoOf(t)); return out; };
 export const hasWindow = (d) => !!(d?.window?.months?.length || (d?.window?.from && d?.window?.to) || tripWeeks(d).length);
-// The days a trip could start on: the captain's months or range. Older trips keep their candidate weeks.
+// The days a trip could start on: the ski season ahead, December to April.
 export function windowDays(details = {}, now = new Date()) {
   const w = details.window || {}, today = isoOf(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  let days = [];
-  if (w.months?.length) days = w.months.filter(isMonth).flatMap(monthDays);
-  else if (isISO(w.from) && isISO(w.to)) days = rangeDays(w.from, w.to);
-  else if (tripWeeks(details).length) days = tripWeeks(details).flatMap((x) => rangeDays(x, addDaysISO(x, 6)));
-  else days = seasonMonths(now).flatMap(monthDays);
+  // Everyone picks from the whole season; the captain no longer sets a window first.
+  void w;
+  const days = seasonMonths(now).flatMap(monthDays);
   return [...new Set(days)].filter((d) => d >= today).sort();
 }
 export function windowMonths(details = {}, now = new Date()) { return [...new Set(windowDays(details, now).map((d) => d.slice(0, 7)))]; }

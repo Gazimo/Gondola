@@ -2,7 +2,8 @@
 // The trip's progress as a drawing: a gondola climbs the mountain, one station per step.
 // Stations the trip has reached can be tapped to go back to them.
 export const STEPS = ["Setup", "Survey", "Pick", "Book", "Ski"];
-const pt = (i: number) => ({ x: (36 + i * 82.5) / 4, y: (150 - i * 25) / 1.76 });
+// Station 1 (Setup) is gone: the four shown are spaced along the same lift line.
+const pt = (i: number) => { const k = Math.max(0, i - 1) / 3; return { x: (36 + k * 330) / 4, y: (150 - k * 100) / 1.76 }; };
 
 export default function Climb({ step, reached, open, onGo }: { step: number; reached: number; open: (i: number) => boolean; onGo: (i: number) => void }) {
   const c = pt(step);
@@ -24,12 +25,13 @@ export default function Climb({ step, reached, open, onGo }: { step: number; rea
       </div>
       <ol>
         {STEPS.map((s, i) => {
+          if (i === 0) return null;
           const p = pt(i); const done = i < reached && i !== step; const now = i === step;
           return (
             <li key={s} className={done ? "done" : now ? "now" : ""} style={{ left: `${p.x}%`, top: `${p.y}%` }}>
               <button type="button" disabled={!open(i)} aria-current={now ? "step" : undefined} onClick={() => onGo(i)}
-                aria-label={`Step ${i + 1} of 5, ${s}${done ? ", done" : now ? ", you are here" : !open(i) ? ", not yet" : ""}`}>
-                <span className="st">{done ? "✓" : i + 1}</span><span className="lb">{s}</span>
+                aria-label={`Step ${i} of 4, ${s}${done ? ", done" : now ? ", you are here" : !open(i) ? ", not yet" : ""}`}>
+                <span className="st">{done ? "✓" : i}</span><span className="lb">{s}</span>
               </button>
             </li>
           );

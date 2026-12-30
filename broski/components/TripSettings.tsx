@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { hasWindow } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { tripStage } from "@/lib/stage";
@@ -10,7 +9,7 @@ import { stillOpen } from "@/lib/booked";
 export function wizardIndex(store: TripStore): number {
   const d = store.trip.details;
   const answered = new Set(store.responses.map((r) => r.userId));
-  const setupDone = hasWindow(d);
+  const setupDone = true; // there is no setup step: a new trip starts at the crew
   const ts = tripStage(d, store.members, store.responses);
   return d.locked ? (ts.stage === "book" ? 3 : 4) : setupDone ? (answered.size ? 2 : 1) : 0;
 }
@@ -22,7 +21,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   const isOwner = me?.role === "owner";
   const owner = store.members.find((m) => m.role === "owner")?.name || "The captain";
   const answered = new Set(store.responses.map((r) => r.userId));
-  const setupDone = hasWindow(d) && !!d.home;
+  const setupDone = true;
   // Set up, surveys come in, the captain locks (nobody waits on the slowest rider), then book, then ski.
   const ts = tripStage(d, store.members, store.responses);
   const stage = d.locked ? (ts.stage === "book" ? 3 : 4) : setupDone ? (answered.size ? 2 : 1) : 0;
