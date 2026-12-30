@@ -132,7 +132,11 @@ export default function Route({ stops }: { stops: Stop[] }) {
     const el = ref.current; if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setP(1); return; }
     let raf = 0, t0 = 0;
-    const run = (t: number) => { if (!t0) t0 = t; const k = Math.min(1, (t - t0) / 2600); setP(1 - Math.pow(1 - k, 2)); if (k < 1) raf = requestAnimationFrame(run); };
+    // Slow on purpose: about 1.8 s between stations, with a short stop at each one.
+    const MOVE = 1800, HOLD = 600, SEGS = 3, T = SEGS * (MOVE + HOLD);
+    const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+    const at = (ms: number) => { const i = Math.min(SEGS - 1, Math.floor(ms / (MOVE + HOLD))), r = ms - i * (MOVE + HOLD); return (i + ease(Math.min(1, r / MOVE))) / SEGS; };
+    const run = (t: number) => { if (!t0) t0 = t; const ms = Math.max(0, Math.min(T, t - t0 - HOLD)); setP(Math.min(1, at(ms))); if (ms < T) raf = requestAnimationFrame(run); };
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); raf = requestAnimationFrame(run); } }, { threshold: 0.35 });
     io.observe(el);
     return () => { io.disconnect(); cancelAnimationFrame(raf); };

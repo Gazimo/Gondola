@@ -1292,3 +1292,7 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
   .wz{padding-bottom:120px}
 }
 @media (min-width:1000px){.actbar .back{min-width:0;width:auto;padding-inline:16px}.toptabs{border:0}}
+@media (min-width:1000px){
+  .land .route{width:clamp(380px,calc((100svh - 120px) / 1.944),440px)}
+  .land h1{font-size:clamp(56px,5.4vw,104px)}
+}
