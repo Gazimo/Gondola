@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Stop = { title: string; text: string; icon: React.ReactNode };
 type Pt = [number, number];
@@ -95,6 +95,20 @@ function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; c
   const n = stops.length;
   const c = L.trail ? curve(L.pts) : null;
   const [cx, cy] = c ? along(c.out, p) : along(L.pts, p);
+  // On the trail, the dot is drawn from the same SVG path as the orange line, in the same frame,
+  // so it sits exactly on the line's tip. Each station lights when the line reaches it.
+  const line = useRef<SVGPathElement>(null), dot = useRef<SVGCircleElement>(null);
+  const [marks, setMarks] = useState<number[] | null>(null);
+  useLayoutEffect(() => {
+    const el = line.current; if (!el) return;
+    const len = el.getTotalLength();
+    setMarks(L.pts.map(([x, y]) => { let best = 0, bd = Infinity; for (let i = 0; i <= 300; i++) { const q = el.getPointAtLength((len * i) / 300); const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; best = i / 300; } } return best; }));
+  }, [c?.d]); // eslint-disable-line
+  useLayoutEffect(() => {
+    const el = line.current, d = dot.current; if (!el || !d) return;
+    const q = el.getPointAtLength(el.getTotalLength() * p);
+    d.setAttribute("cx", String(q.x)); d.setAttribute("cy", String(q.y));
+  }, [p]);
   const pct = (x: number, y: number) => ({ left: `${(x / L.w) * 100}%`, top: `${(y / L.h) * 100}%` });
   return (
     <div className={`rm ${cls}`} style={{ aspectRatio: `${L.w} / ${L.h}` }}>
@@ -102,16 +116,17 @@ function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; c
         {c && <>
           <path d={c.d} fill="none" stroke="#FFFFFF" strokeWidth="9" strokeLinecap="round" opacity=".85" />
           <path d={c.d} fill="none" stroke="#1F2328" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 9" opacity=".45" />
-          <path d={c.d} fill="none" stroke="#F07A3E" strokeWidth="5" strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
+          <path ref={line} d={c.d} fill="none" stroke="#F07A3E" strokeWidth="5" strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
+          <circle ref={dot} r="8" fill="#F07A3E" stroke="#fff" strokeWidth="3" cx={L.pts[0][0]} cy={L.pts[0][1]} />
         </>}
       </svg>
       {stops.map((s, i) => (
-        <div key={s.title} className={`rs rs-s${L.side[i]}${p >= (i / (n - 1)) * 0.95 ? " on" : ""}`} style={pct(...L.pts[i])}>
+        <div key={s.title} className={`rs rs-s${L.side[i]}${p >= (marks ? marks[i] - 0.005 : (i / (n - 1)) * 0.95) ? " on" : ""}`} style={pct(...L.pts[i])}>
           <span className="rs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{s.icon}</svg></span>
           <span className="rs-t"><b>{s.title}</b><span>{s.text}</span></span>
         </div>
       ))}
-      {c ? <span className="rm-dot" style={pct(cx, cy)} aria-hidden /> :
+      {c ? null :
       <svg className="rm-cab" viewBox="0 0 40 46" style={pct(cx, cy)} aria-hidden>
         <g stroke="var(--edge)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
           <path d="M20 1 L20 13" fill="none" />

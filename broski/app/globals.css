@@ -1296,3 +1296,4 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
   .land .route{width:clamp(380px,calc((100svh - 120px) / 1.944),440px)}
   .land h1{font-size:clamp(56px,5.4vw,104px)}
 }
+.land .rs-ic{transition:background .12s,color .12s,transform .12s}
