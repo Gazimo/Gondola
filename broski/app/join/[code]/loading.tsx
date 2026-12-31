@@ -1,2 +1,2 @@
-import { TripSkeleton } from "@/components/Skeleton";
-export default function Loading() { return <TripSkeleton />; }
+import Loader from "@/components/Loader";
+export default function Loading() { return <Loader />; }
