@@ -1,22 +1,10 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { carve } from "@/lib/carve";
-import { Ride } from "./Skier";
+import SkiLayer, { type Run } from "./Skiers";
 
 type Stop = { title: string; text: string; icon: React.ReactNode };
 type Pt = [number, number];
-type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[]; trail?: boolean; runs?: { d: string; dur: number; delay: number; c: string; k?: number; board?: boolean }[] };
-
-// Tiny skiers carving down a piste: the piste is sampled and the skier swings left and right around it.
-function Riders({ runs }: { runs: NonNullable<Layout["runs"]> }) {
-  const [ds, setDs] = useState<string[] | null>(null);
-  useEffect(() => {
-    const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    setDs(runs.map((r) => { el.setAttribute("d", r.d); const L = el.getTotalLength(); return carve((t) => { const q = el.getPointAtLength(L * t); return [q.x, q.y]; }, Math.max(4, Math.round(L / 90)), 7); }));
-  }, [runs]);
-  if (!ds) return null;
-  return <g className="riders">{runs.map((r, i) => <Ride key={i} d={ds[i]} dur={r.dur} delay={r.delay} c={r.c} k={r.k} board={r.board} />)}</g>;
-}
+type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[]; trail?: boolean; runs?: Run[] };
 
 const DEFS = (id: string) => (
   <defs>
@@ -40,9 +28,9 @@ const W_BLACK = "M846 72 C700 110 560 120 470 170 C380 220 260 230 160 300";
 
 const PHONE: Layout = {
   runs: [
-    { d: P_RED, dur: 11, delay: 0.5, c: "#F07A3E", k: 1.4 },
-    { d: P_BLUE, dur: 13, delay: 4, c: "#2F6FD1", k: 1.4, board: true },
-    { d: P_RED, dur: 12, delay: 7, c: "#3F8B5B", k: 1.3 },
+    { d: P_RED, c: "#F07A3E", speed: 85, delay: 0.4 },
+    { d: P_BLUE, c: "#2F6FD1", board: true, speed: 75, delay: 2.6 },
+    { d: P_RED, c: "#3F8B5B", speed: 95, delay: 5.2 },
   ],
   w: 360, h: 700,
   pts: [[190, 112], [96, 290], [250, 460], [104, 632]],
@@ -66,9 +54,9 @@ const PHONE: Layout = {
 };
 const WIDE: Layout = {
   runs: [
-    { d: W_RED, dur: 14, k: 2.2, delay: 0.5, c: "#F07A3E" },
-    { d: W_BLUE, dur: 12, k: 2.2, delay: 3, c: "#2F6FD1", board: true },
-    { d: W_BLACK, dur: 13, k: 2.2, delay: 6, c: "#3F8B5B" },
+    { d: W_RED, c: "#F07A3E", speed: 95, delay: 0.4 },
+    { d: W_BLUE, c: "#2F6FD1", board: true, speed: 80, delay: 2.2 },
+    { d: W_BLACK, c: "#3F8B5B", speed: 110, delay: 4.4 },
   ],
   w: 1000, h: 440,
   pts: [[120, 380], [367, 277], [613, 173], [860, 70]],
@@ -140,7 +128,6 @@ function Mountain({ L, stops, p, cls, moving }: { L: Layout; stops: Stop[]; p: n
   return (
     <div className={`rm ${cls}`} style={{ aspectRatio: `${L.w} / ${L.h}` }}>
       <svg viewBox={`0 0 ${L.w} ${L.h}`} preserveAspectRatio="none" aria-hidden>{L.art}
-        {moving && L.runs && <Riders runs={L.runs} />}
         {c && <>
           <path d={c.d} fill="none" stroke="#FFFFFF" strokeWidth="9" strokeLinecap="round" opacity=".85" />
           <path d={c.d} fill="none" stroke="#1F2328" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 9" opacity=".45" />
@@ -148,6 +135,7 @@ function Mountain({ L, stops, p, cls, moving }: { L: Layout; stops: Stop[]; p: n
           <circle ref={dot} r="8" fill="#F07A3E" stroke="#fff" strokeWidth="3" cx={L.pts[0][0]} cy={L.pts[0][1]} />
         </>}
       </svg>
+      {moving && L.runs && <SkiLayer w={L.w} h={L.h} runs={L.runs} />}
       {stops.map((s, i) => (
         <div key={s.title} className={`rs rs-s${L.side[i]}${p >= (marks ? marks[i] - 0.005 : (i / (n - 1)) * 0.95) ? " on" : ""}`} style={pct(...L.pts[i])}>
           <span className="rs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{s.icon}</svg></span>

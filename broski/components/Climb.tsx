@@ -1,4 +1,12 @@
 "use client";
+import SkiLayer, { type Run } from "./Skiers";
+
+// Skiers down the faces of the drawn mountains (in the drawing's 400 × 176 coordinates).
+const RUNS: Run[] = [
+  { d: "M326 34 L292 66 L262 96", c: "#2F6FD1", speed: 55, delay: 1, turns: 3, amp: 6 },
+  { d: "M187 80 L150 112 L118 146", c: "#F07A3E", board: true, speed: 50, delay: 5, turns: 3, amp: 6 },
+  { d: "M336 32 L366 52 L398 76", c: "#3F8B5B", speed: 50, delay: 9, turns: 2, amp: 5 },
+];
 // The trip's progress as a drawing: a gondola climbs the mountain, one station per step.
 // Stations the trip has reached can be tapped to go back to them.
 export const STEPS = ["Setup", "Survey", "Pick", "Book", "Ski"];
@@ -20,6 +28,7 @@ export default function Climb({ step, reached, open, onGo }: { step: number; rea
         </g>
       </svg>
       <div className="sun" aria-hidden="true" />
+      <SkiLayer w={400} h={176} runs={RUNS} scale={0.9} />
       <div className="cabin" aria-hidden="true" style={{ left: `${c.x}%`, top: `${c.y}%` }}>
         <svg viewBox="0 0 42 50"><g stroke="#1F2328" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"><path vectorEffect="non-scaling-stroke" d="M21 0v12" fill="none" /><rect x="5" y="12" width="32" height="30" rx="7" fill="#F07A3E" /><rect x="10" y="18" width="9" height="9" rx="2" fill="#CFE6F5" /><rect x="23" y="18" width="9" height="9" rx="2" fill="#CFE6F5" /><path vectorEffect="non-scaling-stroke" d="M5 33h32" fill="none" /></g></svg>
       </div>

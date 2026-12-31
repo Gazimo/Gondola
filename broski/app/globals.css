@@ -1298,13 +1298,15 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
 }
 .land .rs-ic{transition:background .12s,color .12s,transform .12s}
 
-/* Loading: a cabin riding up the cable */
-.gload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 0;color:var(--muted)}
-.gload.full{min-height:60svh}
-.gload svg{width:min(220px,60vw);height:auto;overflow:visible}
-.gl-cab{offset-path:path("M10 104 L210 16");offset-rotate:0deg;animation:glRide 2.4s cubic-bezier(.45,0,.55,1) infinite}
-@keyframes glRide{0%{offset-distance:4%;opacity:0}12%{opacity:1}88%{opacity:1}100%{offset-distance:96%;opacity:0}}
-.gl-t{font-weight:600;font-size:15px}
+/* Loading: a small mountain scene with a cabin riding up and a skier coming down */
+.gload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 0;color:var(--muted)}
+.gload.full{position:fixed;inset:0;z-index:40;background:var(--bg);padding:24px}
+.gl-art{position:relative;width:clamp(220px,34vw,400px);aspect-ratio:240/140;border-radius:22px;overflow:hidden;border:2px solid var(--edge,#1F2328);box-shadow:0 4px 0 var(--edge,#1F2328)}
+.gload:not(.full) .gl-art{width:min(240px,64vw)}
+.gl-art svg{display:block;width:100%;height:100%}
+.gl-cab{offset-path:path("M16 122 L226 22");offset-rotate:0deg;animation:glRide 2.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes glRide{0%{offset-distance:6%;opacity:0}10%{opacity:1}90%{opacity:1}100%{offset-distance:94%;opacity:0}}
+.gl-t{font-weight:700;font-size:clamp(15px,1.4vw,19px);color:var(--ink)}
 .gl-t i{font-style:normal;animation:glDot 1.2s infinite}
 .gl-t i:nth-child(2){animation-delay:.2s}.gl-t i:nth-child(3){animation-delay:.4s}
 @keyframes glDot{0%,60%,100%{opacity:.2}30%{opacity:1}}
@@ -1318,6 +1320,5 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
 .srow-new b{color:var(--ink);font-size:14px}
 .srow-new .spark{height:28px;flex:0 0 auto;width:112px}
 .fine{font-size:12px;color:var(--muted);margin-top:4px}
-/* Tiny skiers behind every screen */
-.slopes{position:fixed;inset:0;width:100vw;height:100svh;pointer-events:none;z-index:-1;color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.slopes{display:none}}
+.skilayer{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.skilayer svg{display:block;overflow:visible}
