@@ -1,36 +1,23 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { carve } from "@/lib/carve";
+import { Ride } from "./Skier";
 
 type Stop = { title: string; text: string; icon: React.ReactNode };
 type Pt = [number, number];
 type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[]; trail?: boolean; runs?: { d: string; dur: number; delay: number; c: string; k?: number; board?: boolean }[] };
 
-// A tiny rider: jacket, helmet, two skis (or one board). Drawn around (0,0) at the feet.
-export function Rider({ c, k = 1, board }: { c: string; k?: number; board?: boolean }) {
-  return (
-    <g transform={`scale(${k})`}>
-      {board ? <path d="M-7 0 L7 -1" stroke="#1F2328" strokeWidth="2.2" strokeLinecap="round" />
-        : <path d="M-7 0.5 L6 -0.5 M-6 2 L7 1" stroke="#1F2328" strokeWidth="1.4" strokeLinecap="round" />}
-      <path d="M-1 -1 L1 -6 L3 -1" stroke="#1F2328" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M-1.5 -6 C-1 -10 3 -11 4 -7 L3 -5 Z" fill={c} />
-      <circle cx="2.6" cy="-12" r="2.2" fill="#1F2328" />
-    </g>
-  );
-}
-
-// Riders sliding down the pistes, on a loop, each at its own pace.
+// Tiny skiers carving down a piste: the piste is sampled and the skier swings left and right around it.
 function Riders({ runs }: { runs: NonNullable<Layout["runs"]> }) {
-  return <g className="riders">{runs.map((r, i) => (
-    <g key={i} opacity="0">
-      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.9;1" dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
-      <animateMotion path={r.d} dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.3 0 0.7 1" />
-      <Rider c={r.c} k={r.k} board={r.board} />
-    </g>
-  ))}</g>;
+  const [ds, setDs] = useState<string[] | null>(null);
+  useEffect(() => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    setDs(runs.map((r) => { el.setAttribute("d", r.d); const L = el.getTotalLength(); return carve((t) => { const q = el.getPointAtLength(L * t); return [q.x, q.y]; }, Math.max(4, Math.round(L / 90)), 7); }));
+  }, [runs]);
+  if (!ds) return null;
+  return <g className="riders">{runs.map((r, i) => <Ride key={i} d={ds[i]} dur={r.dur} delay={r.delay} c={r.c} k={r.k} board={r.board} />)}</g>;
 }
 
-// Piste-map style: sky, a hazy far range, a big mountain with a sunlit face and a shaded face,
-// snow, trees and coloured pistes, and the lift line climbing it with four stations.
 const DEFS = (id: string) => (
   <defs>
     <linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#CFE6F5" /><stop offset="1" stopColor="#EAF4FB" /></linearGradient>
@@ -53,9 +40,9 @@ const W_BLACK = "M846 72 C700 110 560 120 470 170 C380 220 260 230 160 300";
 
 const PHONE: Layout = {
   runs: [
-    { d: P_RED, dur: 11, delay: 0.5, c: "#F07A3E", k: 1.7 },
-    { d: P_BLUE, dur: 13, delay: 4, c: "#2F6FD1", k: 1.7, board: true },
-    { d: P_RED, dur: 12, delay: 7, c: "#3F8B5B", k: 1.5 },
+    { d: P_RED, dur: 11, delay: 0.5, c: "#F07A3E", k: 1.4 },
+    { d: P_BLUE, dur: 13, delay: 4, c: "#2F6FD1", k: 1.4, board: true },
+    { d: P_RED, dur: 12, delay: 7, c: "#3F8B5B", k: 1.3 },
   ],
   w: 360, h: 700,
   pts: [[190, 112], [96, 290], [250, 460], [104, 632]],
@@ -79,9 +66,9 @@ const PHONE: Layout = {
 };
 const WIDE: Layout = {
   runs: [
-    { d: W_RED, dur: 14, delay: 0.5, c: "#F07A3E", k: 2 },
-    { d: W_BLUE, dur: 10, delay: 3, c: "#2F6FD1", k: 2, board: true },
-    { d: W_BLACK, dur: 12, delay: 6, c: "#3F8B5B", k: 1.8 },
+    { d: W_RED, dur: 14, k: 2.2, delay: 0.5, c: "#F07A3E" },
+    { d: W_BLUE, dur: 12, k: 2.2, delay: 3, c: "#2F6FD1", board: true },
+    { d: W_BLACK, dur: 13, k: 2.2, delay: 6, c: "#3F8B5B" },
   ],
   w: 1000, h: 440,
   pts: [[120, 380], [367, 277], [613, 173], [860, 70]],

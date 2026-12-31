@@ -1312,11 +1312,12 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
 .enter{animation:wzEnter .28s cubic-bezier(.2,.8,.3,1) both}
 @keyframes wzEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* A rider crossing the trip's mountain now and then */
-.climb .skier{position:absolute;width:28px;height:28px;margin:-26px 0 0 -14px;pointer-events:none;z-index:1;animation:clSki 16s linear infinite 2s;opacity:0}
-@keyframes clSki{0%{left:83%;top:16%;opacity:0}3%{opacity:1}22%{left:63%;top:80%;opacity:1}25%{left:60%;top:86%;opacity:0}100%{left:60%;top:86%;opacity:0}}
-@media (prefers-reduced-motion:reduce){.gl-cab,.gl-t i,.enter,.climb .skier,.riders{animation:none!important}.climb .skier,.riders{display:none}.gl-cab{offset-distance:50%}}
+@media (prefers-reduced-motion:reduce){.gl-cab,.gl-t i,.enter,.riders{animation:none!important}.riders{display:none}.gl-cab{offset-distance:50%}}
 .srow-big strong{font-size:40px}
 .srow-new{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--muted)}
 .srow-new b{color:var(--ink);font-size:14px}
 .srow-new .spark{height:28px;flex:0 0 auto;width:112px}
 .fine{font-size:12px;color:var(--muted);margin-top:4px}
+/* Tiny skiers behind every screen */
+.slopes{position:fixed;inset:0;width:100vw;height:100svh;pointer-events:none;z-index:-1;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.slopes{display:none}}
