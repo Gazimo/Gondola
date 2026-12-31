@@ -14,7 +14,7 @@ import Travel from "./Travel";
 import TripMenu, { wizardIndex } from "./TripSettings";
 import AccountMenu from "./AccountMenu";
 import Live from "./Live";
-import Loader from "./Loader";
+import { TripSkeleton } from "./Skeleton";
 import Climb, { STEPS } from "./Climb";
 import { track } from "@/lib/track";
 import { ALL_TABS, AFTER_LOCK, tripStage, tripNights } from "@/lib/stage";
@@ -125,7 +125,7 @@ export default function TripApp(props: Props) {
   const flowing = !!store.loaded && !!store.meId && !mine && (step === 1 && (!isOwner || invited));
   let kicker = "", title = "", lead = "", body: React.ReactNode = null, act: React.ReactNode = null;
   const answered = new Set(store.responses.map((r) => r.userId));
-  if (!store.loaded) { body = <Loader label="Opening the trip" full={false} />; }
+  if (!store.loaded) { /* the page skeleton is returned below */ }
   else if (step === 0) {
     kicker = "Station 1 · Base camp";
     if (isOwner) {
@@ -205,6 +205,8 @@ export default function TripApp(props: Props) {
     </div>
   );
 
+  // Same skeleton as the route's loading screen, so opening a trip shows one loading state.
+  if (!store.loaded) return <TripSkeleton />;
   return (
     <div className="wrap wz">
       <div className={`wzstrip${slim && !page ? " on" : ""}`} aria-hidden={!(slim && !page)}>

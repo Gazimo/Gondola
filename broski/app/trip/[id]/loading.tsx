@@ -1,2 +1,2 @@
-import Loader from "@/components/Loader";
-export default function Loading() { return <Loader label="Opening the trip" />; }
+import { TripSkeleton } from "@/components/Skeleton";
+export default function Loading() { return <TripSkeleton />; }

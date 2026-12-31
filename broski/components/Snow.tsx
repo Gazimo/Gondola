@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { byId, groupParams, rankResorts, RESORTS } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import { conditions } from "@/lib/snow";
-import Loader from "./Loader";
+import { SnowSkeleton } from "./Skeleton";
 
 type Day = { t: string; snow: number; hi: number; lo: number; code: number | null; wind: number | null; rain: number; freeze: number | null };
 type Spot = { id: string; el: number; depth: number | null; temp: number | null; code?: number | null; today?: string | null; days: Day[] };
@@ -61,7 +61,7 @@ export default function Snow({ store }: { store: TripStore }) {
         </select>
       </div>
       {err && <p className="hint">The forecast service is busy. Try again in a bit.</p>}
-      {!data && !err && <Loader label="Checking the snow" full={false} />}
+      {!data && !err && <SnowSkeleton n={Math.min(3, ids.length || 1)} />}
 
       {/* One row per resort with its numbers in words; tapping the row opens its 7-day forecast
           right under it, so it is clear what the tap did. */}

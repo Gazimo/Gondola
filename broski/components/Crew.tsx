@@ -1,5 +1,4 @@
 "use client";
-import Loader from "./Loader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CrewAnswers from "./CrewAnswers";
 import type { TripStore } from "@/lib/useTrip";
@@ -188,7 +187,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit, current }: { tripI
           {files.map((f, i) => <Thumb key={i} f={f} />)}
         </div>
         <span className="fine">Selfies of you only. Photos aren&apos;t stored.</span></div>
-      {busy && <Loader label="Painting your portrait" full={false} />}
+      {busy && <div className="pv big sk sk-portrait" role="status" aria-label="Making your portrait" />}
       {preview && !busy && <img className="pv big" src={preview} alt="Your new portrait" />}
       <div className="row"><button className="btn small" type="button" disabled={busy || ready === false || !files.length} onClick={make}>{busy ? "Working…" : preview ? "↻ Try again" : currentUrl ? "Make a new portrait" : "Make my portrait"}</button>
         {ready === false && <span className="hint">Portraits are off for now.</span>}</div>
