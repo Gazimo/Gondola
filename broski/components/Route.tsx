@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import SkiLayer, { type Run } from "./Skiers";
 
 type Stop = { title: string; text: string; icon: React.ReactNode };
 type Pt = [number, number];
-type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[]; trail?: boolean; runs?: Run[] };
+type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[]; trail?: boolean };
 
 const DEFS = (id: string) => (
   <defs>
@@ -27,11 +26,6 @@ const W_BLUE = "M864 76 C900 160 880 230 820 290 C770 340 700 360 640 430";
 const W_BLACK = "M846 72 C700 110 560 120 470 170 C380 220 260 230 160 300";
 
 const PHONE: Layout = {
-  runs: [
-    { d: P_RED, c: "#F07A3E", speed: 85, delay: 0.4 },
-    { d: P_BLUE, c: "#2F6FD1", board: true, speed: 75, delay: 2.6 },
-    { d: P_RED, c: "#3F8B5B", speed: 95, delay: 5.2 },
-  ],
   w: 360, h: 700,
   pts: [[190, 112], [96, 290], [250, 460], [104, 632]],
   side: ["l", "r", "l", "r"],
@@ -53,11 +47,6 @@ const PHONE: Layout = {
   </>),
 };
 const WIDE: Layout = {
-  runs: [
-    { d: W_RED, c: "#F07A3E", speed: 95, delay: 0.4 },
-    { d: W_BLUE, c: "#2F6FD1", board: true, speed: 80, delay: 2.2 },
-    { d: W_BLACK, c: "#3F8B5B", speed: 110, delay: 4.4 },
-  ],
   w: 1000, h: 440,
   pts: [[120, 380], [367, 277], [613, 173], [860, 70]],
   side: ["t", "t", "b", "b"],
@@ -106,7 +95,7 @@ function curve(pts: Pt[]) {
   return { d, out };
 }
 
-function Mountain({ L, stops, p, cls, moving }: { L: Layout; stops: Stop[]; p: number; cls: string; moving: boolean }) {
+function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; cls: string }) {
   const n = stops.length;
   const c = L.trail ? curve(L.pts) : null;
   const [cx, cy] = c ? along(c.out, p) : along(L.pts, p);
@@ -135,7 +124,6 @@ function Mountain({ L, stops, p, cls, moving }: { L: Layout; stops: Stop[]; p: n
           <circle ref={dot} r="8" fill="#F07A3E" stroke="#fff" strokeWidth="3" cx={L.pts[0][0]} cy={L.pts[0][1]} />
         </>}
       </svg>
-      {moving && L.runs && <SkiLayer w={L.w} h={L.h} runs={L.runs} />}
       {stops.map((s, i) => (
         <div key={s.title} className={`rs rs-s${L.side[i]}${p >= (marks ? marks[i] - 0.005 : (i / (n - 1)) * 0.95) ? " on" : ""}`} style={pct(...L.pts[i])}>
           <span className="rs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{s.icon}</svg></span>
@@ -158,8 +146,6 @@ function Mountain({ L, stops, p, cls, moving }: { L: Layout; stops: Stop[]; p: n
 export default function Route({ stops }: { stops: Stop[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [p, setP] = useState(0);
-  const [moving, setMoving] = useState(false);
-  useEffect(() => { setMoving(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   // The trail draws itself once, when the mountain comes into view, so every step is seen.
   useEffect(() => {
     const el = ref.current; if (!el) return;
@@ -177,8 +163,8 @@ export default function Route({ stops }: { stops: Stop[] }) {
   return (
     <div className="route" ref={ref}>
       <ol className="sr-only">{stops.map((s) => <li key={s.title}>{s.title}: {s.text}</li>)}</ol>
-      <Mountain L={PHONE} stops={stops} p={p} cls="rm-phone" moving={moving} />
-      <Mountain L={WIDE} stops={stops} p={p} cls="rm-wide" moving={moving} />
+      <Mountain L={PHONE} stops={stops} p={p} cls="rm-phone" />
+      <Mountain L={WIDE} stops={stops} p={p} cls="rm-wide" />
     </div>
   );
 }

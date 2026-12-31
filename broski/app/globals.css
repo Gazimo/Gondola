@@ -1298,23 +1298,33 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
 }
 .land .rs-ic{transition:background .12s,color .12s,transform .12s}
 
-/* Loading: a small mountain scene with a cabin riding up and a skier coming down */
-.gload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 0;color:var(--muted)}
-.gload.full{position:fixed;inset:0;z-index:40;background:var(--bg);padding:24px}
-.gl-art{position:relative;width:clamp(220px,34vw,400px);aspect-ratio:240/140;border-radius:22px;overflow:hidden;border:2px solid var(--edge,#1F2328);box-shadow:0 4px 0 var(--edge,#1F2328)}
-.gload:not(.full) .gl-art{width:min(240px,64vw)}
-.gl-art svg{display:block;width:100%;height:100%}
-.gl-cab{offset-path:path("M16 122 L226 22");offset-rotate:0deg;animation:glRide 2.6s cubic-bezier(.45,0,.55,1) infinite}
-@keyframes glRide{0%{offset-distance:6%;opacity:0}10%{opacity:1}90%{opacity:1}100%{offset-distance:94%;opacity:0}}
-.gl-t{font-weight:700;font-size:clamp(15px,1.4vw,19px);color:var(--ink)}
+/* Loading, full screen: the page becomes the mountain, the cabin rides a cable across it */
+.gload{position:fixed;inset:0;z-index:40;overflow:hidden;background:linear-gradient(#CFE6F5,#EAF4FB 70%);color:var(--ink)}
+.gl-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%}
+.gload .skilayer{top:auto;height:46%}
+.gl-wire{position:absolute;inset:0;width:100%;height:100%}
+.gl-cab{position:absolute;width:clamp(44px,5vw,72px);transform:translateX(-50%);animation:glRide 3.4s cubic-bezier(.45,0,.55,1) infinite}
+.gl-cab svg{display:block;width:100%;transform-origin:50% 0;animation:wzSway 1.6s ease-in-out infinite}
+@keyframes glRide{0%{left:6%;top:81%;opacity:0}10%{opacity:1}88%{opacity:1}100%{left:94%;top:37%;opacity:0}}
+.gload .gl-t{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:clamp(20px,2.4vw,32px)}
+.gl-t{font-weight:700}
 .gl-t i{font-style:normal;animation:glDot 1.2s infinite}
 .gl-t i:nth-child(2){animation-delay:.2s}.gl-t i:nth-child(3){animation-delay:.4s}
 @keyframes glDot{0%,60%,100%{opacity:.2}30%{opacity:1}}
+/* Loading, in place: a cabin riding a short cable */
+.gload-in{display:flex;flex-direction:column;align-items:center;gap:40px;padding:36px 0;color:var(--muted)}
+.gli-box{position:relative;width:min(240px,64vw);height:72px;color:var(--edge)}
+.gli-box>svg{position:absolute;inset:0;width:100%;height:100%}
+.gli-cab{position:absolute;width:30px;transform:translateX(-50%);animation:gliRide 2.4s cubic-bezier(.45,0,.55,1) infinite}
+.gli-cab svg{display:block;width:100%;height:auto;transform-origin:50% 0;animation:wzSway 1.4s ease-in-out infinite}
+@keyframes gliRide{0%{left:8%;top:75.2%;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:92%;top:24.8%;opacity:0}}
+.gload-in .gl-t{font-size:15px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.gl-cab,.gli-cab,.gl-cab svg,.gli-cab svg,.gl-t i{animation:none}}
 /* Each step or page slides in */
 .enter{animation:wzEnter .28s cubic-bezier(.2,.8,.3,1) both}
 @keyframes wzEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* A rider crossing the trip's mountain now and then */
-@media (prefers-reduced-motion:reduce){.gl-cab,.gl-t i,.enter,.riders{animation:none!important}.riders{display:none}.gl-cab{offset-distance:50%}}
+@media (prefers-reduced-motion:reduce){.enter{animation:none!important}}
 .srow-big strong{font-size:40px}
 .srow-new{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--muted)}
 .srow-new b{color:var(--ink);font-size:14px}

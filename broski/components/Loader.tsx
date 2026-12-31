@@ -1,27 +1,37 @@
-import SkiLayer from "./Skiers";
+import SkiLayer, { type Run } from "./Skiers";
 
-// The wait between screens: a small mountain scene, with a gondola cabin riding up the cable
-// and a skier coming down. Full-screen version sits in the middle of the screen.
+// The wait between screens. Full screen: the page turns into the mountain, a cable runs across it
+// and the cabin rides up while skiers come down. Inline: just the cabin riding a short cable.
+const RUNS: Run[] = [
+  { d: "M640 214 L560 268 L470 330" }, { d: "M660 214 L740 262 L820 300" },
+  { d: "M300 262 L240 304 L160 350" }, { d: "M316 262 L370 296 L430 334" },
+];
+const Cabin = () => (
+  <svg viewBox="-13 -14 26 34" aria-hidden="true"><g stroke="#1F2328" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M0 -13 L0 -2" fill="none" /><rect x="-11" y="-2" width="22" height="20" rx="5" fill="#F07A3E" />
+    <rect x="-7" y="2" width="6" height="6" rx="1.5" fill="#CFE6F5" /><rect x="1" y="2" width="6" height="6" rx="1.5" fill="#CFE6F5" /></g></svg>
+);
+
 export default function Loader({ label = "Riding up", full = true }: { label?: string; full?: boolean }) {
-  return (
-    <div className={`gload${full ? " full" : ""}`} role="status" aria-live="polite">
-      <div className="gl-art">
-        <svg viewBox="0 0 240 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <rect width="240" height="140" fill="#CFE6F5" />
-          <circle cx="44" cy="34" r="12" fill="#FFD166" />
-          <path d="M-5 140 L50 84 L86 110 L140 46 L176 76 L245 30 L245 140 Z" fill="#8DB2D4" />
-          <path d="M140 46 L126 62 L134 60 L140 68 L147 61 L154 63 Z M245 30 L230 42 L238 42 L245 50 Z" fill="#fff" />
-          <path d="M-5 140 L-5 118 C60 106 150 126 245 108 L245 140 Z" fill="#fff" />
-          <path d="M16 122 L226 22" stroke="#1F2328" strokeWidth="2" strokeLinecap="round" />
-          <g className="gl-cab">
-            <path d="M0 -12 L0 -2" stroke="#1F2328" strokeWidth="2" strokeLinecap="round" />
-            <rect x="-11" y="-2" width="22" height="20" rx="5" fill="#F07A3E" stroke="#1F2328" strokeWidth="2" />
-            <rect x="-7" y="2" width="6" height="6" rx="1.5" fill="#CFE6F5" />
-            <rect x="1" y="2" width="6" height="6" rx="1.5" fill="#CFE6F5" />
-          </g>
-        </svg>
-        <SkiLayer w={240} h={140} runs={[{ d: "M150 60 L170 92 L196 124", c: "#2F6FD1", speed: 45, delay: 0.2, turns: 3, amp: 7 }]} scale={1.05} relative />
+  if (!full) return (
+    <div className="gload-in" role="status" aria-live="polite">
+      <div className="gli-box">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80 L100 20" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
+        <span className="gli-cab"><Cabin /></span>
       </div>
+      <span className="gl-t">{label}<i>.</i><i>.</i><i>.</i></span>
+    </div>
+  );
+  return (
+    <div className="gload" role="status" aria-live="polite">
+      <svg className="gl-hills" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-10 400 L-10 330 L120 300 L300 250 L420 300 L650 200 L800 270 L1010 230 L1010 400 Z" fill="#B9D2E8" />
+        <path d="M650 200 L622 222 L636 220 L650 232 L664 220 L678 224 Z M300 250 L280 266 L292 264 L300 272 L308 264 L320 266 Z" fill="#fff" />
+        <path d="M-10 400 L-10 366 C250 344 600 380 1010 352 L1010 400 Z" fill="#fff" />
+      </svg>
+      <SkiLayer w={1000} h={400} runs={RUNS} count={3} speed={70} relative />
+      <svg className="gl-wire" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 84 L100 34" stroke="#1F2328" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
+      <span className="gl-cab" aria-hidden="true"><Cabin /></span>
       <span className="gl-t">{label}<i>.</i><i>.</i><i>.</i></span>
     </div>
   );
