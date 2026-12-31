@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { byId, groupParams, rankResorts, RESORTS } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import { conditions } from "@/lib/snow";
+import Loader from "./Loader";
 
 type Day = { t: string; snow: number; hi: number; lo: number; code: number | null; wind: number | null; rain: number; freeze: number | null };
 type Spot = { id: string; el: number; depth: number | null; temp: number | null; code?: number | null; today?: string | null; days: Day[] };
@@ -60,7 +61,7 @@ export default function Snow({ store }: { store: TripStore }) {
         </select>
       </div>
       {err && <p className="hint">The forecast service is busy. Try again in a bit.</p>}
-      {!data && !err && <p className="hint">Loading the snow report…</p>}
+      {!data && !err && <Loader label="Checking the snow" full={false} />}
 
       {/* One row per resort with its numbers in words; tapping the row opens its 7-day forecast
           right under it, so it is clear what the tap did. */}
@@ -77,17 +78,17 @@ export default function Snow({ store }: { store: TripStore }) {
                   <span className={`cond ${c.tone}`}>{sky(sp.code)} {c.label}</span>
                 </span>
                 <span className="srow-mid">
-                  <span className="srow-big"><strong>{sum(next)}<small> cm</small></strong>new in 7 days</span>
-                  <span className="spark" aria-hidden>{next.slice(0, 7).map((x) => <i key={x.t} style={{ height: `${Math.round(6 + (94 * Math.min(x.snow || 0, 30)) / 30)}%` }} />)}</span>
+                  <span className="srow-big"><strong>{sp.depth == null ? "–" : Math.round(sp.depth * 100)}<small> cm</small></strong>snow depth · {sp.el.toLocaleString("en-US")} m</span>
+                  <span className="srow-new"><b>+{sum(next)} cm</b> next 7 days<span className="spark" aria-hidden>{next.slice(0, 7).map((x) => <i key={x.t} style={{ height: `${Math.round(6 + (94 * Math.min(x.snow || 0, 30)) / 30)}%` }} />)}</span></span>
                 </span>
-                <span className="srow-base">{sp.depth == null ? "" : `${Math.round(sp.depth * 100)} cm base`}{fresh ? ` · ${fresh} cm last 3 days` : ""}<span className="srow-chev">{isOpen ? "▴" : "▾"}</span></span>
+                <span className="srow-base">{fresh ? `${fresh} cm in the last 3 days` : "No new snow in the last 3 days"}<span className="srow-chev">{isOpen ? "▴" : "▾"}</span></span>
               </button>
               {isOpen && <Detail sp={sp} locked={locked} mine={added.includes(sp.id)} onRemove={() => { remove(sp.id); setShown(open.filter((x) => x !== sp.id)); }} split={split} wd={wd} />}
             </div>
           );
         })}
       </div>
-      <p className="src">Model estimates · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
+      <p className="src">Model estimate, not the resort's report · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
     </section>
   );
 }

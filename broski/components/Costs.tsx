@@ -47,7 +47,6 @@ export default function Costs({ store }: { store: TripStore }) {
     <section className="sec" data-private>
       <div className="panel">
         <h3>💸 Expense log</h3>
-        {fromBookings.length > 0 && <p className="hint">Booked items with a price are counted here already. Add only what's not in What we booked, like fuel or groceries.</p>}
         <form className="xform" onSubmit={add}>
           <input className="field" placeholder="What (e.g. Fuel)" value={f.what} onChange={(e) => setF({ ...f, what: e.target.value })} maxLength={80} />
           <input className="field" type="number" min="0" step="0.01" placeholder="Amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />

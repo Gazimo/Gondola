@@ -83,7 +83,6 @@ export default function Travel({ store }: { store: TripStore }) {
 
       <div className="panel">
         <h3>🏠 Lodging</h3>
-        <p className="hint">Search and mark lodging in Booked, so the crew sees it and it lands in Costs.</p>
       </div>
     </section>
   );
@@ -117,7 +116,7 @@ function Arrivals({ store, gateways }: { store: TripStore; gateways: any[] }) {
             <span className="hint">{f.airport || "?"} · lands {fmt(f.land)}</span><span className="hint">leaves {fmt(f.takeoff)}</span></div>
         ))}
       </div>
-      {last && lands.length > 1 && <p className="hint">Last to land: <b>{last.m.name}</b>, {fmt(last.f.land)} at {last.f.airport}. Plan the car pickup around that.</p>}
+      {last && lands.length > 1 && <p className="hint">Last to land: <b>{last.m.name}</b>, {fmt(last.f.land)} at {last.f.airport}.</p>}
       <form className="tgrid" onSubmit={save}>
         <label className="fld wide"><span>Your arrival airport</span>
           <select className="field" value={airport} onChange={(e) => setAirport(e.target.value)}>

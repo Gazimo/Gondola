@@ -14,6 +14,7 @@ import Travel from "./Travel";
 import TripMenu, { wizardIndex } from "./TripSettings";
 import AccountMenu from "./AccountMenu";
 import Live from "./Live";
+import Loader from "./Loader";
 import Climb, { STEPS } from "./Climb";
 import { track } from "@/lib/track";
 import { ALL_TABS, AFTER_LOCK, tripStage, tripNights } from "@/lib/stage";
@@ -124,7 +125,7 @@ export default function TripApp(props: Props) {
   const flowing = !!store.loaded && !!store.meId && !mine && (step === 1 && (!isOwner || invited));
   let kicker = "", title = "", lead = "", body: React.ReactNode = null, act: React.ReactNode = null;
   const answered = new Set(store.responses.map((r) => r.userId));
-  if (!store.loaded) { title = "Loading the trip…"; }
+  if (!store.loaded) { body = <Loader label="Opening the trip" full={false} />; }
   else if (step === 0) {
     kicker = "Station 1 · Base camp";
     if (isOwner) {
@@ -236,7 +237,7 @@ export default function TripApp(props: Props) {
 
       <main id="main">
         {page ? (
-          <>
+          <div className="enter" key={page}>
             <div className="wzh">
               {(page === "resorts" || page === "survey") && <button className="linkback" type="button" onClick={() => toStep(step)}>‹ Trip</button>}
               <h2 className="pt">{PAGES[page] || ALL_TABS[page]}</h2>
@@ -249,12 +250,12 @@ export default function TripApp(props: Props) {
               {page === "snow" && <Snow store={store} />}
               {page === "survey" && <Survey store={store} noSetup />}
             </>}
-          </>
+          </div>
         ) : (
-          <>
-            <div className="wzh"><h2 className="pt">{title}</h2>{lead && <p className="lead">{lead}</p>}</div>
+          <div className="enter" key={`s${step}`}>
+            {title && <div className="wzh"><h2 className="pt">{title}</h2>{lead && <p className="lead">{lead}</p>}</div>}
             {body}
-          </>
+          </div>
         )}
       </main>
 
@@ -296,9 +297,9 @@ function Party({ kind, store, resort, onDone }: { kind: "locked" | "card" | "boo
   useEffect(() => { btn.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === "Escape") onDone(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []); // eslint-disable-line
   const [flakes] = useState(() => Array.from({ length: 22 }, () => ({ l: Math.random() * 100, t: 1.6 + Math.random() * 1.6, d: Math.random() * 0.4 })));
   const T = {
-    locked: { stamp: "LOCKED", big: `${resort}, here we come`, sub: "Booking is open for everyone. Mark what you book so the crew sees what's left.", btn: "Start booking" },
-    card: { stamp: "", big: "Your card is in", sub: "Thanks for answering. The captain picks the resort from everyone's answers.", btn: "Nice" },
-    booked: { stamp: "ALL BOOKED", big: "The trip is set", sub: "Flights, bed, car and passes. Now we wait for snow.", btn: "Go to the trip page" },
+    locked: { stamp: "LOCKED", big: `${resort}, here we come`, sub: "Booking is open.", btn: "Start booking" },
+    card: { stamp: "", big: "Your card is in", sub: "The captain picks next.", btn: "Nice" },
+    booked: { stamp: "ALL BOOKED", big: "The trip is set", sub: "Now we wait for snow.", btn: "Go to the trip page" },
   }[kind];
   return (
     <div className="party" role="dialog" aria-modal="true" aria-labelledby="party-t">
@@ -322,7 +323,6 @@ function LockedTab({ store, name, go }: { store: ReturnType<typeof useTrip>; nam
     <section className="sec">
       <div className="panel locked-note">
         <h3>🔒 {name} opens once the resort is locked</h3>
-        <p className="hint">{isOwner ? "Pick the resort and the week first. Then everyone sees flights, bookings, snow and costs for that place." : `${captain} picks the resort. Then flights, bookings, snow and costs open here for everyone.`}</p>
         <button className="btn small" type="button" onClick={() => go("rank")}>{isOwner ? "Pick the resort" : "See the best fits"}</button>
       </div>
     </section>

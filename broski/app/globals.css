@@ -1297,3 +1297,26 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
   .land h1{font-size:clamp(56px,5.4vw,104px)}
 }
 .land .rs-ic{transition:background .12s,color .12s,transform .12s}
+
+/* Loading: a cabin riding up the cable */
+.gload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 0;color:var(--muted)}
+.gload.full{min-height:60svh}
+.gload svg{width:min(220px,60vw);height:auto;overflow:visible}
+.gl-cab{offset-path:path("M10 104 L210 16");offset-rotate:0deg;animation:glRide 2.4s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes glRide{0%{offset-distance:4%;opacity:0}12%{opacity:1}88%{opacity:1}100%{offset-distance:96%;opacity:0}}
+.gl-t{font-weight:600;font-size:15px}
+.gl-t i{font-style:normal;animation:glDot 1.2s infinite}
+.gl-t i:nth-child(2){animation-delay:.2s}.gl-t i:nth-child(3){animation-delay:.4s}
+@keyframes glDot{0%,60%,100%{opacity:.2}30%{opacity:1}}
+/* Each step or page slides in */
+.enter{animation:wzEnter .28s cubic-bezier(.2,.8,.3,1) both}
+@keyframes wzEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* A rider crossing the trip's mountain now and then */
+.climb .skier{position:absolute;width:28px;height:28px;margin:-26px 0 0 -14px;pointer-events:none;z-index:1;animation:clSki 16s linear infinite 2s;opacity:0}
+@keyframes clSki{0%{left:83%;top:16%;opacity:0}3%{opacity:1}22%{left:63%;top:80%;opacity:1}25%{left:60%;top:86%;opacity:0}100%{left:60%;top:86%;opacity:0}}
+@media (prefers-reduced-motion:reduce){.gl-cab,.gl-t i,.enter,.climb .skier,.riders{animation:none!important}.climb .skier,.riders{display:none}.gl-cab{offset-distance:50%}}
+.srow-big strong{font-size:40px}
+.srow-new{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--muted)}
+.srow-new b{color:var(--ink);font-size:14px}
+.srow-new .spark{height:28px;flex:0 0 auto;width:112px}
+.fine{font-size:12px;color:var(--muted);margin-top:4px}

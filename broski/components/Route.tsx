@@ -3,7 +3,31 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Stop = { title: string; text: string; icon: React.ReactNode };
 type Pt = [number, number];
-type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[]; trail?: boolean };
+type Layout = { w: number; h: number; art: React.ReactNode; pts: Pt[]; side: ("l" | "r" | "t" | "b")[]; trail?: boolean; runs?: { d: string; dur: number; delay: number; c: string; k?: number; board?: boolean }[] };
+
+// A tiny rider: jacket, helmet, two skis (or one board). Drawn around (0,0) at the feet.
+export function Rider({ c, k = 1, board }: { c: string; k?: number; board?: boolean }) {
+  return (
+    <g transform={`scale(${k})`}>
+      {board ? <path d="M-7 0 L7 -1" stroke="#1F2328" strokeWidth="2.2" strokeLinecap="round" />
+        : <path d="M-7 0.5 L6 -0.5 M-6 2 L7 1" stroke="#1F2328" strokeWidth="1.4" strokeLinecap="round" />}
+      <path d="M-1 -1 L1 -6 L3 -1" stroke="#1F2328" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M-1.5 -6 C-1 -10 3 -11 4 -7 L3 -5 Z" fill={c} />
+      <circle cx="2.6" cy="-12" r="2.2" fill="#1F2328" />
+    </g>
+  );
+}
+
+// Riders sliding down the pistes, on a loop, each at its own pace.
+function Riders({ runs }: { runs: NonNullable<Layout["runs"]> }) {
+  return <g className="riders">{runs.map((r, i) => (
+    <g key={i} opacity="0">
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.9;1" dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
+      <animateMotion path={r.d} dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.3 0 0.7 1" />
+      <Rider c={r.c} k={r.k} board={r.board} />
+    </g>
+  ))}</g>;
+}
 
 // Piste-map style: sky, a hazy far range, a big mountain with a sunlit face and a shaded face,
 // snow, trees and coloured pistes, and the lift line climbing it with four stations.
@@ -21,7 +45,18 @@ const trees = (xy: Pt[], k = 1) => xy.map(([x, y], i) => (
   <g key={i}><path d={`M${x} ${y - 16 * k} L${x - 7 * k} ${y} L${x} ${y} Z`} fill="#3F8B5B" /><path d={`M${x} ${y - 16 * k} L${x + 7 * k} ${y} L${x} ${y} Z`} fill="#28613F" /></g>
 ));
 
+const P_RED = "M196 102 C240 205 300 262 250 340 C200 418 300 480 250 560 C214 620 250 660 236 700";
+const P_BLUE = "M198 104 C268 210 334 300 320 410 C310 500 346 580 340 700";
+const W_RED = "M852 74 C780 140 700 150 640 210 C580 270 470 260 400 320 C340 370 260 380 200 430";
+const W_BLUE = "M864 76 C900 160 880 230 820 290 C770 340 700 360 640 430";
+const W_BLACK = "M846 72 C700 110 560 120 470 170 C380 220 260 230 160 300";
+
 const PHONE: Layout = {
+  runs: [
+    { d: P_RED, dur: 11, delay: 0.5, c: "#F07A3E", k: 1.7 },
+    { d: P_BLUE, dur: 13, delay: 4, c: "#2F6FD1", k: 1.7, board: true },
+    { d: P_RED, dur: 12, delay: 7, c: "#3F8B5B", k: 1.5 },
+  ],
   w: 360, h: 700,
   pts: [[190, 112], [96, 290], [250, 460], [104, 632]],
   side: ["l", "r", "l", "r"],
@@ -36,13 +71,18 @@ const PHONE: Layout = {
     <path d="M190 86 L112 196 L132 190 L148 212 L168 186 L182 202 C184 160 187 122 190 86 Z" fill="url(#psnow)" />
     <path d="M190 86 L262 190 L244 186 L228 206 L212 188 L184 202 C186 160 188 122 190 86 Z" fill="#D7E4F0" />
     <path d="M70 330 l18 -30 M40 400 l22 -34 M270 330 l-14 -26 M310 420 l-16 -30" stroke="#6E90B3" strokeWidth="2" strokeLinecap="round" opacity=".6" />
-    {piste("M196 102 C240 205 300 262 250 340 C200 418 300 480 250 560 C214 620 250 660 236 700", "#D9433B")}
-    {piste("M198 104 C268 210 334 300 320 410 C310 500 346 580 340 700", "#2F6FD1")}
+    {piste(P_RED, "#D9433B")}
+    {piste(P_BLUE, "#2F6FD1")}
     <path d="M-10 700 L-10 626 C80 596 200 650 370 602 L370 700 Z" fill="url(#psnow)" />
     {trees([[16, 596], [30, 602], [300, 584], [316, 578], [332, 588], [346, 582], [200, 520], [214, 526], [280, 470], [294, 464]])}
   </>),
 };
 const WIDE: Layout = {
+  runs: [
+    { d: W_RED, dur: 14, delay: 0.5, c: "#F07A3E", k: 2 },
+    { d: W_BLUE, dur: 10, delay: 3, c: "#2F6FD1", k: 2, board: true },
+    { d: W_BLACK, dur: 12, delay: 6, c: "#3F8B5B", k: 1.8 },
+  ],
   w: 1000, h: 440,
   pts: [[120, 380], [367, 277], [613, 173], [860, 70]],
   side: ["t", "t", "b", "b"],
@@ -55,9 +95,9 @@ const WIDE: Layout = {
     <path d="M860 60 L1010 140 L1010 440 L800 440 C820 300 840 180 860 60 Z" fill="url(#wshd)" />
     <path d="M860 60 L760 112 L786 112 L806 130 L828 108 L846 122 C850 100 855 80 860 60 Z" fill="url(#wsnow)" />
     <path d="M860 60 L930 104 L910 106 L892 124 L874 106 L850 122 C853 100 856 80 860 60 Z" fill="#D7E4F0" />
-    {piste("M852 74 C780 140 700 150 640 210 C580 270 470 260 400 320 C340 370 260 380 200 430", "#D9433B")}
-    {piste("M864 76 C900 160 880 230 820 290 C770 340 700 360 640 430", "#2F6FD1")}
-    {piste("M846 72 C700 110 560 120 470 170 C380 220 260 230 160 300", "#1F2328", 3)}
+    {piste(W_RED, "#D9433B")}
+    {piste(W_BLUE, "#2F6FD1")}
+    {piste(W_BLACK, "#1F2328", 3)}
     <path d="M-10 440 L-10 392 C200 372 420 424 640 398 C800 380 900 410 1010 392 L1010 440 Z" fill="url(#wsnow)" />
     {trees([[40, 380], [56, 386], [72, 378], [520, 330], [536, 336], [552, 328], [930, 300], [946, 306], [962, 298], [700, 270], [716, 276]], 1.3)}
     {[[1 / 6], [0.5], [5 / 6]].map(([t], i) => { const x = 120 + (860 - 120) * t, y = 380 + (70 - 380) * t; return <path key={i} d={`M${x} ${y} l0 ${30 - 12 * t} M${x - 9} ${y + 5} l18 0`} stroke="#1F2328" strokeWidth="3" strokeLinecap="round" />; })}
@@ -91,7 +131,7 @@ function curve(pts: Pt[]) {
   return { d, out };
 }
 
-function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; cls: string }) {
+function Mountain({ L, stops, p, cls, moving }: { L: Layout; stops: Stop[]; p: number; cls: string; moving: boolean }) {
   const n = stops.length;
   const c = L.trail ? curve(L.pts) : null;
   const [cx, cy] = c ? along(c.out, p) : along(L.pts, p);
@@ -113,6 +153,7 @@ function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; c
   return (
     <div className={`rm ${cls}`} style={{ aspectRatio: `${L.w} / ${L.h}` }}>
       <svg viewBox={`0 0 ${L.w} ${L.h}`} preserveAspectRatio="none" aria-hidden>{L.art}
+        {moving && L.runs && <Riders runs={L.runs} />}
         {c && <>
           <path d={c.d} fill="none" stroke="#FFFFFF" strokeWidth="9" strokeLinecap="round" opacity=".85" />
           <path d={c.d} fill="none" stroke="#1F2328" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 9" opacity=".45" />
@@ -142,6 +183,8 @@ function Mountain({ L, stops, p, cls }: { L: Layout; stops: Stop[]; p: number; c
 export default function Route({ stops }: { stops: Stop[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [p, setP] = useState(0);
+  const [moving, setMoving] = useState(false);
+  useEffect(() => { setMoving(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   // The trail draws itself once, when the mountain comes into view, so every step is seen.
   useEffect(() => {
     const el = ref.current; if (!el) return;
@@ -159,8 +202,8 @@ export default function Route({ stops }: { stops: Stop[] }) {
   return (
     <div className="route" ref={ref}>
       <ol className="sr-only">{stops.map((s) => <li key={s.title}>{s.title}: {s.text}</li>)}</ol>
-      <Mountain L={PHONE} stops={stops} p={p} cls="rm-phone" />
-      <Mountain L={WIDE} stops={stops} p={p} cls="rm-wide" />
+      <Mountain L={PHONE} stops={stops} p={p} cls="rm-phone" moving={moving} />
+      <Mountain L={WIDE} stops={stops} p={p} cls="rm-wide" moving={moving} />
     </div>
   );
 }

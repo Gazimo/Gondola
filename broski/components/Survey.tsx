@@ -76,7 +76,6 @@ function PastTrips({ store }: { store: TripStore }) {
         <button key={r.id} type="button" className="btn ghost small" onClick={() => { toggle(r.id); setQ(""); }}>{(history[r.id] || []).includes(me) ? "✓ " : "+ "}{r.label}</button>
       ))}</div>}
       {mine.length > 0 && <div className="chips">{mine.map((r: any) => <button key={r.id} type="button" className="chip" onClick={() => toggle(r.id)} aria-label={`Remove ${r.label}`}>{r.label} ✕</button>)}</div>}
-      <div className="hint">Saved right away. It tells the ranking what counts as new for the crew.</div>
     </div>
   );
 }

@@ -152,7 +152,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
       {locked ? (
         <div className="panel">
           <h3>🔒 {locked.r.label}{d.week ? ` · ${weekLabel(d.week, g.nights)}` : ""}</h3>
-          <p className="hint">{eur(locked.c.total)} per person, estimate. {isOwner ? "Switch to another resort below, or unlock to start over." : ""}</p>
+          <p className="hint">{eur(locked.c.total)} per person, estimate. </p>
           <div className="row">
             <button className="btn small" type="button" onClick={() => setBrowse(false)}>Back to the summary</button>
             {isOwner && <button className="btn ghost small" type="button" onClick={() => { save({ stage: "survey", locked: undefined }); setBrowse(false); }}>Unlock the resort</button>}
@@ -169,7 +169,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
       <div className="panel">
         <h3>When</h3>
         {d.week && <p className="hint">Locked: <b>{weekLabel(d.week, g.nights)}</b></p>}
-        {!when.length && <div className="hint">No overlapping free dates yet. Everyone marks when they&apos;re free in the survey.</div>}
+        {!when.length && <div className="hint">No shared dates yet.</div>}
         {when.length > 0 && <div className="whenlist">{when.map((s: any) => (
           <div className="whenrow" key={s.from}>
             <div><b>{stretchLabel(s)}</b><span className="hint">{s.count} of {g.n} can go: {s.who.map((x: string) => nameOf(x)).join(", ")}</span></div>
