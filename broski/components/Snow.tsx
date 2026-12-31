@@ -32,7 +32,8 @@ export default function Snow({ store }: { store: TripStore }) {
   const remove = (id: string) => keep(added.filter((x) => x !== id));
 
   // Order on screen: the locked resort, then what you added (newest first), then the crew's top resorts.
-  const ids = useMemo(() => [...new Set([locked, ...added, ...ranked].filter(Boolean) as string[])].slice(0, MAX), [ranked, added, locked]);
+  // Once a resort is locked, Snow is about that resort; others show only if someone adds them to compare.
+  const ids = useMemo(() => [...new Set((locked ? [locked, ...added] : [...added, ...ranked]).filter(Boolean) as string[])].slice(0, MAX), [ranked, added, locked]);
   const [data, setData] = useState<{ at: string; spots: Spot[] } | null>(null);
   const [err, setErr] = useState(false);
 

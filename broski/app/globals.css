@@ -1314,8 +1314,9 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
 .gl-t{font-weight:600;font-size:clamp(15px,1.2vw,17px);color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.gl-cab,.gl-sway{animation:none}.gl-cab{offset-distance:50%}}
 /* Each step or page slides in */
-.enter{animation:wzEnter .28s cubic-bezier(.2,.8,.3,1) both}
-@keyframes wzEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.enter{animation:wzEnter .24s ease-out}
+@keyframes wzEnter{from{opacity:0}to{opacity:1}}
+/* No transform here: a transformed parent would pin the fixed bottom bar to the page instead of the screen. */
 /* A rider crossing the trip's mountain now and then */
 @media (prefers-reduced-motion:reduce){.enter{animation:none!important}}
 .srow-big strong{font-size:40px}
