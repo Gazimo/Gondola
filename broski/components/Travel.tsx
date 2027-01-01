@@ -6,6 +6,7 @@ import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { useFares } from "@/lib/useFares";
 import { AirportPicker } from "./AirportPicker";
+import { aviasalesLink } from "@/lib/affiliate";
 
 const LIFTS_OPEN = 8.5, LIFTS_CLOSE = 16.5;
 const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
@@ -48,7 +49,9 @@ export default function Travel({ store }: { store: TripStore }) {
 
   if (!r) return <section className="sec"><p className="lede">Answer the survey first; travel planning starts from the top resort.</p></section>;
   const place = encodeURIComponent(r.locality || r.label);
+  const avia = gw && out ? aviasalesLink(home, gw.code, out, back, people) : "";
   const links = gw && out ? [
+    ...(avia ? [["Aviasales", avia]] : []),
     ["Google Flights", `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${home} to ${gw.code} on ${out} through ${back}`)}`],
     ["Skyscanner", `https://www.skyscanner.net/transport/flights/${home.toLowerCase()}/${gw.code.toLowerCase()}/${out.slice(2).replace(/-/g, "")}/${back.slice(2).replace(/-/g, "")}/?adultsv2=${people}`],
   ] : [];

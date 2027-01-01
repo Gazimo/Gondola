@@ -5,6 +5,7 @@ import { track } from "@/lib/track";
 import type { Booking } from "@/lib/types";
 import { byId, weekLabel } from "@/lib/engine";
 import { CHECKLIST, ICON, LABEL, PER_RIDER, coverage, staySearches, type Kind } from "@/lib/booked";
+import { stay22Map } from "@/lib/affiliate";
 
 const CURS = ["EUR", "USD", "CHF", "GBP", "ILS"];
 const fmt = (b: Booking) => (b.price ? `${b.cur || "EUR"} ${b.price.toLocaleString("en-US")}` : "");
@@ -26,6 +27,7 @@ export default function Bookings({ store }: { store: TripStore }) {
   const [armed, setArmed] = useState<string | null>(null);
   const save = (next: Booking[]) => store.updateDetails((x) => ({ ...x, bookings: next }));
   const stays = staySearches(d, store.responses, members.length);
+  const map = stay22Map(d, store.responses);
 
   const open = (kind: Kind) => {
     const per = PER_RIDER.includes(kind);
@@ -99,6 +101,7 @@ export default function Bookings({ store }: { store: TripStore }) {
                   onClick={() => { if (armed === b.id) { setArmed(null); remove(b); } else { setArmed(b.id); setTimeout(() => setArmed(null), 3000); } }}>{armed === b.id ? "Remove?" : "×"}</button>
               </div>
             ))}
+            {f.kind === "lodging" && map && <iframe className="s22" src={map} title="Places free for your dates" loading="lazy" />}
             {f.kind === "lodging" && stays.length > 0 && <div className="row">{stays.map(([l, u]) => <a key={l} className="btn ghost small" href={u} target="_blank" rel="noopener noreferrer">Search {l}</a>)}</div>}
             {(f.kind === "other" || f.title) && <input className="field" placeholder="What" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={80} />}
             {PER_RIDER.includes(f.kind) ? (

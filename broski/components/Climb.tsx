@@ -14,7 +14,8 @@ const RUNS: Run[] = [
 // Stations the trip has reached can be tapped to go back to them.
 export const STEPS = ["Setup", "Survey", "Pick", "Book", "Ski"];
 // Station 1 (Setup) is gone: the four shown are spaced along the same lift line.
-const pt = (i: number) => { const k = Math.max(0, i - 1) / 3; return { x: (36 + k * 330) / 4, y: (150 - k * 100) / 1.76 }; };
+// The lift line sits high enough that the cabin, which hangs below it, never leaves the picture.
+const pt = (i: number) => { const k = Math.max(0, i - 1) / 3; return { x: (36 + k * 330) / 4, y: (124 - k * 86) / 1.76 }; };
 
 export default function Climb({ step, reached, open, onGo }: { step: number; reached: number; open: (i: number) => boolean; onGo: (i: number) => void }) {
   const c = pt(step);
@@ -26,7 +27,7 @@ export default function Climb({ step, reached, open, onGo }: { step: number; rea
           <path vectorEffect="non-scaling-stroke" d="M310 40 L330 22 L352 42 L340 38 L330 48 L320 38 Z" fill="#fff" />
           <path vectorEffect="non-scaling-stroke" d="M172 85 L190 70 L206 84 L196 82 L190 90 L182 82 Z" fill="#fff" />
           <path vectorEffect="non-scaling-stroke" d="M-5 180 L60 160 L160 168 L260 150 L405 158 L405 180 Z" fill="#fff" />
-          <path vectorEffect="non-scaling-stroke" d="M36 150 L366 50 M36 150 v14 M366 50 v-16" fill="none" />
+          <path vectorEffect="non-scaling-stroke" d="M36 124 L366 38 M36 124 v14 M366 38 v-16" fill="none" />
           <path vectorEffect="non-scaling-stroke" d="M120 168 l8-14 l8 14 Z M145 170 l7-12 l7 12 Z M300 160 l8-14 l8 14Z" fill="#2F7A4C" />
         </g>
       </svg>
