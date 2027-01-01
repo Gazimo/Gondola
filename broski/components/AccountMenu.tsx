@@ -52,7 +52,8 @@ export default function AccountMenu({ next, initial, children, face }: { next?: 
       <summary aria-label={children ? "Your account and trip settings" : "Your account"}><Face src={face} name={u.name} /><span className="mname">{u.name}</span></summary>
       <div className="pop">
         <div className="me"><Face src={face} name={u.name} /><div><b>{u.name}</b><div className="hint">{u.anon ? "Signed in on this device only" : u.email}</div></div></div>
-        <Link className="mrow" href="/">My trips</Link>
+        <Link className="mrow" href="/trips">Your trips</Link>
+        <Link className="mrow" href="/new">New trip</Link>
         {children}
         {u.anon && GOOGLE && <button className="btn small" type="button" onClick={linkGoogle}>Keep my trips with Google</button>}
         {u.anon && EMAIL && (

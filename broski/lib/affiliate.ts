@@ -1,11 +1,11 @@
 // Affiliate IDs. Both are public IDs, not secrets; they come from Vercel's environment settings.
 // NEXT_PUBLIC_TP_MARKER: the Travelpayouts partner marker. NEXT_PUBLIC_STAY22_AID: the Stay22 affiliate ID.
-// With neither set, the app behaves exactly as before.
 import { byId, groupParams } from "./engine";
 import type { TripDetails, Response } from "./types";
 
-export const TP_MARKER = (process.env.NEXT_PUBLIC_TP_MARKER || "").trim();
-export const STAY22_AID = (process.env.NEXT_PUBLIC_STAY22_AID || "").trim();
+// Defaults are Gondola's own public IDs (Stay22 aid from Omri, Jan 1; Travelpayouts marker from the account). An env setting overrides them.
+export const TP_MARKER = (process.env.NEXT_PUBLIC_TP_MARKER || "828345").trim();
+export const STAY22_AID = (process.env.NEXT_PUBLIC_STAY22_AID || "gondolacrew").trim();
 // Travelpayouts' program id for Aviasales in its link wrapper; check it in Travelpayouts' own link tool.
 const TP_AVIASALES_P = (process.env.NEXT_PUBLIC_TP_AVIASALES_P || "4114").trim();
 

@@ -30,6 +30,20 @@ function Crew({ t }: { t: TripRow }) {
   return <span className="tavs">{ms.slice(0, 3).map((m, i) => <i key={i}>{(m.display_name || "?")[0]}</i>)}{ms.length > 3 && <i className="plus">+{ms.length - 3}</i>}</span>;
 }
 
+// The one upcoming trip, as a slim "View trip details" banner on the home page. The full list lives under Trips.
+export function NextTrip({ trips }: { trips: TripRow[] }) {
+  if (!trips.length) return null;
+  const rows = trips.map((t) => ({ t, w: when(t.details) }));
+  const next = rows.filter((x) => x.w.soon && x.t.details?.week).sort((a, b) => a.t.details.week.localeCompare(b.t.details.week))[0] || rows[0];
+  const days = next.t.details?.week ? Math.ceil((Date.parse(next.t.details.week + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 864e5) : null;
+  return (
+    <Link className="nextbar" href={`/trip/${next.t.id}`}>
+      <span className="nb-b"><b>View trip details</b><span className="ts">{[next.t.name, next.w.where, next.w.sub].filter(Boolean).join(" · ")} ›</span></span>
+      {days != null && days > 0 ? <span className="nb-d"><small>Starts in</small><b>{days}</b><small>{days === 1 ? "day" : "days"}</small></span> : <Thumb id={next.t.id} />}
+    </Link>
+  );
+}
+
 export default function TripsList({ trips }: { trips: TripRow[] }) {
   const [all, setAll] = useState(false);
   if (!trips.length) return null;
@@ -40,7 +54,6 @@ export default function TripsList({ trips }: { trips: TripRow[] }) {
   const shown = all ? rest : rest.slice(0, 4);
   return (
     <section className="trips">
-      <h2>Your trips</h2>
       <Link className="tnext" href={`/trip/${next.t.id}`}>
         <Thumb id={next.t.id} />
         <span className="tnext-b">

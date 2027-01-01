@@ -379,6 +379,28 @@ function Overview({ store, step, reached, resortName, captain, isOwner, mine, op
           {store.peers.map((p) => <span className="op" key={p.key}><i>{(p.name || "?")[0]}</i>{p.me ? `${p.name} (you)` : p.name}</span>)}
         </div>
       )}
+      {store.live && <TripActions store={store} isOwner={isOwner} go={go} />}
     </section>
+  );
+}
+
+// Start over, start a new trip, or cancel this one, where the trip's status is, not buried in a menu.
+function TripActions({ store, isOwner, go }: { store: ReturnType<typeof useTrip>; isOwner: boolean; go: (i: number) => void }) {
+  const d = store.trip.details;
+  const [msg, setMsg] = useState("");
+  const picked = !!(d.locked || d.week || d.stage === "locked" || (d.shortlist || []).length);
+  const run = async (fn: () => Promise<void>) => { setMsg(""); try { await fn(); } catch (e: any) { setMsg(e?.message || "That didn't work. Try again."); } };
+  const startOver = () => confirm(`Start "${store.trip.name}" over? The resort and dates are unlocked${(d.bookings || []).length ? " and what the crew marked as booked is cleared" : ""}. The crew and their answers stay.`)
+    && run(async () => { await store.updateDetails((x) => ({ ...x, stage: "survey", locked: undefined, week: undefined, shortlist: [], vetoes: {}, bookings: [] })); track("trip_started_over"); go(1); });
+  const cancel = () => confirm(`Cancel "${store.trip.name}" for everyone? The trip and everyone's answers are deleted. This can't be undone.`)
+    && run(async () => { await store.deleteTrip(); track("trip_cancelled"); location.href = "/"; });
+  const leave = () => confirm(`Leave "${store.trip.name}"? Your answers go too.`) && run(async () => { await store.leaveTrip(); location.href = "/"; });
+  return (
+    <div className="ovw-a">
+      <Link className="btn ghost small" href="/new">New trip</Link>
+      {isOwner && picked && <button className="btn ghost small" type="button" onClick={startOver}>Start over</button>}
+      {isOwner ? <button className="quiet danger" type="button" onClick={cancel}>Cancel trip</button> : <button className="quiet danger" type="button" onClick={leave}>Leave trip</button>}
+      {msg && <span className="hint" role="status">{msg}</span>}
+    </div>
   );
 }

@@ -1307,11 +1307,11 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
 /* Opening a trip: the cabin rides up its cable on a loop, centred */
 .gload{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;margin-top:-8vh}
-.gload svg{width:clamp(180px,22vw,260px);height:auto;overflow:visible;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.gload svg{width:clamp(200px,30vw,440px);height:auto;overflow:visible;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 .gl-cab{offset-path:path("M12 104 L208 18");offset-rotate:0deg;animation:glRide 2.8s cubic-bezier(.45,0,.55,1) infinite}
 .gl-sway{animation:wzSway 1.4s ease-in-out infinite;transform-origin:50% 0;transform-box:fill-box}
 @keyframes glRide{0%{offset-distance:10%;opacity:0}14%{opacity:1}86%{opacity:1}100%{offset-distance:90%;opacity:0}}
-.gl-t{font-weight:600;font-size:clamp(15px,1.2vw,17px);color:var(--muted)}
+.gl-t{font-weight:600;font-size:clamp(15px,1.4vw,22px);color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.gl-cab,.gl-sway{animation:none}.gl-cab{offset-distance:50%}}
 /* Each step or page slides in */
 .enter{animation:wzEnter .24s ease-out}
@@ -1405,18 +1405,19 @@ main#main{min-width:0}
 @media (min-width:1000px){
   .wz{max-width:1240px;padding-inline:clamp(24px,3vw,40px);padding-bottom:48px}
   .wz header .topbar{padding-inline:max(clamp(24px,3vw,40px),calc(50vw - 620px + clamp(24px,3vw,40px)))}
-  /* The mountain runs across the top, the trip's status sits under it in one row, the step below */
-  .wz-body{display:flex;flex-direction:column;gap:16px;margin-top:14px}
-  .wz-body.pg .wz-side{display:flex}
+  /* The mountain runs edge to edge across the top; under it, the trip's status in a column on the left (30%) and the step on the right (70%) */
+  .wz-body{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);column-gap:clamp(28px,3vw,48px);row-gap:14px;align-items:start;margin-top:0}
+  .wz-side{display:contents}
+  .wz-side>div:first-child{grid-column:1/-1}
+  .wz-side>.exbar{grid-column:1/-1}
+  .wz-side>.ovw{grid-column:1;position:sticky;top:18px}
+  .wz-side>*:not(div:first-child):not(.exbar):not(.ovw){grid-column:1}
+  .wz-body{grid-auto-flow:row dense}
+  .wz-body.pg .wz-side{display:contents}
+  main#main{grid-column:2;max-width:none;margin-top:0}
   .wz-body.pg .wz-side>div:first-child{display:none}
-  .wz nav.climb{margin:0;width:100%;height:clamp(230px,21vw,290px);aspect-ratio:auto;border-radius:20px;border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
-  .climb .msg{left:14px}
-  .ovw{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr) minmax(240px,1fr);grid-template-areas:"h f n" "s s o";align-items:center;gap:10px 28px;padding:16px 22px}
-  .ovw-h{grid-area:h}.ovw-f{grid-area:f;grid-template-columns:repeat(3,minmax(0,auto));justify-content:start;gap:8px 32px}
-  .ovw-f>div:last-child{grid-column:auto}
-  .ovw-n{grid-area:n;border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:22px}
-  .ovw-s{grid-area:s}.ovw .online{grid-area:o;justify-self:end}
-  main#main{max-width:none;margin-top:6px}
+  .wz nav.climb{margin:0 calc(50% - 50vw);width:100vw;height:clamp(240px,21vw,320px);aspect-ratio:auto;border-radius:0;border-width:2.5px 0;border-style:solid;border-color:var(--edge);box-shadow:none}
+  .climb .msg{left:max(14px,calc(50vw - 620px + 24px))}
   main#main .actbar{position:sticky;left:auto;right:auto;bottom:0;margin-top:28px;padding:14px 0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent)}
   main#main .actbar .in{max-width:none}
   .wzstrip{display:none}
@@ -1447,3 +1448,22 @@ main#main{min-width:0}
 @media (max-width:999px){.wz-body.flow .ovw{display:none}}
 .ovw-f>div:only-child,.ovw-f>div:nth-child(2):last-child{grid-column:auto}
 .s22{width:100%;height:380px;border:0;border-radius:14px;background:var(--chip)}
+.ovw-a{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.ovw-a .quiet.danger{margin-left:auto;color:var(--bad,#C0392B);font-size:14px}
+.ovw-a .quiet.danger{background:none;border:0;padding:6px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;font-size:14px}
+/* Outside a trip: the bottom bar on phones, Trips as its own page, the next trip as a slim banner */
+.apptabs a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;color:var(--muted);font:500 12px var(--f-body);text-decoration:none}
+.apptabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.apptabs a[aria-current=page]{color:var(--accent);font-weight:700}
+body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
+.nextbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;margin:0 0 18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);text-decoration:none;box-shadow:0 6px 20px rgba(16,24,40,.08);max-width:520px}
+.nextbar .nb-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nextbar .nb-b b{font-size:18px}
+.nextbar .ts{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nextbar .nb-d{display:flex;flex-direction:column;align-items:center;line-height:1.05;padding:6px 12px;border-radius:12px;background:var(--chip);flex:0 0 auto}
+.nextbar .nb-d b{font-size:26px;color:var(--accent)}
+.nextbar .nb-d small{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.nextbar .tthumb{width:56px;height:56px;border-radius:12px;flex:0 0 auto}
+.tripspage{gap:18px}
+.tp-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tp-h h1{margin:0;font-size:30px}

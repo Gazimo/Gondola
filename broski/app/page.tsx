@@ -4,7 +4,8 @@ import { RESORTS } from "@/lib/engine";
 import { hasSupabase } from "@/lib/supabase/config";
 import { serverClient } from "@/lib/supabase/server";
 import AccountMenu from "@/components/AccountMenu";
-import TripsList, { type TripRow } from "@/components/TripsList";
+import { NextTrip, type TripRow } from "@/components/TripsList";
+import AppTabs from "@/components/AppTabs";
 
 export default async function Home() {
   const sb = await serverClient();
@@ -30,6 +31,7 @@ export default async function Home() {
           {hasSupabase && <AccountMenu initial={user ? { name: user.user_metadata?.full_name || user.email?.split("@")[0] || "You", email: user.email || undefined, anon: !!(user as any).is_anonymous } : null} />}
         </div>
         <div className="land-copy">
+          {trips.length > 0 && <NextTrip trips={trips} />}
           <div className="eyebrow">The group ski-trip planner</div>
           <h1>Stop arguing.<br /><span>Start shredding.</span></h1>
           <p className="land-sub">Everyone answers. Gondola finds the resort that works for the whole crew.</p>
@@ -42,13 +44,13 @@ export default async function Home() {
         <Route stops={STEPS.map(([title, text, icon]) => ({ title, text, icon }))} />
       </section>
       <div className="wrap land-body">
-        <TripsList trips={trips} />
         <div className="land-end">
           <Link className="btn" href={start}>{startLabel}</Link>
           <span className="hint">Free. No bookings, no ads.</span>
         </div>
         <p className="hint"><Link href="/privacy">Privacy</Link> · Resort data © OpenSkiData contributors (ODbL) · Weather by Open-Meteo</p>
       </div>
+      {user && <AppTabs />}
     </>
   );
 }
