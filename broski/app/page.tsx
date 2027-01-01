@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Script from "next/script";
 import Route from "@/components/Route";
 import { RESORTS } from "@/lib/engine";
 import { hasSupabase } from "@/lib/supabase/config";
@@ -51,6 +52,8 @@ export default async function Home() {
         <p className="hint"><Link href="/privacy">Privacy</Link> · Resort data © OpenSkiData contributors (ODbL) · Weather by Open-Meteo</p>
       </div>
       {user && <AppTabs />}
+      {/* Travelpayouts Drive, on the home page only, so the account can finish its setup. It stays off the trip pages. */}
+      <Script id="tp-drive" strategy="afterInteractive">{`(function(){var s=document.createElement("script");s.async=1;s.setAttribute("data-cmp-ab","2");s.src="https://emrld.ltd/NjI0MzU2.js?t=624356";document.head.appendChild(s);})();`}</Script>
     </>
   );
 }
