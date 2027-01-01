@@ -172,7 +172,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
           <li><b>{eur(sel.c.total)}</b> per person, estimate</li>
           {flightLine && <li>{flightLine}</li>}
           <li className={c0.length ? "warn" : "good"}>{c0.length ? c0.join(" · ") : "Fits everyone's budget and level"}</li>
-          {(v0.likes.length > 0 || v0.vetoes.length > 0) && <li>{[v0.likes.length ? `Liked by ${v0.likes.map(nameOf).join(", ")}` : "", v0.vetoes.length ? `Vetoed by ${v0.vetoes.map(nameOf).join(", ")}` : ""].filter(Boolean).join(" · ")}</li>}
+          {isOwner && (v0.likes.length > 0 || v0.vetoes.length > 0) && <li>{[v0.likes.length ? `Liked by ${v0.likes.map(nameOf).join(", ")}` : "", v0.vetoes.length ? `Vetoed by ${v0.vetoes.map(nameOf).join(", ")}` : ""].filter(Boolean).join(" · ")}</li>}
         </ul>
         {isOwner ? <button className="btn" type="button" onClick={lockIt}>{browse ? "Switch to this" : "Lock it"}</button>
           : <><p className="hint">{owner} locks the trip.</p><Votes id={sel.r.id} /></>}
