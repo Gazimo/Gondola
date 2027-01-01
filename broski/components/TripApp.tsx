@@ -21,7 +21,7 @@ import { ALL_TABS, AFTER_LOCK, tripStage, tripNights } from "@/lib/stage";
 import { stillOpen } from "@/lib/booked";
 import TripSummary from "./TripSummary";
 import Tour from "./Tour";
-import { byId, weekLabel } from "@/lib/engine";
+import { byId, weekLabel, groupParams, rankResorts, withMatch } from "@/lib/engine";
 
 
 type Props = { mode: "demo"; tour?: boolean } | { mode: "live"; trip: Trip; userId: string };
@@ -162,7 +162,20 @@ export default function TripApp(props: Props) {
     kicker = "Station 2 · Gather the crew";
     title = isOwner ? (mine ? "Get everyone's answers" : "Your answers") : mine ? "You're in" : "Your answers";
     lead = "";
-    body = !mine ? <Survey store={store} noSetup /> : <>
+    const waiting = store.members.filter((m) => !answered.has(m.id));
+    const leaders = !isOwner && mine ? withMatch(rankResorts(groupParams(store.responses, d), d)).slice(0, 3) : [];
+    body = !mine ? <Survey store={store} noSetup /> : !isOwner ? <>
+      {/* A rider who has answered: where the trip stands and what's leading, instead of a dead end. */}
+      <div className="panel status">
+        <div className="st-h"><span className="st-ok" aria-hidden>✓</span><div><b>{captain} picks the resort next</b><span className="hint">{waiting.length ? `${answered.size} of ${store.members.length} answered · waiting on ${waiting.map((m) => (m.name || "?").split(" ")[0]).join(", ")}` : "Everyone answered"}</span></div></div>
+        <div className="meter" role="progressbar" aria-label="Answers in" aria-valuemin={0} aria-valuemax={store.members.length} aria-valuenow={answered.size}><i style={{ width: `${store.members.length ? (answered.size / store.members.length) * 100 : 0}%` }} /></div>
+      </div>
+      {leaders.length > 0 && <div className="panel lead3">
+        <h3>Leading right now</h3>
+        <ol>{leaders.map((x: any, i: number) => <li key={x.r.id}><span className="l3-n">{i + 1}</span><span className="grow"><b>{x.r.label}</b><span className="hint">{x.r.countryName}</span></span><span className="l3-m">{x.match}%</span></li>)}</ol>
+      </div>}
+      <details className="panel"><summary><b>Your answers</b></summary><Survey store={store} noSetup /></details>
+    </> : <>
       <div className="panel">
         <h2>{answered.size} of {store.members.length} answered</h2>
         <div className="meter" role="progressbar" aria-label="Answers in" aria-valuemin={0} aria-valuemax={store.members.length} aria-valuenow={answered.size}><i style={{ width: `${store.members.length ? (answered.size / store.members.length) * 100 : 0}%` }} /></div>
@@ -171,7 +184,7 @@ export default function TripApp(props: Props) {
       </div>
       <details className="panel"><summary><b>Your answers</b></summary><Survey store={store} noSetup /></details>
     </>;
-    act = reached >= 2 || mine ? <button className="btn" type="button" onClick={() => toStep(2)}>{isOwner ? "Pick the resort now" : "See the best fits"}</button> : null;
+    act = reached >= 2 || mine ? <button className="btn" type="button" onClick={() => toStep(2)}>{isOwner ? "Pick the resort now" : "See all and vote"}</button> : null;
   } else if (step === 2) {
     kicker = "Station 3 · Captain's call";
     title = d.locked ? `${resortName} it is` : isOwner ? "Pick the resort" : `${captain} is picking the resort`;
@@ -279,7 +292,7 @@ export default function TripApp(props: Props) {
       </div></nav>
 
       {tour && <Tour />}
-      {party && <Party kind={party} store={store} resort={resortName} onDone={() => { if (party === "booked") toStep(4); setParty(null); }} />}
+      {party && <Party kind={party} store={store} resort={resortName} link={inviteUrl || (!store.live && typeof window !== "undefined" ? `${location.origin}/demo` : "")} when={d.week ? weekLabel(d.week, tripNights(store.responses)) : ""} onDone={() => { if (party === "booked") toStep(4); setParty(null); }} />}
     </div>
   );
 }
@@ -293,7 +306,7 @@ const TAB_ICONS: Record<string, string> = {
 };
 
 // The big moments: the resort is locked, your card is in, everything is booked.
-function Party({ kind, store, resort, onDone }: { kind: "locked" | "card" | "booked"; store: ReturnType<typeof useTrip>; resort: string; onDone: () => void }) {
+function Party({ kind, store, resort, link, when, onDone }: { kind: "locked" | "card" | "booked"; store: ReturnType<typeof useTrip>; resort: string; link: string; when: string; onDone: () => void }) {
   const me = store.members.find((m) => m.id === store.meId);
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => { btn.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === "Escape") onDone(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []); // eslint-disable-line
@@ -311,7 +324,8 @@ function Party({ kind, store, resort, onDone }: { kind: "locked" | "card" | "boo
         {kind === "card" && me && <div className="reveal"><PlayerCard m={me} onEdit={() => {}} mine /></div>}
         <div className="big" id="party-t">{T.big}</div>
         <p className="lead">{T.sub}</p>
-        <button ref={btn} className="btn" type="button" onClick={onDone}>{T.btn}</button>
+        {kind === "locked" && link && <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`${resort}${when ? `, ${when}` : ""}: it's locked 🎿 Book your flight and mark it in Gondola so we all see what's left: ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("locked_whatsapp")}>Tell the crew on WhatsApp</a>}
+        <button ref={btn} className={kind === "locked" && link ? "btn ghost" : "btn"} type="button" onClick={onDone}>{T.btn}</button>
       </div>
     </div>
   );

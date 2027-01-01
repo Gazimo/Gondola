@@ -22,7 +22,7 @@ export async function GET(req: Request) {
       if (!r.ok) return null;
       const j = await r.json(); const x = j?.data?.[0];
       if (!x?.price) return null;
-      return [dest, { price: x.price, at: x.departure_at, back: x.return_at, airline: x.airline, link: x.link ? `https://www.aviasales.com${x.link}` : undefined }] as const;
+      return [dest, { price: x.price, at: x.departure_at, back: x.return_at, airline: x.airline, transfers: typeof x.transfers === "number" ? x.transfers : undefined, link: x.link ? `https://www.aviasales.com${x.link}` : undefined }] as const;
     } catch { return null; }
   };
   const rows = (await Promise.all(GATEWAYS.map(one))).filter(Boolean) as [string, any][];

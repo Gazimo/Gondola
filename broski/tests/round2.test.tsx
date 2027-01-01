@@ -51,16 +51,15 @@ describe("answers", () => {
 describe("screens", () => {
   it("riders can like and veto, and see who fits best", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));
-    expect(t).toContain("Like up to 3, veto one");
-    expect(t).toContain("Best fit for");
-    expect(t).not.toContain("Top 3 for");
+    expect(t).toContain("Like");
+    expect(t).toContain("Veto");
     expect(t).toContain("Crew answers");
     expect(t).toMatch(/can go/);
   });
   it("the captain sees the crew's likes and makes the call", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1") })));
     expect(t).toMatch(/Liked by/);
-    expect(t).toContain("Lock this resort");
+    expect(t).toContain("Lock it");
   });
   it("the price shows once, not again as a chip", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));

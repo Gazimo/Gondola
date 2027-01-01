@@ -181,3 +181,16 @@ begin
     end if;
   end loop;
 end $$;
+
+-- What an invite link shows before sign-up: the trip's name, its captain and the first names of who's in.
+-- Anyone with the link can already join, so this shows nothing the link doesn't already open.
+create or replace function public.trip_preview(code text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'name', t.name,
+    'captain', (select split_part(m.display_name, ' ', 1) from trip_members m where m.trip_id = t.id and m.user_id = t.owner limit 1),
+    'members', coalesce((select json_agg(split_part(m.display_name, ' ', 1) order by m.joined_at) from trip_members m where m.trip_id = t.id), '[]'::json),
+    'locked', t.details->>'locked', 'week', t.details->>'week')
+  from trips t where t.join_code = code
+$$;
+grant execute on function public.trip_preview(text) to anon, authenticated;

@@ -11,20 +11,20 @@ const store = (details: any, meId = "m1", responses = DEMO_RESPONSES) => ({
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
 describe("captain picks the resort", () => {
-  it("the captain sees ranked fits, each rider's limits, and can lock any resort now", () => {
+  it("the captain gets one pick, resort and week, with one Lock and the rest behind Other", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1", DEMO_RESPONSES.slice(0, 2)) })));
-    expect(t).toContain("Pick the resort");
-    expect(t).toContain("you don't need to wait for anyone");
-    expect(t).toContain("No survey yet from Sam");
-    expect(t).toMatch(/\d+% match/);
-    expect(t).toContain("★");
-    expect(t).toContain("Lock this resort");
-    expect(t).not.toMatch(/veto|thumbs/i);
-  });
-  it("a rider sees the same list without lock buttons", () => {
-    const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));
-    expect(t).toContain("Max picks the resort");
+    expect(t).toContain("Gondola's pick");
+    expect(t).toMatch(/\d+ of \d+ can go/);
+    expect(t).toContain("per person, estimate");
+    expect((t.match(/Lock it/g) || []).length).toBe(1);
     expect(t).not.toContain("Lock this resort");
+    expect(t).toContain("Other resorts");
+    expect(t).toContain("No survey yet from Sam");
+  });
+  it("a rider sees the same pick without a Lock button, and can vote", () => {
+    const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));
+    expect(t).toContain("Max locks the trip");
+    expect(t).not.toContain("Lock it");
     expect(t).toMatch(/Over Sam's budget|Fits everyone's budget and level/);
   });
   it("after the lock the tab is a short summary, with the ranking behind a button", () => {

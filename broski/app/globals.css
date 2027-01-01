@@ -1329,3 +1329,48 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
 /* Pages without the Back/Next bar only leave room for the tab bar at the bottom */
 .wz:not(:has(>.actbar)){padding-bottom:calc(env(safe-area-inset-bottom) + 88px)}
 @media (min-width:1000px){.wz:not(:has(>.actbar)){padding-bottom:40px}}
+/* Invite link, before sign-up */
+.join .jp{max-width:460px;margin:8vh auto 0;display:flex;flex-direction:column;gap:14px}
+.jp-k{font:600 13px var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.jp h1{font-size:clamp(32px,8vw,44px);line-height:1.05;margin:0}
+.jp-where{margin:0;color:var(--muted);font-weight:600}
+.jp-crew{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.jp-avs{display:flex}
+.jp-avs i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;background:var(--chip);border:2px solid var(--bg);margin-left:-8px;color:var(--ink)}
+.jp-avs i:first-child{margin-left:0}
+.jp-steps{margin:4px 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+.jp-steps b{color:var(--ink)}
+.jp .btn{align-self:stretch;text-align:center}
+/* A rider's screen after answering */
+.status{display:flex;flex-direction:column;gap:10px}
+.st-h{display:flex;gap:12px;align-items:center}
+.st-h>div{display:flex;flex-direction:column}
+.st-h b{font-size:17px}
+.st-ok{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:#fff;font-weight:800;flex:0 0 auto}
+.lead3 h3{margin:0 0 6px}
+.lead3 ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.lead3 li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.lead3 li:first-child{border-top:0}
+.lead3 .grow{display:flex;flex-direction:column;flex:1;min-width:0}
+.l3-n{width:24px;color:var(--muted);font-weight:700}
+.l3-m{font-weight:800;color:var(--accent)}
+/* Pick: one recommendation, one Lock */
+.rec{display:flex;flex-direction:column;gap:8px}
+.rec-k{font:600 12px var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.rec-t{font-size:clamp(26px,6vw,34px);line-height:1.1;margin:0}
+.rec-w{margin:0;font-weight:600}
+.rec-f{list-style:none;margin:4px 0 8px;padding:0;display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+.rec-f b{color:var(--ink)}
+.rec-f .good{color:var(--good)}
+.rec-f .warn{color:var(--warn)}
+.rec .btn{align-self:stretch}
+.alt>summary{cursor:pointer;font-weight:700}
+.pick-l{list-style:none;margin:8px 0 0;padding:0}
+.pick-l li{border-top:1px solid var(--line)}
+.pick-l li:first-child{border-top:0}
+.pick-l li.vetoed{opacity:.5}
+.pick-l button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:48px}
+.pick-l .grow{display:flex;flex-direction:column;flex:1;min-width:0}
+.pick-n{width:22px;color:var(--muted);font-weight:700}
+.pick-m{font-weight:800;color:var(--accent)}
+.pick-ok{color:var(--accent);font-weight:800}

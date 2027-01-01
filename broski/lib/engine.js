@@ -161,7 +161,7 @@ const LIVE = {};
 export function setLiveFares(home, fares) { LIVE[home] = { ...(LIVE[home] || {}), ...fares }; }
 export function fareFor(home, gw) {
   const live = LIVE[home]?.[gw];
-  if (live) return { amount: Math.round(live.price), est: false, live: true, link: live.link, at: live.at };
+  if (live) return { amount: Math.round(live.price), est: false, live: true, link: live.link, at: live.at, direct: live.transfers === 0 ? true : live.transfers > 0 ? false : undefined };
   const h = homeAirport(home), g = AIRPORTS.find((a) => a.code === gw);
   if (!h || !g) return null;
   const km = haversine(h.lat, h.lon, g.lat, g.lon);
