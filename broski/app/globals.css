@@ -1326,3 +1326,6 @@ img.av.face{object-fit:cover;display:block;border-radius:50%}
 .fine{font-size:12px;color:var(--muted);margin-top:4px}
 .skilayer{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .skilayer svg{display:block;overflow:visible}
+/* Pages without the Back/Next bar only leave room for the tab bar at the bottom */
+.wz:not(:has(>.actbar)){padding-bottom:calc(env(safe-area-inset-bottom) + 88px)}
+@media (min-width:1000px){.wz:not(:has(>.actbar)){padding-bottom:40px}}
