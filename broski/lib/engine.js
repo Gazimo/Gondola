@@ -166,7 +166,9 @@ export function fareFor(home, gw) {
   if (!h || !g) return null;
   const km = haversine(h.lat, h.lon, g.lat, g.lon);
   if (km < 150) return { amount: 0, est: true, near: true };
-  return { amount: Math.round((80 + 0.16 * km) / 10) * 10, est: true };
+  // Without a real fare, a small regional airport is priced like a connection: far fewer routes, dearer seats.
+  const tierK = g.tier === 3 ? 1.35 : g.tier === 2 ? 1.1 : 1;
+  return { amount: Math.round(((80 + 0.16 * km) * tierK) / 10) * 10, est: true, tier: g.tier };
 }
 const PASS_DAY = { AT: 78, CH: 85, FR: 70, IT: 72, DE: 55, SI: 48, LI: 55 };
 const RENT_DAY = { AT: 42, CH: 50, FR: 38, IT: 36, DE: 35, SI: 30, LI: 45 };
@@ -268,7 +270,8 @@ export function groupParams(resps, details = {}) {
     const w = {}; PRIO.forEach((p) => (w[p.k] = 3));
     return { n: 0, weights: w, nights: 4, style: "both", budgets: [], skills: [2, 3], weekVotes: {}, late: 0, novelty: 0, rentShare: 0.5, home: details.home || "TLV", weeks };
   }
-  const w = {}; PRIO.forEach((p) => { w[p.k] = resps.reduce((s, r) => s + (+r.prio?.[p.k] || 3), 0) / resps.length; });
+  // A slider at 5 counts four times a 3, and a 1 a quarter, so what the crew cares about really moves the ranking.
+  const w = {}; PRIO.forEach((p) => { w[p.k] = 3 * resps.reduce((s, r) => s + 2 ** ((+r.prio?.[p.k] || 3) - 3), 0) / resps.length; });
   const weekVotes = {}; resps.forEach((r) => (r.weeks || []).forEach((m) => { if (weeks.includes(m)) weekVotes[m] = (weekVotes[m] || 0) + 1; }));
   const lc = { apt: 0, hotel: 0, both: 0 };
   resps.forEach((r) => { const l = (Array.isArray(r.lodging) ? r.lodging : [r.lodging || "both"]).filter((x) => x in lc); const k = l.length ? l : ["both"]; k.forEach((x) => (lc[x] += 1 / k.length)); });
@@ -321,8 +324,10 @@ export function rankResorts(g, details = {}, pool = RESORTS) {
   const cols = {
     price: pct(costs.map((c) => (c.gateway ? c.total : null)), true),
     size: pct(pool.map((r) => Math.log(r.km.total))),
-    groomed: pct(pool.map((r) => r.km.easy + r.km.inter)),
-    offpiste: pct(pool.map((r) => r.km.adv + 2 * r.km.free + (r.vert || 0) / 100)),
+    // Size already rewards big areas, so these two look at the mix of runs, not their total, or the
+    // biggest areas would score three times for being big.
+    groomed: pct(pool.map((r) => (r.km.easy + r.km.inter) / (r.km.total || 1))),
+    offpiste: pct(pool.map((r) => (r.km.adv + 2 * r.km.free) / (r.km.total || 1) + (r.vert || 0) / 4000)),
     snow: hasSnow ? pct(pool.map((r) => (r.snowHist ? r.snowHist.poor : null))) : pct(pool.map((r) => r.maxEl)),
     snowAlt: pct(pool.map((r) => r.maxEl)),
     apres: pct(pool.map((r) => r.bars)),
@@ -398,7 +403,7 @@ export function clean(d) {
     skill: Math.min(4, Math.max(1, Math.round(+d?.skill || 2))),
     ride: pick(d?.ride, RIDE, "ski"), gear: pick(d?.gear, GEAR, "rent"), prio,
     weeks: (Array.isArray(d?.weeks) ? d.weeks : []).filter((m) => /^\d{4}-\d{2}-\d{2}$/.test(m)),
-    nights: Math.min(6, Math.max(2, Math.round(+d?.nights || 4))),
+    nights: Math.min(10, Math.max(2, Math.round(+d?.nights || 4))),
     lodging: pickMany(d?.lodging, LODGING, ["both"]), novelty: pick(d?.novelty, NOVELTY, "any"),
     avail: cleanAvail(d?.avail, d?.weeks, d?.nights),
     likes: (Array.isArray(d?.likes) ? d.likes : []).filter((x) => typeof x === "string" && x.length < 80).slice(0, 3),

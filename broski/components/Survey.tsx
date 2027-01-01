@@ -149,7 +149,7 @@ function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }
   const steps: { t: string; ok: boolean; body: React.ReactNode }[] = [
     ...(!me?.name ? [{ t: "What's your name?", ok: !!a.name.trim(), body: <input className="field big" autoFocus value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="Your name" /> }] : []),
     ...(hasDates ? [{ t: "When are you free?", ok: hasAvail(a.avail), body: <><AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} /><Overlap store={store} a={a} /></> }] : []),
-    { t: "How many nights?", ok: true, body: <Stepper value={a.nights} min={3} max={6} step={1} fmt={(v) => `${v} nights`} onChange={(v) => set("nights", v)} /> },
+    { t: "How many nights?", ok: true, body: <Stepper value={a.nights} min={2} max={10} step={1} fmt={(v) => `${v} nights`} onChange={(v) => set("nights", v)} /> },
     { t: "Your budget, all in", ok: true, body: <><Stepper value={a.budget} min={1000} max={5000} step={100} fmt={eur} onChange={(v) => set("budget", v)} /><p className="flow-sub">Flights, lodging, pass and food</p></> },
     { t: "Your level", ok: true, body: <Tiles list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /> },
     { t: "Ski or board?", ok: true, body: <><Tiles list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /><div className="flow-gap" /><Tiles list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></> },
@@ -258,7 +258,7 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
           </div>
           <div className="q"><label htmlFor="f-nights">Trip length</label>
             <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>
-              {[3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>
+              {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>
           <div className="q"><div className="lbl">Where should we sleep?</div><Opts list={LODGING} value={a.lodging} multi onChange={(v) => set("lodging", v.length ? v : a.lodging)} /></div>
           <PastTrips store={store} />
           <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /></div>

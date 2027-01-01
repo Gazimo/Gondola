@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTrip } from "@/lib/useTrip";
 import type { Trip } from "@/lib/types";
 import Survey, { Setup } from "./Survey";
@@ -237,19 +237,15 @@ export default function TripApp(props: Props) {
           {store.live ? <AccountMenu face={store.members.find((m) => m.id === store.meId)?.card?.avatar}>{more}<TripMenu store={store} inline /></AccountMenu>
             : <details className="menu"><summary aria-label="More: all resorts, your survey answers"><i className="av">M</i></summary><div className="pop">{more}</div></details>}
         </div>
-        {!page && <div ref={hero}><Climb step={step} reached={reached} open={canOpen} onGo={toStep} /></div>}
-        {!store.live && !tour && <div className="exbar"><span>Example trip</span><Link href="/login?next=/new">Start your own →</Link></div>}
-        {!page && <div className="tn"><h1>{resortName || store.trip.name}</h1>
-          <span className="hint">{resortName ? `${store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses))}` : ""} · ${riders}` : `${riders} · planning`}</span></div>}
-        {store.peers.length > 0 && !page && (
-          <div className="online"><span className="dot" />
-            <span>{store.peers.length === 1 ? "Online now" : `${store.peers.length} online now`}</span>
-            {store.peers.map((p) => <span className="op" key={p.key}><i>{(p.name || "?")[0]}</i>{p.me ? `${p.name} (you)` : p.name}</span>)}
-          </div>
-        )}
-        <Live store={store} go={go} />
       </header>
 
+      <div className={`wz-body${page ? " pg" : ""}${flowing && !page ? " flow" : ""}`}>
+      <aside className="wz-side">
+        <div ref={hero}><Climb step={step} reached={reached} open={canOpen} onGo={toStep} /></div>
+        {!store.live && !tour && <div className="exbar"><span>Example trip</span><Link href="/login?next=/new">Start your own →</Link></div>}
+        <Overview store={store} step={step} reached={reached} resortName={resortName} captain={captain} isOwner={isOwner} mine={mine} open={open} daysToGo={ts.daysToGo} go={(i) => toStep(i)} />
+        <Live store={store} go={go} />
+      </aside>
       <main id="main">
         {page ? (
           <div className="enter" key={page}>
@@ -272,14 +268,14 @@ export default function TripApp(props: Props) {
             {body}
           </div>
         )}
-      </main>
-
       {!page && (act || step > 1) && !flowing && (
-        <div className="actbar"><div className="in">
-          {step > 1 && <button className="btn ghost back" type="button" onClick={() => toStep(step - 1)} aria-label={`Back to step ${step - 1}: ${STEPS[step - 1]}`}>‹ Back</button>}
-          <div className="main">{act}</div>
-        </div></div>
-      )}
+          <div className="actbar"><div className="in">
+            {step > 1 && <button className="btn ghost back" type="button" onClick={() => toStep(step - 1)} aria-label={`Back to step ${step - 1}: ${STEPS[step - 1]}`}>‹ Back</button>}
+            <div className="main">{act}</div>
+          </div></div>
+        )}
+      </main>
+      </div>
 
       <nav className="tabbar" aria-label="Sections"><div className="in">
         {TABS.map(([k, l]) => (
@@ -345,3 +341,44 @@ function LockedTab({ store, name, go }: { store: ReturnType<typeof useTrip>; nam
   );
 }
 
+
+// Where the trip stands, in one place: where, when, who, and the one thing that happens next.
+function Overview({ store, step, reached, resortName, captain, isOwner, mine, open, daysToGo, go }: {
+  store: ReturnType<typeof useTrip>; step: number; reached: number; resortName: string; captain: string; isOwner: boolean; mine: boolean;
+  open: string[]; daysToGo?: number; go: (i: number) => void;
+}) {
+  const d = store.trip.details;
+  const answered = new Set(store.responses.map((r) => r.userId));
+  const nights = tripNights(store.responses);
+  const lead = useMemo(() => (d.locked || !store.responses.length ? null : rankResorts(groupParams(store.responses, d), d)[0]?.r), [store.responses, d]);
+  const first = (n?: string) => (n || "?").split(" ")[0];
+  const waiting = store.members.filter((m) => !answered.has(m.id));
+  let next = "", to = -1;
+  if (!mine) { next = "Answer the survey, it takes 2 minutes"; to = 1; }
+  else if (reached <= 1) next = waiting.length ? `Waiting on ${waiting.map((m) => first(m.name)).join(", ")} to answer` : isOwner ? "Everyone answered. Pick the resort" : `${first(captain)} picks the resort`, to = !waiting.length && isOwner ? 2 : -1;
+  else if (!d.locked) { next = isOwner ? "Lock the resort and week" : `${first(captain)} locks the resort. You can vote on the pick`; to = 2; }
+  else if (open.length) { next = `Book: ${open.slice(0, 2).join(", ")}${open.length > 2 ? ` and ${open.length - 2} more` : ""}`; to = 3; }
+  else next = daysToGo != null && daysToGo > 0 ? `All booked. ${daysToGo} day${daysToGo === 1 ? "" : "s"} to go` : "All booked. Enjoy the trip";
+  const steps: [string, boolean][] = [["Survey", reached > 1 || (reached === 1 && !waiting.length)], ["Pick", !!d.locked], ["Book", !!d.locked && !open.length], ["Ski", !!d.locked && !open.length && daysToGo != null && daysToGo <= 0]];
+  return (
+    <section className="ovw" aria-label="Where the trip stands">
+      <div className="ovw-h"><h1>{resortName || store.trip.name}</h1>{resortName && <span className="hint">{store.trip.name}</span>}</div>
+      <dl className="ovw-f">
+        {!resortName && <div><dt>Where</dt><dd>{lead ? <>Not locked · <span className="hint">leading: {(lead as any).label}</span></> : "Not picked yet"}</dd></div>}
+        <div><dt>When</dt><dd>{d.week ? weekLabel(d.week, nights) : "Not set yet"}</dd></div>
+        <div><dt>Who</dt><dd className="ovw-who">
+          <span className="avs">{store.members.slice(0, 6).map((m) => <i key={m.id} className={answered.has(m.id) ? "in" : ""} title={m.name}>{(m.name || "?")[0]}</i>)}</span>
+          <span>{store.members.length} {store.members.length === 1 ? "rider" : "riders"}{!d.locked && store.members.length ? ` · ${answered.size} answered` : ""}</span>
+        </dd></div>
+      </dl>
+      <ol className="ovw-s">{steps.map(([l, done], i) => <li key={l} className={done ? "done" : step === i + 1 ? "now" : ""}>{done ? "✓ " : ""}{l}</li>)}</ol>
+      <div className="ovw-n"><span className="k">Next</span>{to >= 0 && to !== step ? <button type="button" className="linklike" onClick={() => go(to)}>{next} →</button> : <b>{next}</b>}</div>
+      {store.peers.length > 0 && (
+        <div className="online"><span className="dot" />
+          <span>{store.peers.length === 1 ? "Online now" : `${store.peers.length} online now`}</span>
+          {store.peers.map((p) => <span className="op" key={p.key}><i>{(p.name || "?")[0]}</i>{p.me ? `${p.name} (you)` : p.name}</span>)}
+        </div>
+      )}
+    </section>
+  );
+}

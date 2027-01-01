@@ -7,27 +7,28 @@ export const ALPS = { countries: ["AT", "CH", "FR", "IT", "DE", "SI", "LI"], bbo
 // Smallest ski area (downhill km) that goes into the candidate pool.
 export const MIN_KM = 30;
 
-// Gateway airports for Alpine ski trips.
+// Gateway airports for Alpine ski trips. tier: 1 = big hub with many direct routes, 2 = mid-size,
+// 3 = small regional airport that mostly needs a connection or a winter charter.
 export const AIRPORTS = [
-  { code: "ZRH", name: "Zurich", lat: 47.4647, lon: 8.5492 },
-  { code: "GVA", name: "Geneva", lat: 46.2381, lon: 6.109 },
-  { code: "BSL", name: "Basel", lat: 47.59, lon: 7.529 },
-  { code: "INN", name: "Innsbruck", lat: 47.2602, lon: 11.3439 },
-  { code: "SZG", name: "Salzburg", lat: 47.7933, lon: 13.0043 },
-  { code: "MUC", name: "Munich", lat: 48.3538, lon: 11.7861 },
-  { code: "FMM", name: "Memmingen", lat: 47.9888, lon: 10.2395 },
-  { code: "FDH", name: "Friedrichshafen", lat: 47.6713, lon: 9.5115 },
-  { code: "MXP", name: "Milan Malpensa", lat: 45.6306, lon: 8.7231 },
-  { code: "BGY", name: "Milan Bergamo", lat: 45.6739, lon: 9.7042 },
-  { code: "TRN", name: "Turin", lat: 45.2008, lon: 7.6497 },
-  { code: "VRN", name: "Verona", lat: 45.3957, lon: 10.8885 },
-  { code: "VCE", name: "Venice", lat: 45.5053, lon: 12.3519 },
-  { code: "LYS", name: "Lyon", lat: 45.7256, lon: 5.0811 },
-  { code: "GNB", name: "Grenoble", lat: 45.3629, lon: 5.3294 },
-  { code: "CMF", name: "Chambéry", lat: 45.6381, lon: 5.8802 },
-  { code: "LJU", name: "Ljubljana", lat: 46.2237, lon: 14.4576 },
-  { code: "KLU", name: "Klagenfurt", lat: 46.6425, lon: 14.3377 },
-  { code: "GRZ", name: "Graz", lat: 46.9911, lon: 15.4396 },
+  { code: "ZRH", tier: 1, name: "Zurich", lat: 47.4647, lon: 8.5492 },
+  { code: "GVA", tier: 1, name: "Geneva", lat: 46.2381, lon: 6.109 },
+  { code: "BSL", tier: 2, name: "Basel", lat: 47.59, lon: 7.529 },
+  { code: "INN", tier: 3, name: "Innsbruck", lat: 47.2602, lon: 11.3439 },
+  { code: "SZG", tier: 2, name: "Salzburg", lat: 47.7933, lon: 13.0043 },
+  { code: "MUC", tier: 1, name: "Munich", lat: 48.3538, lon: 11.7861 },
+  { code: "FMM", tier: 2, name: "Memmingen", lat: 47.9888, lon: 10.2395 },
+  { code: "FDH", tier: 3, name: "Friedrichshafen", lat: 47.6713, lon: 9.5115 },
+  { code: "MXP", tier: 1, name: "Milan Malpensa", lat: 45.6306, lon: 8.7231 },
+  { code: "BGY", tier: 1, name: "Milan Bergamo", lat: 45.6739, lon: 9.7042 },
+  { code: "TRN", tier: 2, name: "Turin", lat: 45.2008, lon: 7.6497 },
+  { code: "VRN", tier: 2, name: "Verona", lat: 45.3957, lon: 10.8885 },
+  { code: "VCE", tier: 1, name: "Venice", lat: 45.5053, lon: 12.3519 },
+  { code: "LYS", tier: 1, name: "Lyon", lat: 45.7256, lon: 5.0811 },
+  { code: "GNB", tier: 3, name: "Grenoble", lat: 45.3629, lon: 5.3294 },
+  { code: "CMF", tier: 3, name: "Chambéry", lat: 45.6381, lon: 5.8802 },
+  { code: "LJU", tier: 2, name: "Ljubljana", lat: 46.2237, lon: 14.4576 },
+  { code: "KLU", tier: 3, name: "Klagenfurt", lat: 46.6425, lon: 14.3377 },
+  { code: "GRZ", tier: 3, name: "Graz", lat: 46.9911, lon: 15.4396 },
 ];
 
 export function slug(s) {
