@@ -1,11 +1,11 @@
 "use client";
+import { CrewCarousel } from "./Crew";
 import { useEffect, useMemo, useState } from "react";
 import { byId, eur, groupParams, tripCost } from "@/lib/engine";
 import { bookingExpenses, coverage, CHECKLIST, ICON, LABEL } from "@/lib/booked";
 import { settleUp } from "@/lib/settle";
 import { tripNights } from "@/lib/stage";
 import type { TripStore } from "@/lib/useTrip";
-import { Initial } from "./CrewAnswers";
 
 type Day = { t: string; snow: number };
 type Spot = { id: string; depth: number | null; today?: string | null; days: Day[] };
@@ -70,13 +70,7 @@ export default function TripSummary({ store, go, shareText, shareUrl }: { store:
 
   return (
     <section className="sec tripsum">
-      <div className="sumcrew">{store.members.map((m) => (
-        <button type="button" key={m.id} onClick={() => go("crew")} aria-label={`${m.name}'s card`}>
-          <Initial id={m.id} name={m.name} size={38} />
-          <b>{(m.name || "?").split(" ")[0]}</b>
-          <small>{m.role === "owner" ? "Captain" : m.card?.pos || ""}</small>
-        </button>
-      ))}</div>
+      <div className="sumcards"><CrewCarousel members={store.members} meId={store.meId} onEdit={(id) => go(id === store.meId ? "mycard" : "crew")} canEdit={(id) => id === store.meId} /></div>
       <ul className="sumlist">
         {CHECKLIST.map((k) => { const x = row(k); return <Line key={k} icon={ICON[k]} title={k === "pass" ? "Ski passes" : k === "flight" ? "Flights" : LABEL[k]} text={x.text} ok={x.ok} act="Mark" onClick={() => go("book")} />; })}
         <Line icon="💶" title="Money" text={moneyText} act="Costs" onClick={() => go("costs")} />

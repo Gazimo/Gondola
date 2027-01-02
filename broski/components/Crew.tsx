@@ -231,23 +231,39 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit, canRename }: { m: Me
   );
 }
 
-export default function Crew({ store, onInvite }: { store: TripStore; onInvite?: () => void }) {
+export default function Crew({ store, onInvite, startEdit }: { store: TripStore; onInvite?: () => void; startEdit?: string | null }) {
   // Each rider edits only their own card (the database enforces it too). In the demo, any card.
   const canEdit = (id: string) => !store.live || id === store.meId;
   const members = store.members;
+  const [edit, setEdit] = useState<string | null>(startEdit || null);
+  const editing = members.find((m) => m.id === edit);
+
+  return (
+    <section className="sec">
+      {onInvite && <div className="panel invrow"><span className="grow"><b>{members.length} {members.length === 1 ? "rider" : "riders"}</b><span className="hint"> · anyone with the link can join</span></span><button className="btn small" type="button" onClick={onInvite}>Invite</button></div>}
+      <Restyle store={store} />
+      {editing ? (
+        <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} canRename={editing.id === store.meId || !store.live} onSave={async (c, name) => { await store.updateCard(editing.id, c); if (name.trim() && name.trim() !== editing.name) { try { await store.renameMember(editing.id, name); } catch {} } setEdit(null); }} />
+      ) : <CrewCarousel members={members} meId={store.meId} onEdit={(id) => setEdit(id)} canEdit={canEdit} />}
+      {!editing && store.responses.length > 0 && <CrewAnswers store={store} />}
+      <CrewExtras store={store} />
+    </section>
+  );
+}
+
+// The crew's cards on a turning prism (three or more riders) or a flipping card (two): swipe, tap a
+// name, or use the arrows. Used in the Crew tab and in the trip summary.
+export function CrewCarousel({ members, meId, onEdit, canEdit, start }: { members: Member[]; meId: string | null; onEdit?: (id: string) => void; canEdit?: (id: string) => boolean; start?: number }) {
   const N = Math.max(members.length, 1);
-  const [cur, setCur] = useState(0);
-  const [angle, setAngle] = useState(0);
-  const [edit, setEdit] = useState<string | null>(null);
+  const step = 360 / N;
+  const [cur, setCur] = useState(start || 0);
+  const [angle, setAngle] = useState(-(start || 0) * step);
   const [h, setH] = useState(640);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; base: number } | null>(null);
   const [w, setW] = useState(320);
-  const step = 360 / N;
-  // Three or more riders sit on a turning prism; two flip like a card.
   const radius = N < 3 ? 0 : Math.round(w / (2 * Math.tan(Math.PI / N)) + 8);
   const [dragging, setDragging] = useState(false);
-
   useEffect(() => {
     const measure = () => {
       if (!box.current) return; setW(box.current.clientWidth);
@@ -257,52 +273,40 @@ export default function Crew({ store, onInvite }: { store: TripStore; onInvite?:
     measure(); const t = setTimeout(measure, 300); window.addEventListener("resize", measure);
     return () => { clearTimeout(t); window.removeEventListener("resize", measure); };
   }, [members.length]);
-
   const go = (i: number) => {
     if (N < 2) return;
     let d = (((i - cur) % N) + N) % N; if (d > N / 2) d -= N;
     setCur(((i % N) + N) % N); setAngle((a) => a - d * step);
   };
-  const editing = members.find((m) => m.id === edit);
-
+  const editFor = (id: string) => (onEdit && (!canEdit || canEdit(id)) ? () => onEdit(id) : undefined);
   return (
-    <section className="sec">
-      {onInvite && <div className="panel invrow"><span className="grow"><b>{members.length} {members.length === 1 ? "rider" : "riders"}</b><span className="hint"> · anyone with the link can join</span></span><button className="btn small" type="button" onClick={onInvite}>Invite</button></div>}
-      <Restyle store={store} />
-      {editing ? (
-        <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} canRename={editing.id === store.meId || !store.live} onSave={async (c, name) => { await store.updateCard(editing.id, c); if (name.trim() && name.trim() !== editing.name) { try { await store.renameMember(editing.id, name); } catch {} } setEdit(null); }} />
-      ) : (
-        <>
-          <div className="cwrap">
-            <button type="button" className="side" style={{ left: "calc(50% - 230px)" }} aria-label="Previous player" onClick={() => go(cur - 1)}>‹</button>
-            <div className={`crew${dragging ? " dragging" : ""}`} ref={box} style={{ height: h }} tabIndex={0}
-              onKeyDown={(e) => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); }}
-              onPointerDown={(e) => { if (N < 2 || (e.target as HTMLElement).closest("button,a,input")) return; drag.current = { x: e.clientX, base: angle }; }}
-              onPointerMove={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x; if (!dragging && Math.abs(dx) < 6) return; if (!dragging) setDragging(true); setAngle(drag.current.base + (dx / (w || 320)) * step * 1.2); }}
-              onPointerUp={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x, base = drag.current.base; drag.current = null; setDragging(false); setAngle(base); if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); }}
-              onPointerCancel={() => { if (!drag.current) return; setAngle(drag.current.base); drag.current = null; setDragging(false); }}>
-              {N >= 2 ? (
-                <div className="prism" style={{ height: h, transform: `translateZ(-${radius}px) rotateY(${angle}deg)` }}>
-                  {members.map((m, i) => (
-                    <div className="face" key={m.id} style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}>
-                      <PlayerCard m={m} mine={m.id === store.meId} onEdit={canEdit(m.id) ? () => setEdit(m.id) : undefined} />
-                    </div>
-                  ))}
+    <>
+      <div className="cwrap">
+        <button type="button" className="side" style={{ left: "calc(50% - 230px)" }} aria-label="Previous player" onClick={() => go(cur - 1)}>‹</button>
+        <div className={`crew${dragging ? " dragging" : ""}`} ref={box} style={{ height: h }} tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); }}
+          onPointerDown={(e) => { if (N < 2 || (e.target as HTMLElement).closest("button,a,input")) return; drag.current = { x: e.clientX, base: angle }; }}
+          onPointerMove={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x; if (!dragging && Math.abs(dx) < 6) return; if (!dragging) setDragging(true); setAngle(drag.current.base + (dx / (w || 320)) * step * 1.2); }}
+          onPointerUp={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x, base = drag.current.base; drag.current = null; setDragging(false); setAngle(base); if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); }}
+          onPointerCancel={() => { if (!drag.current) return; setAngle(drag.current.base); drag.current = null; setDragging(false); }}>
+          {N >= 2 ? (
+            <div className="prism" style={{ height: h, transform: `translateZ(-${radius}px) rotateY(${angle}deg)` }}>
+              {members.map((m, i) => (
+                <div className="face" key={m.id} style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}>
+                  <PlayerCard m={m} mine={m.id === meId} onEdit={editFor(m.id)} />
                 </div>
-              ) : members[cur] ? <PlayerCard m={members[cur]} mine={members[cur].id === store.meId} onEdit={canEdit(members[cur].id) ? () => setEdit(members[cur].id) : undefined} /> : null}
+              ))}
             </div>
-            <button type="button" className="side" style={{ right: "calc(50% - 230px)" }} aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
-          </div>
-          <div className="cnav">
-            <button type="button" aria-label="Previous player" onClick={() => go(cur - 1)}>‹</button>
-            <div className="cdots">{members.map((m, i) => <button key={m.id} type="button" aria-current={i === cur} aria-label={m.name} onClick={() => go(i)}>{(m.name || "?").split(" ")[0]}</button>)}</div>
-            <button type="button" aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
-          </div>
-        </>
-      )}
-      {!editing && store.responses.length > 0 && <CrewAnswers store={store} />}
-      <CrewExtras store={store} />
-    </section>
+          ) : members[cur] ? <PlayerCard m={members[cur]} mine={members[cur].id === meId} onEdit={editFor(members[cur].id)} /> : null}
+        </div>
+        <button type="button" className="side" style={{ right: "calc(50% - 230px)" }} aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
+      </div>
+      <div className="cnav">
+        <button type="button" aria-label="Previous player" onClick={() => go(cur - 1)}>‹</button>
+        <div className="cdots">{members.map((m, i) => <button key={m.id} type="button" aria-current={i === cur} aria-label={m.name} onClick={() => go(i)}>{(m.name || "?").split(" ")[0]}</button>)}</div>
+        <button type="button" aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
+      </div>
+    </>
   );
 }
 

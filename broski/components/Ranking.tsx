@@ -6,7 +6,7 @@ import { tripNights } from "@/lib/stage";
 import { logEvent } from "@/lib/events";
 import { eur, groupParams, rankResorts, withMatch, standouts, riderTops, pickWeek, weekLabel, stretchLabel, clean, fareFor } from "@/lib/engine";
 import CrewAnswers, { Initial } from "./CrewAnswers";
-import { splits, tradeoffs, voters } from "@/lib/differ";
+import { splits, gives, voters, type Give } from "@/lib/differ";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { useFares } from "@/lib/useFares";
@@ -62,35 +62,45 @@ function Row({ x, pos, tags, fans, cons, nameOf, children, dim, top, people }: {
 }
 
 
-// One option in the decision: a resort and a week, with who can go, what it costs, the real fares for
-// those dates, whose limits it breaks, and the crew's likes and vetoes.
-function OptionCard({ x, wk, nights, stretch, n, home, label, cons, votes, nameOf, isOwner, canVote, onVote, onLock, lockWhy, picked }: {
-  x: any; wk: string | null; nights: number; stretch?: any; n: number; home: string; label: string; cons: string[];
-  votes: { likes: string[]; vetoes: string[] }; nameOf: (id: string) => string; isOwner: boolean; canVote: boolean;
-  onVote: (kind: "like" | "veto") => void; onLock: () => void; lockWhy: string; picked?: boolean;
+// One option in the decision, built to be read at a glance: the resort, four facts as icons (cost,
+// dates, who can go, the flight), who gives something up as small icon pills, and the crew's votes as
+// faces. The full sentences stay one tap away, under "What each one gives up".
+function OptionCard({ x, wk, nights, stretch, n, home, label, gv, votes, isOwner, canVote, onVote, onLock, lockWhy, picked, face }: {
+  x: any; wk: string | null; nights: number; stretch?: any; n: number; home: string; label: string; gv: Give[];
+  votes: { likes: string[]; vetoes: string[]; likeNames: string[]; vetoNames: string[] }; isOwner: boolean; canVote: boolean;
+  onVote: (kind: "like" | "veto") => void; onLock: () => void; lockWhy: string; picked?: boolean; face: (id: string) => React.ReactNode;
 }) {
   const gw = x.c.gateway?.code;
   const fl = useFlights(home, gw, wk || undefined, wk ? addDays(wk, nights) : undefined);
   const cheapest = fl.flights[0];
-  const meVoted = (k: "likes" | "vetoes") => votes[k].includes("you") ;
+  const meVoted = (k: "likes" | "vetoes") => votes[k].includes("me");
+  const flight = !gw ? "No airport" : cheapest ? `${gw} from ${eur(cheapest.price)}` : `${gw} · ${x.c.gateway.hours} h`;
   return (
-    <li className={`opt3${picked ? " picked" : ""}${votes.vetoes.length ? " vetoed" : ""}`}>
-      <span className="rec-k">{label}</span>
+    <li className={`opt3 tight${picked ? " picked" : ""}${votes.vetoes.length ? " vetoed" : ""}`}>
+      <div className="o-top"><span className="rec-k">{label}</span><span className="o-match" title="How well it fits the crew">{x.match}%</span></div>
       <h3 className="rec-t">{x.r.label}</h3>
-      <p className="rec-w">{wk ? weekLabel(wk, nights) : "Dates not set yet"}{stretch ? ` · ${stretch.count} of ${n} can go` : ""}</p>
-      <ul className="rec-f">
-        <li><b>{eur(x.c.total)}</b> per person, estimate · {x.match}% match</li>
-        {gw && wk && <li>{fl.loading ? `Checking flights to ${gw}…` : cheapest ? <>Flights to {gw} for these dates from <b>{eur(cheapest.price)}</b>{cheapest.stops === 0 ? ", direct" : ""}</> : fl.live ? `No fares seen yet to ${gw} for these dates` : `Fly to ${gw}, ${x.c.gateway.hours} h drive`}</li>}
-        {cons.length ? <li className="warn gives"><span className="k">Who gives something up</span>{cons.map((c) => <span key={c}>{c}</span>)}</li>
-          : <li className="good">No one gives anything up: fits everyone&apos;s budget, level and dates</li>}
-        {(votes.likes.length > 0 || votes.vetoes.length > 0) && <li>{[votes.likes.length ? `👍 ${votes.likes.join(", ")}` : "", votes.vetoes.length ? `👎 Vetoed by ${votes.vetoes.join(", ")}` : ""].filter(Boolean).join(" · ")}</li>}
+      <ul className="o-facts">
+        <li title="Per person, estimate"><span aria-hidden>💶</span><b>{eur(x.c.total)}</b><span className="sr-only"> per person, estimate</span></li>
+        <li title="Dates"><span aria-hidden>🗓️</span>{wk ? weekLabel(wk, nights) : "No dates yet"}</li>
+        {stretch && <li title="Who can go" className={stretch.count < n ? "warn" : ""}><span aria-hidden>👥</span>{stretch.count}/{n}<span className="sr-only"> ({stretch.count} of {n} can go)</span></li>}
+        <li title={gw ? `Fly to ${gw}, ${x.c.gateway?.hours} h drive` : ""}><span aria-hidden>✈️</span>{fl.loading ? gw : flight}</li>
       </ul>
-      <div className="opt3-a">
+      {gv.length ? (
+        <details className="o-gives">
+          <summary>{gv.map((g, i) => <span key={i} className="gpill" title={g.text}><span aria-hidden>{g.icon}</span>{g.who}</span>)}<span className="sr-only">Who gives something up: {gv.map((g) => g.text).join(". ")}</span></summary>
+          <ul>{gv.map((g, i) => <li key={i}><span aria-hidden>{g.icon}</span> {g.text}</li>)}</ul>
+        </details>
+      ) : <p className="o-ok"><span aria-hidden>✅</span> No one gives anything up</p>}
+      <div className="o-act">
+        <div className="o-votes" aria-label={`${votes.likes.length} likes, ${votes.vetoes.length} vetoes`}>
+          {votes.likes.length > 0 && <span className="vg"><span aria-hidden>👍</span>{votes.likes.map((id) => <span key={id}>{face(id)}</span>)}<span className="sr-only">Liked by {votes.likeNames.join(", ")}</span></span>}
+          {votes.vetoes.length > 0 && <span className="vg bad"><span aria-hidden>👎</span>{votes.vetoes.map((id) => <span key={id}>{face(id)}</span>)}<span className="sr-only">Vetoed by {votes.vetoNames.join(", ")}</span></span>}
+        </div>
         {canVote && <>
-          <button type="button" className={`vbtn${meVoted("likes") ? " on" : ""}`} aria-pressed={meVoted("likes")} onClick={() => onVote("like")}>👍 Like</button>
-          <button type="button" className={`vbtn veto${meVoted("vetoes") ? " on" : ""}`} aria-pressed={meVoted("vetoes")} onClick={() => onVote("veto")}>👎 Veto</button>
+          <button type="button" className={`vbtn icon${meVoted("likes") ? " on" : ""}`} aria-pressed={meVoted("likes")} aria-label="Like" title="Like" onClick={() => onVote("like")}>👍<span className="sr-only">Like</span></button>
+          <button type="button" className={`vbtn icon veto${meVoted("vetoes") ? " on" : ""}`} aria-pressed={meVoted("vetoes")} aria-label="Veto" title="Veto" onClick={() => onVote("veto")}>👎<span className="sr-only">Veto</span></button>
         </>}
-        {isOwner && <button className="btn" type="button" disabled={!!lockWhy} onClick={onLock}>Lock it</button>}
+        {isOwner && <button className="btn small" type="button" disabled={!!lockWhy} onClick={onLock}>🔒 Lock</button>}
       </div>
       {isOwner && lockWhy && <p className="hint warn-t">{lockWhy}</p>}
     </li>
@@ -147,7 +157,9 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
 
   // Who gives something up with a resort: over their budget, off their level, can't make the dates,
   // or weak on what they rated top. Shown on every option, so the trade-off is out in the open.
-  const cons = (x: any, st?: any) => tradeoffs(x, store.responses, nameOf, st);
+  const gv = (x: any, st?: any) => gives(x, store.responses, nameOf, st);
+  const cons = (x: any, st?: any) => gv(x, st).map((g) => g.text);
+  const face = (id: string) => <Initial id={id} name={people(id)} size={22} />;
 
   const locked = d.locked ? rows.find((x: any) => x.r.id === d.locked) : null;
   const lockKey = `${d.locked}|${d.week || ""}`;
@@ -230,21 +242,23 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
       {!mine && <p className="hint">Answer the survey to vote on these.</p>}
       {store.responses.length > 1 && (
         <div className="panel differ">
-          <h3>Where the crew differs</h3>
-          {diff.length ? <ul>{diff.map((x) => <li key={x.text}>{x.text}</li>)}</ul>
-            : <p className="hint">You agree on budget, dates, level and what matters. Any option below works for everyone.</p>}
-          <p className="hint">Gondola ranks the options to keep these trade-offs small. Each option says who gives something up. Like the ones you&apos;d go with and veto one you can&apos;t live with{isOwner ? ", then lock one." : `. ${owner} locks one.`}</p>
+          <h3>Where you differ</h3>
+          {diff.length ? <ul className="dchips">{diff.map((x) => <li key={x.text} title={x.text}><span aria-hidden>{x.icon}</span>{x.short}<span className="sr-only">. {x.text}</span></li>)}</ul>
+            : <p className="o-ok"><span aria-hidden>✅</span> You agree on budget, dates, level and what matters</p>}
         </div>
       )}
-      {answered.size > 0 && <p className={`votecount${notVoted.length ? "" : " done"}`} role="status">
-        <b>{voted.size} of {answered.size} voted</b>{notVoted.length ? ` · waiting on ${notVoted.map((m) => (m.id === store.meId ? "you" : m.name.split(" ")[0])).join(", ")}` : " · everyone has voted"}</p>}
+      {answered.size > 0 && <div className={`votecount${notVoted.length ? "" : " done"}`} role="status">
+        <span aria-hidden>🗳️</span><b>{voted.size}/{answered.size} voted</b>
+        <span className="vdots">{store.members.filter((m) => answered.has(m.id)).map((m) => <span key={m.id} className={voted.has(m.id) ? "in" : ""}>{face(m.id)}</span>)}</span>
+        {notVoted.length > 0 && <span className="sr-only"> · waiting on {notVoted.map((m) => (m.id === store.meId ? "you" : m.name.split(" ")[0])).join(", ")}</span>}
+      </div>}
       {browse && locked && <div className="row"><span className="hint">Changing the pick. {locked.r.label} stays locked until you lock another.</span><button className="btn ghost small" type="button" onClick={() => setBrowse(false)}>Keep {locked.r.label}</button></div>}
       {!options.length ? <div className="panel"><p className="hint">No resorts to show yet.</p></div> : (
         <ol className="opts3">
           {options.map((x: any, i: number) => (
             <OptionCard key={x.r.id} x={x} wk={wk} nights={nights} stretch={stretch} n={g.n} home={home}
               label={x === custom ? "Your choice" : i === 0 && x === rows[0] ? "Gondola's pick" : `Option ${i + 1}`}
-              cons={cons(x, stretch)} votes={{ likes: votes(x.r.id).likes.map(nameOf), vetoes: votes(x.r.id).vetoes.map(nameOf) }} nameOf={nameOf}
+              gv={gv(x, stretch)} votes={{ likes: votes(x.r.id).likes.map((id) => (id === store.meId ? "me" : id)), vetoes: votes(x.r.id).vetoes.map((id) => (id === store.meId ? "me" : id)), likeNames: votes(x.r.id).likes.map(nameOf), vetoNames: votes(x.r.id).vetoes.map(nameOf) }} face={(id) => face(id === "me" ? store.meId! : id)}
               isOwner={isOwner} canVote={canVote} onVote={(k) => vote(x.r.id, k)} onLock={() => lockIt(x)} lockWhy={lockWhy} picked={locked === x} />
           ))}
         </ol>

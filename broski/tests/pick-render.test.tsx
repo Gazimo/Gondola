@@ -16,7 +16,7 @@ describe("the decision: options for everyone", () => {
     expect(t).toContain("Gondola's pick");
     expect(t).toMatch(/\d+ of \d+ can go/);
     expect(t).toContain("per person, estimate");
-    expect((t.match(/Lock it/g) || []).length).toBe(6);
+    expect((t.match(/🔒 Lock/g) || []).length).toBe(6);
     expect(t).toContain("Show 6 more options");
     expect(t).toContain("Pick another resort");
     expect(t).toContain("Waiting on Sam");

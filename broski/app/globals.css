@@ -1570,3 +1570,29 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .votecount.done b{color:var(--good,#1E7A4C)}
 .rec-f li.gives{display:flex;flex-direction:column;gap:2px}
 .rec-f li.gives .k{font:600 11px var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em}
+/* Pick, compact: icons for the facts, pills for who gives something up, faces for votes */
+.opt3.tight{gap:8px}
+.o-top{display:flex;justify-content:space-between;align-items:center}
+.o-match{font-weight:800;font-size:14px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--good,#1E7A4C) 14%,transparent);color:var(--good,#1E7A4C)}
+.o-facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.o-facts li{display:inline-flex;align-items:center;gap:5px;font-size:14px;padding:4px 10px;border-radius:10px;background:var(--chip)}
+.o-facts li.warn{color:var(--warn,#9A5B00);background:color-mix(in srgb,var(--warn,#C27C0E) 14%,transparent)}
+.o-gives{margin:0}
+.o-gives summary{list-style:none;display:flex;flex-wrap:wrap;gap:6px;cursor:pointer}
+.o-gives summary::-webkit-details-marker{display:none}
+.gpill{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;color:var(--warn,#9A5B00);background:color-mix(in srgb,var(--warn,#C27C0E) 13%,transparent)}
+.o-gives ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.o-ok{margin:0;font-size:14px;color:var(--good,#1E7A4C);font-weight:600}
+.o-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.o-votes{display:flex;gap:10px;align-items:center;flex:1;min-height:28px}
+.o-votes .vg{display:inline-flex;align-items:center;gap:3px}
+.o-votes .vg.bad{opacity:.9}
+.vbtn.icon{min-width:44px;font-size:18px;padding:6px 10px}
+.dchips{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dchips li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.dchips li>span[aria-hidden]{width:28px;height:28px;border-radius:8px;background:var(--chip);display:grid;place-items:center;flex:none}
+.votecount{display:flex;align-items:center;gap:8px}
+.vdots{display:inline-flex;gap:3px}
+.vdots>span{opacity:.3;filter:grayscale(1)}
+.vdots>span.in{opacity:1;filter:none}
+.sumcards{zoom:.82}

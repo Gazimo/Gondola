@@ -58,8 +58,8 @@ describe("screens", () => {
   });
   it("the captain sees the crew's likes and makes the call", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1") })));
-    expect(t).toMatch(/👍 Leo/);
-    expect(t).toContain("Lock it");
+    expect(t).toMatch(/Liked by Leo/);
+    expect(t).toContain("🔒 Lock");
   });
   it("the price shows once, not again as a chip", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));

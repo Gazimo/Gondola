@@ -45,3 +45,15 @@ describe("summary card fields", () => {
     expect(stayField(d, [{ id: "b", name: "Leo" }] as any)).toEqual({ v: "Chalet Le Ski", sub: "Booked by Leo" });
   });
 });
+
+describe("pick at a glance", () => {
+  it("each trade-off carries an icon and whose it is", async () => {
+    const { gives } = await import("@/lib/differ");
+    const x = { r: { km: { total: 100, easy: 5, inter: 50, adv: 30, free: 15 } }, c: { total: 2500 }, crit: {}, est: [] };
+    expect(gives(x, [R("a", { budget: 2000 })] as any, nameOf)).toEqual([{ icon: "💸", who: "Max", text: "Over Max's budget by €500" }]);
+  });
+  it("each difference has a short line with an icon", () => {
+    const s = splits([R("a", { budget: 1500 }), R("b", { budget: 3000 })] as any, nameOf, { when: [] });
+    expect(s[0].icon).toBe("💸"); expect(s[0].short).toMatch(/^Max .* ↔ Leo /);
+  });
+});

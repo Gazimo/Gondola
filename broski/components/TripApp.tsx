@@ -91,7 +91,8 @@ export default function TripApp(props: Props) {
   const canOpen = (i: number) => i <= Math.max(reached, 1) && !(i >= 3 && !d.locked);
   const toStep = (i: number) => { setStep(i); setPage(null); store.setTab(STEPS[i]); window.scrollTo({ top: 0, behavior: "smooth" }); };
   if (tour && typeof window !== "undefined") (window as any).__tourStep = toStep;
-  const toPage = (k: string) => { setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const [editMine, setEditMine] = useState(0);
+  const toPage = (k: string) => { if (k === "mycard") { setEditMine((n) => n + 1); k = "crew"; } else setEditMine(0); setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
   // Older parts of the app still say where to go by tab name.
   const go = (t: string, setup?: boolean) => {
     if (setup) return toStep(1);
@@ -246,7 +247,7 @@ export default function TripApp(props: Props) {
               <h2 className="pt">{PAGES[page] || ALL_TABS[page]}</h2>
             </div>
             {lockedOut(page) ? <LockedTab store={store} name={PAGES[page] || ALL_TABS[page]} go={go} /> : <>
-              {page === "crew" && <Crew store={store} onInvite={() => setInv(true)} />}
+              {page === "crew" && <Crew key={editMine} store={store} onInvite={() => setInv(true)} startEdit={editMine ? store.meId : null} />}
               {page === "resorts" && <Resorts store={store} />}
               {page === "travel" && <Bookings store={store} />}
               {page === "costs" && <Costs store={store} />}
@@ -281,7 +282,7 @@ export default function TripApp(props: Props) {
 
       {tour && <Tour />}
       {inv && <InviteSheet store={store} url={inviteUrl || (!store.live && typeof window !== "undefined" ? `${location.origin}/demo` : "")} onClose={() => setInv(false)} />}
-      {party && <Party kind={party} store={store} resort={resortName} link={inviteUrl || (!store.live && typeof window !== "undefined" ? `${location.origin}/demo` : "")} when={d.week ? weekLabel(d.week, tripNights(store.responses)) : ""} onDone={() => { if (party === "booked") toStep(4); setParty(null); }} />}
+      {party && <Party kind={party} store={store} resort={resortName} link={inviteUrl || (!store.live && typeof window !== "undefined" ? `${location.origin}/demo` : "")} when={d.week ? weekLabel(d.week, tripNights(store.responses)) : ""} onDone={() => { if (party === "booked") toStep(4); setParty(null); }} onEditCard={() => { setParty(null); toPage("mycard"); }} />}
     </div>
   );
 }
@@ -295,7 +296,7 @@ const TAB_ICONS: Record<string, string> = {
 };
 
 // The big moments: the resort is locked, your card is in, everything is booked.
-function Party({ kind, store, resort, link, when, onDone }: { kind: "locked" | "card" | "booked"; store: ReturnType<typeof useTrip>; resort: string; link: string; when: string; onDone: () => void }) {
+function Party({ kind, store, resort, link, when, onDone, onEditCard }: { kind: "locked" | "card" | "booked"; store: ReturnType<typeof useTrip>; resort: string; link: string; when: string; onDone: () => void; onEditCard?: () => void }) {
   const me = store.members.find((m) => m.id === store.meId);
   const isOwner = me?.role === "owner";
   const btn = useRef<HTMLButtonElement>(null);
@@ -311,7 +312,7 @@ function Party({ kind, store, resort, link, when, onDone }: { kind: "locked" | "
       {flakes.map((f, i) => <i key={i} className="flake" style={{ left: `${f.l}%`, animationDuration: `${f.t}s`, animationDelay: `${f.d}s` }} />)}
       <div className="box">
         {T.stamp && <span className="stamp">{T.stamp}</span>}
-        {kind === "card" && me && <div className="reveal"><PlayerCard m={me} mine /></div>}
+        {kind === "card" && me && <div className="reveal"><PlayerCard m={me} mine onEdit={onEditCard} /></div>}
         <div className="big" id="party-t">{T.big}</div>
         <p className="lead">{T.sub}</p>
         {kind === "locked" && link && <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`${resort}${when ? `, ${when}` : ""}: it's locked 🎿 Book your flight and mark it in Gondola so we all see what's left: ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("locked_whatsapp")}>Tell the crew on WhatsApp</a>}
