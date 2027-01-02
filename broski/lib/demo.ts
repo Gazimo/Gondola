@@ -34,8 +34,8 @@ export const DEMO_MEMBERS: Member[] = [
 const free = (a: string, n: number): [string, string] => [a, addDaysISO(a, n)];
 const BASE: Response[] = [
   { userId: "m1", name: "Max", budget: 2800, skill: 3, ride: "board", gear: "own", prio: prio({ apres: 5, offpiste: 5, snow: 5, size: 5 }), weeks: [], avail: { ranges: [free(W[0], 6), free(W[1], 6)], months: [] }, nights: 4, lodging: ["both", "apt"], novelty: "new", likes: [], veto: "" },
-  { userId: "m2", name: "Leo", budget: 4000, skill: 3, ride: "ski", gear: "rent", prio: prio({ apres: 5, size: 5, snow: 5, offpiste: 2 }), weeks: [], avail: { ranges: [], months: [W[0].slice(0, 7)] }, nights: 5, lodging: ["both", "hotel"], novelty: "any", likes: [], veto: "" },
-  { userId: "m3", name: "Sam", budget: 2400, skill: 2, ride: "board", gear: "rent", prio: prio({ apres: 5, travel: 5, groomed: 4, price: 4 }), weeks: [], avail: { ranges: [free(W[0], 5)], months: [] }, nights: 4, lodging: ["apt"], novelty: "any", likes: [], veto: "" },
+  { userId: "m2", name: "Leo", budget: 4000, skill: 3, ride: "ski", gear: "rent", prio: prio({ apres: 5, size: 5, snow: 5, offpiste: 2 }), weeks: [], avail: { ranges: [], months: [W[0].slice(0, 7)] }, nights: 5, lodging: ["hotel"], novelty: "any", likes: [], veto: "" },
+  { userId: "m3", name: "Sam", budget: 2400, skill: 1, ride: "board", gear: "rent", prio: prio({ apres: 1, travel: 5, groomed: 4, price: 4 }), weeks: [], avail: { ranges: [free(W[0], 5)], months: [] }, nights: 4, lodging: ["apt"], novelty: "any", likes: [], veto: "" },
 ];
 // The crew's likes and a veto on the current top picks, so the demo shows what the captain sees.
 const TOP = rankResorts(groupParams(BASE, DEMO_TRIP.details), DEMO_TRIP.details).slice(0, 3).map((x: any) => x.r.id);
