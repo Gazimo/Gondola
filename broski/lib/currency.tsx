@@ -1,9 +1,11 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
 import { CUR_SYMBOL, setDisplayCurrency } from "./engine";
+import { browserClient } from "./supabase/client";
 
 // Each rider sees prices in their own currency. Everything is stored in euros; this only changes how
-// amounts are shown (and converts a typed-in budget back to euros). The choice is kept in this browser.
+// amounts are shown (and converts a typed-in budget back to euros). The choice is saved on the rider's
+// account (so it follows them to another phone or computer) and kept in this browser for a fast first paint.
 export const CURRENCIES = ["ILS", "EUR", "USD", "GBP", "CHF"] as const;
 export type Cur = (typeof CURRENCIES)[number];
 const KEY = "gondola-cur", RATES = "gondola-fx";
@@ -36,6 +38,15 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     try { const s = localStorage.getItem(KEY) as Cur | null; c = s && (CURRENCIES as readonly string[]).includes(s) ? s : guessCurrency(); } catch { c = guessCurrency(); }
     try { const r = JSON.parse(localStorage.getItem(RATES) || "null"); if (r && r.EUR) rates = r; } catch {}
     setCur(c); apply(c, rates);
+    // The account's saved choice wins over this browser's guess.
+    browserClient()?.auth.getSession().then(({ data }) => {
+      const saved = data.session?.user?.user_metadata?.currency as Cur | undefined;
+      if (saved && (CURRENCIES as readonly string[]).includes(saved) && saved !== c) {
+        c = saved; try { localStorage.setItem(KEY, saved); } catch {}
+        let r2 = rates; try { const r = JSON.parse(localStorage.getItem(RATES) || "null"); if (r && r.EUR) r2 = r; } catch {}
+        setCur(saved); apply(saved, r2);
+      }
+    }).catch(() => {});
     fetch("/api/fx").then((r) => r.json()).then((j) => {
       if (!j || !j.EUR) return;
       try { localStorage.setItem(RATES, JSON.stringify(j)); } catch {}
@@ -46,6 +57,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem(KEY, c); } catch {}
     let rates = FALLBACK; try { const r = JSON.parse(localStorage.getItem(RATES) || "null"); if (r && r.EUR) rates = r; } catch {}
     setCur(c); apply(c, rates);
+    const sb = browserClient();
+    sb?.auth.getSession().then(({ data }) => { if (data.session) sb.auth.updateUser({ data: { currency: c } }).catch(() => {}); }).catch(() => {});
   };
   return <C.Provider value={{ cur, set, ver }}>{children}</C.Provider>;
 }

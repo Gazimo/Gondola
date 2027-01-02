@@ -1,4 +1,4 @@
-import { byId, groupParams, rankResorts, weekLabel, windowLabel, eur } from "./engine";
+import { byId, groupParams, rankResorts, weekLabel, windowLabel, eur, dayLabel } from "./engine";
 import { tripNights, tripStage } from "./stage";
 import { coverage, stillOpen } from "./booked";
 import type { Member, Response, TripDetails, Booking } from "./types";
@@ -8,7 +8,33 @@ import type { Member, Response, TripDetails, Booking } from "./types";
 // A field that isn't decided yet says where it stands, never just "not picked yet".
 export type Field = { v: string; sub?: string };
 export type Next = { text: string; to?: "survey" | "pick" | "book" | "snow" | "costs" | "invite"; done?: boolean };
-export type Summary = { title: string; where: Field; when: Field; who: Field; cost: Field; next: Next; stage: "prefs" | "decide" | "book" | "trip" | "after" };
+export type Summary = { title: string; where: Field; when: Field; who: Field; cost: Field; flight: Field; stay: Field; next: Next; stage: "prefs" | "decide" | "book" | "trip" | "after" };
+
+// "Sat 20 Feb, 06:10" from a booking's local "2027-02-20T06:10" (no time zone shift: it's the airport's own clock).
+export function clock(s?: string) {
+  if (!s) return "";
+  const [d, t] = s.split("T");
+  return t ? `${dayLabel(d)}, ${t.slice(0, 5)}` : dayLabel(d);
+}
+const liveBooked = (d: TripDetails) => (d.bookings || []).filter((b) => !b.removed && b.status === "booked");
+
+/** My own flight, as the card shows it: where I fly and when I leave and land, or that it isn't booked yet. */
+export function flightField(d: TripDetails, meId: string | null, allIds: string[]): Field {
+  const f = liveBooked(d).find((b) => b.kind === "flight" && meId && (b.for && b.for.length ? b.for.includes(meId) : b.by === meId || allIds.length === 1));
+  if (!f) return { v: "Not booked yet", sub: d.locked ? "Book it in the Book step" : undefined };
+  const home = d.home || "TLV";
+  const to = f.airport || "";
+  const v = f.takeoff ? `${home} → ${to}, ${clock(f.takeoff)}` : f.land ? `${home} → ${to}, lands ${clock(f.land)}` : `${home} → ${to || f.title}`;
+  return { v, sub: f.takeoff && f.land ? `Lands ${clock(f.land).split(", ")[1] || ""}${f.ref ? ` · ${f.ref}` : ""}` : f.ref || undefined };
+}
+
+/** Where the crew sleeps: the booked lodging, or that it isn't booked yet. */
+export function stayField(d: TripDetails, members: Member[]): Field {
+  const l = liveBooked(d).find((b) => b.kind === "lodging");
+  if (!l) return { v: "Not booked yet", sub: "Anyone in the crew can book it" };
+  const by = members.find((m) => m.id === l.by)?.name?.split(" ")[0];
+  return { v: l.title, sub: [l.place, by ? `Booked by ${by}` : ""].filter(Boolean).join(" · ") || undefined };
+}
 
 const first = (n?: string) => (n || "?").split(" ")[0];
 const list = (names: string[]) => (names.length <= 2 ? names.join(" and ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`);
@@ -49,7 +75,7 @@ export function summarize(o: { name: string; d: TripDetails; members: Member[]; 
 
   if (!resort) {
     const decide = responses.length > 0 && waiting.length === 0;
-    const where: Field = !responses.length ? { v: "Picked from everyone's answers" } : decide ? { v: "Options ready, voting", sub: top ? `Leading: ${top.r.label}` : undefined } : { v: "Options once everyone answers", sub: top ? `Leading so far: ${top.r.label}` : undefined };
+    const where: Field = !responses.length ? { v: "Not picked yet", sub: "Gondola ranks resorts from everyone's answers" } : decide ? { v: "Not picked yet", sub: top ? `${top.r.label} leads, voting is open` : "Voting is open" } : { v: "Not picked yet", sub: top ? `${top.r.label} leads so far` : undefined };
     const best = g?.when?.[0];
     const when: Field = best ? { v: weekLabel(best.from, nights), sub: `${best.count} of ${responses.length} can go` } : windowLabel(d) ? { v: windowLabel(d), sub: "Everyone marks when they're free" } : { v: `${captain} sets the dates` };
     const who: Field = { v: `${members.length} ${members.length === 1 ? "rider" : "riders"}`, sub: `${answered.size} of ${members.length} answered` };
@@ -59,7 +85,8 @@ export function summarize(o: { name: string; d: TripDetails; members: Member[]; 
     else if (members.length < 2) next = { text: "Invite the crew", to: "invite" };
     else if (!decide) next = isOwner ? { text: `Waiting on ${list(waiting.map((m) => first(m.name)))}. Nudge them`, to: "invite" } : { text: `Waiting on ${list(waiting.map((m) => first(m.name)))}`, to: "pick" };
     else next = isOwner ? { text: "Pick from the options and lock one", to: "pick" } : { text: "Vote on the options", to: "pick" };
-    return { title: o.name, where, when, who, cost, next, stage: decide ? "decide" : "prefs" };
+    const later: Field = { v: "After the resort is picked" };
+    return { title: o.name, where, when, who, cost, flight: later, stay: later, next, stage: decide ? "decide" : "prefs" };
   }
 
   const ids = members.map((m) => m.id);
@@ -83,5 +110,5 @@ export function summarize(o: { name: string; d: TripDetails; members: Member[]; 
   else if (open.length) next = { text: `Book: ${open.slice(0, 2).join(", ")}${open.length > 2 ? ` and ${open.length - 2} more` : ""}`, to: "book" };
   else if (ts.stage === "before" && days != null && days <= 0) next = { text: "Enjoy the trip. Log costs as you go", to: "costs", done: true };
   else next = { text: "All booked. Check the snow", to: "snow", done: true };
-  return { title: o.name, where, when, who, cost, next, stage: ts.stage === "after" ? "after" : open.length ? "book" : "trip" };
+  return { title: o.name, where, when, who, cost, flight: flightField(d, meId, ids), stay: stayField(d, members), next, stage: ts.stage === "after" ? "after" : open.length ? "book" : "trip" };
 }

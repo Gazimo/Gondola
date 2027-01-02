@@ -25,7 +25,7 @@ describe("the decision: options for everyone", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));
     expect(t).not.toContain("Lock it");
     expect(t).toContain("Like"); expect(t).toContain("Veto");
-    expect(t).toMatch(/Over Sam's budget|Fits everyone's budget and level/);
+    expect(t).toMatch(/Over Sam's budget|No one gives anything up|Fits everyone's budget and level/);
   });
   it("dates that fewer than a majority can make can't be locked", () => {
     const apart: any = { m2: [["2027-03-06", "2027-03-13"]], m3: [["2027-03-20", "2027-03-27"]] };

@@ -1547,3 +1547,26 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .pr2 input[type=range]{width:100%;accent-color:var(--accent)}
 .pr2-v{font-size:13px;font-weight:600;color:var(--muted);min-width:76px;text-align:right}
 .pr2-v.l4,.pr2-v.l5{color:var(--accent)}
+/* Trip summary card: the resort big, then four plain rows a rider looks for */
+.tc-who{margin:-6px 0 0;font-size:13px;color:var(--muted)}
+.tc-where{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.tc-where .k,.tc-q .k{font:600 11px var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.tc-where b{font-size:22px;line-height:1.2;font-weight:800}
+.tc-where small,.tc-q small{font-size:13px;color:var(--muted)}
+.tc-where.open b{font-size:18px;color:var(--muted)}
+.tc-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tc-q li{display:flex;gap:10px;align-items:flex-start}
+.tc-q .ic{width:30px;height:30px;border-radius:9px;background:var(--chip);display:grid;place-items:center;font-size:15px;flex:none}
+.tc-q .tx{display:flex;flex-direction:column;min-width:0}
+.tc-q b{font-size:16px;line-height:1.3}
+.tc-q li.open b{font-weight:500;color:var(--muted)}
+.tcard.compact .tc-where b{font-size:19px}
+/* Pick: where the crew differs, who gives something up, and the vote count */
+.differ h3{margin:0 0 8px;font-size:17px}
+.differ ul{margin:0 0 10px;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.differ .hint{margin:0}
+.votecount{margin:0;font-size:14px;color:var(--muted)}
+.votecount b{color:var(--ink)}
+.votecount.done b{color:var(--good,#1E7A4C)}
+.rec-f li.gives{display:flex;flex-direction:column;gap:2px}
+.rec-f li.gives .k{font:600 11px var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em}

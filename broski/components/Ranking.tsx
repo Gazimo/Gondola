@@ -6,6 +6,7 @@ import { tripNights } from "@/lib/stage";
 import { logEvent } from "@/lib/events";
 import { eur, groupParams, rankResorts, withMatch, standouts, riderTops, pickWeek, weekLabel, stretchLabel, clean, fareFor } from "@/lib/engine";
 import CrewAnswers, { Initial } from "./CrewAnswers";
+import { splits, tradeoffs, voters } from "@/lib/differ";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { useFares } from "@/lib/useFares";
@@ -80,7 +81,8 @@ function OptionCard({ x, wk, nights, stretch, n, home, label, cons, votes, nameO
       <ul className="rec-f">
         <li><b>{eur(x.c.total)}</b> per person, estimate · {x.match}% match</li>
         {gw && wk && <li>{fl.loading ? `Checking flights to ${gw}…` : cheapest ? <>Flights to {gw} for these dates from <b>{eur(cheapest.price)}</b>{cheapest.stops === 0 ? ", direct" : ""}</> : fl.live ? `No fares seen yet to ${gw} for these dates` : `Fly to ${gw}, ${x.c.gateway.hours} h drive`}</li>}
-        <li className={cons.length ? "warn" : "good"}>{cons.length ? cons.join(" · ") : "Fits everyone's budget and level"}</li>
+        {cons.length ? <li className="warn gives"><span className="k">Who gives something up</span>{cons.map((c) => <span key={c}>{c}</span>)}</li>
+          : <li className="good">No one gives anything up: fits everyone&apos;s budget, level and dates</li>}
         {(votes.likes.length > 0 || votes.vetoes.length > 0) && <li>{[votes.likes.length ? `👍 ${votes.likes.join(", ")}` : "", votes.vetoes.length ? `👎 Vetoed by ${votes.vetoes.join(", ")}` : ""].filter(Boolean).join(" · ")}</li>}
       </ul>
       <div className="opt3-a">
@@ -143,15 +145,9 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
   const answered = new Set(store.responses.map((r) => r.userId));
   const missing = store.members.filter((m) => !answered.has(m.id));
 
-  // Each rider's own limits, checked against a resort: over their budget, or few runs at their level.
-  const cons = (x: any) => store.responses.flatMap((r) => {
-    const out: string[] = [], n = nameOf(r.userId), t = x.r.km.total || 1;
-    const whose = n === "you" ? "your" : `${n}'s`;
-    if (r.budget && r.budget < x.c.total) out.push(`Over ${whose} budget (${eur(r.budget)})`);
-    if (+r.skill === 1 && x.r.km.easy / t < 0.2) out.push(`Few easy runs for ${n}`);
-    if (+r.skill >= 4 && (x.r.km.adv + x.r.km.free) / t < 0.15) out.push(`Tame for ${n}`);
-    return out;
-  });
+  // Who gives something up with a resort: over their budget, off their level, can't make the dates,
+  // or weak on what they rated top. Shown on every option, so the trade-off is out in the open.
+  const cons = (x: any, st?: any) => tradeoffs(x, store.responses, nameOf, st);
 
   const locked = d.locked ? rows.find((x: any) => x.r.id === d.locked) : null;
   const lockKey = `${d.locked}|${d.week || ""}`;
@@ -211,6 +207,8 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
     : stretch && stretch.count * 2 <= g.n ? `Only ${stretch.count} of ${g.n} can go on these dates. Pick dates more of the crew can make.` : "";
   const lockIt = async (x: any) => {
     const v = votes(x.r.id);
+    const notYet = store.members.filter((m) => answered.has(m.id) && !voted.has(m.id) && m.id !== store.meId).map((m) => m.name.split(" ")[0]);
+    if (!v.vetoes.length && notYet.length && !(await ask({ title: `Lock ${x.r.label} now?`, body: <p>{notYet.join(", ")} {notYet.length === 1 ? "hasn't" : "haven't"} voted yet. You can lock now, or wait for their vote.</p>, yes: "Lock it now" }))) return;
     if (v.vetoes.length && !(await ask({ title: `Lock ${x.r.label} anyway?`, body: <p>{v.vetoes.map(nameOf).join(", ")} vetoed it. Everyone sees the lock right away and can say if they can&apos;t make it.</p>, yes: "Lock it anyway" }))) return;
     await save({ stage: "locked", locked: x.r.id, week: wk || undefined, nights });
     setBrowse(false);
@@ -219,20 +217,34 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
     fetch("/api/notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ trip: store.trip.id, kind: "locked" }) }).catch(() => {});
   };
   const alts = rows.slice(0, showAll ? 40 : 8);
-  const canVote = !isOwner && !!mine;
+  const voted = voters(store.responses);
+  const notVoted = store.members.filter((m) => answered.has(m.id) && !voted.has(m.id));
+  const diff = splits(store.responses, nameOf, g);
+  // Everyone votes, the captain too: the lock is the captain's, the vote is the crew's.
+  const canVote = !!mine;
 
   return (
     <section className="sec">
       {dialog}
       {missing.length > 0 && store.responses.length > 0 && <p className="hint">Waiting on {missing.map((m) => m.name.split(" ")[0]).join(", ")} to answer. The options update as answers come in.</p>}
-      {!isOwner && !mine && <p className="hint">Answer the survey to vote on these.</p>}
+      {!mine && <p className="hint">Answer the survey to vote on these.</p>}
+      {store.responses.length > 1 && (
+        <div className="panel differ">
+          <h3>Where the crew differs</h3>
+          {diff.length ? <ul>{diff.map((x) => <li key={x.text}>{x.text}</li>)}</ul>
+            : <p className="hint">You agree on budget, dates, level and what matters. Any option below works for everyone.</p>}
+          <p className="hint">Gondola ranks the options to keep these trade-offs small. Each option says who gives something up. Like the ones you&apos;d go with and veto one you can&apos;t live with{isOwner ? ", then lock one." : `. ${owner} locks one.`}</p>
+        </div>
+      )}
+      {answered.size > 0 && <p className={`votecount${notVoted.length ? "" : " done"}`} role="status">
+        <b>{voted.size} of {answered.size} voted</b>{notVoted.length ? ` · waiting on ${notVoted.map((m) => (m.id === store.meId ? "you" : m.name.split(" ")[0])).join(", ")}` : " · everyone has voted"}</p>}
       {browse && locked && <div className="row"><span className="hint">Changing the pick. {locked.r.label} stays locked until you lock another.</span><button className="btn ghost small" type="button" onClick={() => setBrowse(false)}>Keep {locked.r.label}</button></div>}
       {!options.length ? <div className="panel"><p className="hint">No resorts to show yet.</p></div> : (
         <ol className="opts3">
           {options.map((x: any, i: number) => (
             <OptionCard key={x.r.id} x={x} wk={wk} nights={nights} stretch={stretch} n={g.n} home={home}
               label={x === custom ? "Your choice" : i === 0 && x === rows[0] ? "Gondola's pick" : `Option ${i + 1}`}
-              cons={cons(x)} votes={{ likes: votes(x.r.id).likes.map(nameOf), vetoes: votes(x.r.id).vetoes.map(nameOf) }} nameOf={nameOf}
+              cons={cons(x, stretch)} votes={{ likes: votes(x.r.id).likes.map(nameOf), vetoes: votes(x.r.id).vetoes.map(nameOf) }} nameOf={nameOf}
               isOwner={isOwner} canVote={canVote} onVote={(k) => vote(x.r.id, k)} onLock={() => lockIt(x)} lockWhy={lockWhy} picked={locked === x} />
           ))}
         </ol>

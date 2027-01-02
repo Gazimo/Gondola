@@ -1,0 +1,47 @@
+import { describe, it, expect } from "vitest";
+import { splits, tradeoffs, voters } from "@/lib/differ";
+import { flightField, stayField } from "@/lib/summary";
+
+const R = (userId: string, o: any = {}) => ({ userId, budget: 2000, skill: 2, prio: {}, lodging: ["both"], ...o });
+const nameOf = (id: string) => ({ a: "Max", b: "Leo", c: "Sam" } as any)[id];
+
+describe("where the crew differs", () => {
+  it("names who is far apart on budget, level and what matters", () => {
+    const s = splits([R("a", { budget: 1500, skill: 1, prio: { apres: 5 } }), R("b", { budget: 3000, skill: 4, prio: { apres: 1 } })] as any, nameOf, { when: [] });
+    const t = s.map((x) => x.text).join(" | ");
+    expect(t).toContain("Budget: Max up to"); expect(t).toContain("Leo up to");
+    expect(t).toContain("Level: Max is beginner, Leo is expert");
+    expect(t).toMatch(/Après.*matters most to Max, not at all to Leo/);
+  });
+  it("says nothing when the crew agrees", () => {
+    expect(splits([R("a"), R("b")] as any, nameOf, { when: [] })).toEqual([]);
+  });
+  it("names who can't make the best dates", () => {
+    const s = splits([R("a"), R("b")] as any, nameOf, { when: [{ from: "2027-02-20", to: "2027-02-20", nights: 4, who: ["a"], count: 1 }] });
+    expect(s.find((x) => x.k === "dates")?.text).toMatch(/^Dates: Leo can't make/);
+  });
+  it("each option says who gives something up", () => {
+    const x = { r: { km: { total: 100, easy: 5, inter: 50, adv: 30, free: 15 } }, c: { total: 2500 }, crit: { apres: 2 }, est: [] };
+    const t = tradeoffs(x, [R("a", { budget: 2000 }), R("b", { prio: { apres: 5 } })] as any, nameOf, { who: ["b"] });
+    expect(t).toContain("Over Max's budget by €500");
+    expect(t).toContain("Max can't make these dates");
+    expect(t).toContain("Leo rated après top, but evenings are quiet");
+  });
+  it("a like or a veto counts as a vote", () => {
+    expect([...voters([R("a", { likes: ["x"] }), R("b", { veto: "y" }), R("c")] as any)]).toEqual(["a", "b"]);
+  });
+});
+
+describe("summary card fields", () => {
+  const d: any = { locked: "x", home: "TLV", bookings: [
+    { id: "f", kind: "flight", title: "Flight", status: "booked", by: "a", for: ["a"], airport: "TRN", takeoff: "2027-02-20T06:10", land: "2027-02-20T09:40" },
+    { id: "l", kind: "lodging", title: "Chalet Le Ski", status: "booked", by: "b" }] };
+  it("shows my own flight and when I fly", () => {
+    const f = flightField(d, "a", ["a", "b"]);
+    expect(f.v).toMatch(/^TLV → TRN, .*20.*06:10$/); expect(f.sub).toContain("09:40");
+    expect(flightField(d, "b", ["a", "b"]).v).toBe("Not booked yet");
+  });
+  it("shows where we sleep and who booked it", () => {
+    expect(stayField(d, [{ id: "b", name: "Leo" }] as any)).toEqual({ v: "Chalet Le Ski", sub: "Booked by Leo" });
+  });
+});
