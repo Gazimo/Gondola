@@ -676,11 +676,11 @@ html{-webkit-tap-highlight-color:transparent}
   .impact{position:static;box-shadow:none}
   .imp-list li b{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 }
-/* Celebration: scrolls on short screens, card fits, no buttons on the card */
+/* Celebration: scrolls on short screens, the card fits, and your own card offers a photo or an edit */
 .party{align-items:flex-start;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
 .party .box{margin:auto}
 .party .reveal{max-width:250px}
-.party .reveal button,.party .reveal .pc>button{display:none!important}
+.party .reveal .pc .row{justify-content:center}
 .menu>summary:not(:has(.av)){padding:0 10px}
 
 /* ===== Button system (Dec 25, v2): one look per job =====
