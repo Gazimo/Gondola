@@ -42,9 +42,9 @@ describe("answers", () => {
     expect(clean({ lodging: ["apt", "hotel"] }).lodging).toEqual(["apt", "hotel"]);
     expect(clean({ lodging: "hotel" }).lodging).toEqual(["hotel"]);
   });
-  it("keeps up to 3 likes and one veto", () => {
-    const a = clean({ likes: ["a", "b", "c", "d"], veto: "x" });
-    expect(a.likes).toEqual(["a", "b", "c"]); expect(a.veto).toBe("x");
+  it("keeps up to 5 likes and one veto", () => {
+    const a = clean({ likes: ["a", "b", "c", "d", "e", "f"], veto: "x" });
+    expect(a.likes).toEqual(["a", "b", "c", "d", "e"]); expect(a.veto).toBe("x");
   });
 });
 

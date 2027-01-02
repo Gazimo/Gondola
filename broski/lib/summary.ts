@@ -49,7 +49,7 @@ export function summarize(o: { name: string; d: TripDetails; members: Member[]; 
 
   if (!resort) {
     const decide = responses.length > 0 && waiting.length === 0;
-    const where: Field = !responses.length ? { v: "Picked from everyone's answers" } : decide ? { v: "3 options, voting", sub: top ? `Leading: ${top.r.label}` : undefined } : { v: "Options once everyone answers", sub: top ? `Leading so far: ${top.r.label}` : undefined };
+    const where: Field = !responses.length ? { v: "Picked from everyone's answers" } : decide ? { v: "Options ready, voting", sub: top ? `Leading: ${top.r.label}` : undefined } : { v: "Options once everyone answers", sub: top ? `Leading so far: ${top.r.label}` : undefined };
     const best = g?.when?.[0];
     const when: Field = best ? { v: weekLabel(best.from, nights), sub: `${best.count} of ${responses.length} can go` } : windowLabel(d) ? { v: windowLabel(d), sub: "Everyone marks when they're free" } : { v: `${captain} sets the dates` };
     const who: Field = { v: `${members.length} ${members.length === 1 ? "rider" : "riders"}`, sub: `${answered.size} of ${members.length} answered` };
@@ -58,7 +58,7 @@ export function summarize(o: { name: string; d: TripDetails; members: Member[]; 
     if (meId && !mine) next = { text: "Answer the survey, it takes 2 minutes", to: "survey" };
     else if (members.length < 2) next = { text: "Invite the crew", to: "invite" };
     else if (!decide) next = isOwner ? { text: `Waiting on ${list(waiting.map((m) => first(m.name)))}. Nudge them`, to: "invite" } : { text: `Waiting on ${list(waiting.map((m) => first(m.name)))}`, to: "pick" };
-    else next = isOwner ? { text: "Pick from the 3 options and lock it", to: "pick" } : { text: "Vote on the 3 options", to: "pick" };
+    else next = isOwner ? { text: "Pick from the options and lock one", to: "pick" } : { text: "Vote on the options", to: "pick" };
     return { title: o.name, where, when, who, cost, next, stage: decide ? "decide" : "prefs" };
   }
 

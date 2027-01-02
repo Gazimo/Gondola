@@ -79,6 +79,8 @@ export type TripDetails = {
   vetoes?: Record<string, string>;
   locked?: string;
   week?: string;
+  /** The captain named the trip during setup. */
+  named?: boolean;
   /** Trip length in nights, fixed when the captain locks, so every screen shows the same dates. */
   nights?: number;
   history?: Record<string, string[]>;

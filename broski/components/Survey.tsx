@@ -111,6 +111,27 @@ function Stepper({ value, onChange, min, max, step, fmt }: { value: number; onCh
     </div>
   );
 }
+// What matters, as one slider per priority (1 to 5), the same in the first survey and when editing.
+// Every rider weighs all seven, so the ranking hears a lot from each of them.
+const LEVEL = ["Don't care", "A little", "Matters", "A lot", "Must have"];
+function PrioSliders({ value, onChange }: { value: Record<string, number>; onChange: (v: Record<string, number>) => void }) {
+  return (
+    <div className="prio2">
+      {PRIO.map((p: any) => {
+        const v = value[p.k] || 3;
+        const fx = PRIO_FX[p.k]?.r || [];
+        return (
+          <div className="pr2" key={p.k}>
+            <label htmlFor={"pr-" + p.k}><i aria-hidden>{fx[Math.min(v - 1, fx.length - 1)] || ""}</i><b>{p.l}</b>{p.h && <small>{p.h}</small>}</label>
+            <input id={"pr-" + p.k} type="range" min={1} max={5} step={1} value={v} aria-valuetext={LEVEL[v - 1]} onChange={(e) => onChange({ ...value, [p.k]: +e.target.value })} />
+            <span className={`pr2-v l${v}`}>{LEVEL[v - 1]}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // The budget is typed in the rider's own currency (with + and − for quick changes) and kept in euros.
 function Budget({ eurValue, onChange, id }: { eurValue: number; onChange: (eurs: number) => void; id?: string }) {
   const { cur } = displayCurrency();
@@ -155,20 +176,25 @@ function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }
   const wmonths = useMemo(() => windowMonths(details), [details]);
   const [a, setA] = useState<Answers>(() => clean({ name: me?.name || "", avail: { ranges: [], months: [] } } as any));
   const set = (k: keyof Answers, v: any) => setA((x) => ({ ...x, [k]: v }));
-  const topPrio = PRIO.filter((p: any) => a.prio[p.k] >= 5).map((p: any) => p.k);
-  const setTop = (keys: string[]) => set("prio", Object.fromEntries(PRIO.map((p: any) => [p.k, keys.includes(p.k) ? 5 : 2])));
   const [i, setI] = useState(0);
+  // The captain names the trip as the first step of setting it up (it starts with a stand-in name).
+  const isOwner = me?.role === "owner";
+  const standIn = /^(.+'s ski trip|Ski trip)$/.test(store.trip.name);
+  const [tripName, setTripName] = useState(standIn ? "" : store.trip.name);
+  const askName = isOwner && !details.named;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const hasDates = hasWindow(details) || wmonths.length > 0;
-  const steps: { t: string; ok: boolean; body: React.ReactNode }[] = [
+  const steps: { t: string; ok: boolean; body: React.ReactNode; save?: () => Promise<void> }[] = [
+    ...(askName ? [{ t: "Name your trip", ok: !!tripName.trim(), save: async () => { if (tripName.trim() !== store.trip.name) await store.renameTrip(tripName.trim()); await store.updateDetails((x) => ({ ...x, named: true })); },
+      body: <><input className="field big" autoFocus value={tripName} maxLength={80} onChange={(e) => setTripName(e.target.value)} placeholder="e.g. Alps 2027 with the boys" /><p className="flow-sub">The crew sees it on the invite. You can change it later.</p></> }] : []),
     ...(!me?.name ? [{ t: "What's your name?", ok: !!a.name.trim(), body: <input className="field big" autoFocus value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="Your name" /> }] : []),
     ...(hasDates ? [{ t: "When are you free?", ok: hasAvail(a.avail), body: <><AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} /><Overlap store={store} a={a} /></> }] : []),
     { t: "How many nights?", ok: true, body: <Stepper value={a.nights} min={2} max={10} step={1} fmt={(v) => `${v} nights`} onChange={(v) => set("nights", v)} /> },
     { t: "Your budget, all in", ok: true, body: <><Budget eurValue={a.budget} onChange={(v) => set("budget", v)} /><p className="flow-sub">Per person: flights, lodging, pass and food</p></> },
     { t: "Your level", ok: true, body: <Tiles list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /> },
     { t: "Ski or board?", ok: true, body: <><Tiles list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /><div className="flow-gap" /><Tiles list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></> },
-    { t: "What matters most?", ok: topPrio.length > 0, body: <><Tiles multi max={3} list={PRIO.map((p: any) => ({ v: p.k, l: p.l, e: PRIO_FX[p.k]?.r.slice(-1)[0] }))} value={topPrio} onChange={setTop} /><p className="flow-sub">Pick up to 3</p></> },
+    { t: "How much does each matter?", ok: true, body: <><PrioSliders value={a.prio} onChange={(v) => set("prio", v)} /><p className="flow-sub">Slide each one. The ranking weighs everyone&apos;s answers.</p></> },
     { t: "Where to sleep?", ok: a.lodging.length > 0, body: <Tiles multi list={LODGING} value={a.lodging} onChange={(v) => set("lodging", v)} /> },
     { t: "Somewhere new?", ok: true, body: <Tiles list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /> },
   ];
@@ -188,7 +214,7 @@ function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }
       {err && <p className="hint">{err}</p>}
       <div className="actbar flow-nav"><div className="in">
         {(i > 0 || onBack) && <button type="button" className="btn ghost back" onClick={() => { if (i > 0) { setI(i - 1); toTop(); } else onBack?.(); }}>‹ Back</button>}
-        <div className="main"><button type="button" className="btn" disabled={!s.ok || busy} onClick={() => { if (last) finish(); else { setI(i + 1); toTop(); } }}>{last ? (busy ? "Saving…" : "Done") : "Next"}</button></div>
+        <div className="main"><button type="button" className="btn" disabled={!s.ok || busy} onClick={async () => { if (s.save) { try { await s.save(); } catch { setErr("Couldn't save the name. Try again."); return; } } if (last) finish(); else { setI(i + 1); toTop(); } }}>{last ? (busy ? "Saving…" : "Done") : "Next"}</button></div>
       </div></div>
     </section>
   );
@@ -209,9 +235,6 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
   useEffect(() => { if (!mine && me?.name) setA((x) => (x.name ? x : { ...x, name: me.name })); }, [mine, me?.name]);
   const [status, setStatus] = useState("");
   const set = (k: keyof Answers, v: any) => setA((x) => ({ ...x, [k]: v }));
-  // The same "pick up to 3" as the first survey: a pick counts 5, the rest 2, so it moves the ranking the same way.
-  const topPrio = PRIO.filter((p: any) => a.prio[p.k] >= 5).map((p: any) => p.k);
-  const setTop = (keys: string[]) => set("prio", Object.fromEntries(PRIO.map((p: any) => [p.k, keys.includes(p.k) ? 5 : 2])));
 
   const dirty = useMemo(() => {
     if (!mine) return true;
@@ -241,8 +264,8 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
           <div className="q"><div className="lbl">Gear</div><Opts list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></div>
         </div>
         <div className="panel">
-          <div className="q"><div className="lbl">What matters most? <span className="hint">Pick up to 3</span></div>
-            <Tiles multi max={3} list={PRIO.map((p: any) => ({ v: p.k, l: p.l, e: PRIO_FX[p.k]?.r.slice(-1)[0] }))} value={topPrio} onChange={setTop} /></div>
+          <div className="q"><div className="lbl">How much does each matter?</div>
+            <PrioSliders value={a.prio} onChange={(v) => set("prio", v)} /></div>
         </div>
         <div className="panel">
           <div className="q"><div className="lbl">When can you go?</div>

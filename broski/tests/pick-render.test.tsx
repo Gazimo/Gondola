@@ -10,13 +10,14 @@ const store = (details: any, meId = "m1", responses = DEMO_RESPONSES) => ({
 }) as any;
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
-describe("the decision: three options for everyone", () => {
-  it("the captain sees three options with who can go, the estimate and a Lock on each", () => {
+describe("the decision: options for everyone", () => {
+  it("the captain sees six options with who can go, the estimate and a Lock on each", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1", DEMO_RESPONSES.slice(0, 2)) })));
     expect(t).toContain("Gondola's pick");
     expect(t).toMatch(/\d+ of \d+ can go/);
     expect(t).toContain("per person, estimate");
-    expect((t.match(/Lock it/g) || []).length).toBe(3);
+    expect((t.match(/Lock it/g) || []).length).toBe(6);
+    expect(t).toContain("Show 6 more options");
     expect(t).toContain("Pick another resort");
     expect(t).toContain("Waiting on Sam");
   });

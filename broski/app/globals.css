@@ -1538,3 +1538,12 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .quiet:hover{color:var(--ink)}
 .sheet-item .grow{flex:1;min-width:0;display:flex;flex-direction:column}
 .sheet-item .money{white-space:nowrap}
+/* One slider per priority */
+.prio2{display:flex;flex-direction:column;gap:14px}
+.pr2{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.pr2 label{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pr2 label i{font-style:normal;font-size:20px;width:26px}
+.pr2 label small{color:var(--muted);font-size:13px;width:100%;padding-left:34px;margin-top:-4px}
+.pr2 input[type=range]{width:100%;accent-color:var(--accent)}
+.pr2-v{font-size:13px;font-weight:600;color:var(--muted);min-width:76px;text-align:right}
+.pr2-v.l4,.pr2-v.l5{color:var(--accent)}

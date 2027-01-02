@@ -416,7 +416,7 @@ export function clean(d) {
     nights: Math.min(10, Math.max(2, Math.round(+d?.nights || 4))),
     lodging: pickMany(d?.lodging, LODGING, ["both"]), novelty: pick(d?.novelty, NOVELTY, "any"),
     avail: cleanAvail(d?.avail, d?.weeks, d?.nights),
-    likes: (Array.isArray(d?.likes) ? d.likes : []).filter((x) => typeof x === "string" && x.length < 80).slice(0, 3),
+    likes: (Array.isArray(d?.likes) ? d.likes : []).filter((x) => typeof x === "string" && x.length < 80).slice(0, 5),
     veto: typeof d?.veto === "string" && d.veto.length < 80 ? d.veto : "",
     ...(typeof d?.cantGo === "string" && d.cantGo && d.cantGo.length < 120 ? { cantGo: d.cantGo } : {}),
   };

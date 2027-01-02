@@ -104,6 +104,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
   const [dialog, ask] = useConfirm();
   const [showAll, setShowAll] = useState(false);
   const [browse, setBrowse] = useState(false);
+  const [more, setMore] = useState(false);
   const [selId, setSelId] = useState<string | null>(null);
   const [selWeek, setSelWeek] = useState<string | null>(null);
   const guessWeek = useMemo(() => pickWeek(groupParams(store.responses, d)) || undefined, [store.responses, d]);
@@ -117,7 +118,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
     let likes = [...(mine.likes || [])], veto = mine.veto || "";
     if (kind === "like") {
       if (likes.includes(id)) likes = likes.filter((x) => x !== id);
-      else { if (likes.length >= 3) { setVoteMsg("You can like up to 3 resorts. Remove one first."); return; } likes.push(id); if (veto === id) veto = ""; }
+      else { if (likes.length >= 5) { setVoteMsg("You can like up to 5 resorts. Remove one first."); return; } likes.push(id); if (veto === id) veto = ""; }
     } else { veto = veto === id ? "" : id; likes = likes.filter((x) => x !== id); }
     setVoteMsg("");
     try {
@@ -199,9 +200,11 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
   // the captain locks one. Dates that fewer than a majority can make can't be locked.
   const home = d.home || "TLV";
   const vetoed = (x: any) => votes(x.r.id).vetoes.length > 0;
-  const top3 = [...rows.filter((x: any) => !vetoed(x)), ...rows.filter(vetoed)].slice(0, 3);
+  // Six options for everyone to weigh, six more a tap away; vetoed ones drop to the end.
+  const shownN = more ? 12 : 6;
+  const topN = [...rows.filter((x: any) => !vetoed(x)), ...rows.filter(vetoed)].slice(0, shownN);
   const custom = selId ? rows.find((x: any) => x.r.id === selId) : null;
-  const options = custom && !top3.includes(custom) ? [custom, ...top3.slice(0, 2)] : top3;
+  const options = custom && !topN.includes(custom) ? [custom, ...topN.slice(0, shownN - 1)] : topN;
   const wk = selWeek || (browse && d.week) || when[0]?.from || week || null;
   const stretch = when.find((s: any) => s.from === wk);
   const lockWhy = !store.responses.length ? "Answer the survey first, so Gondola has something to rank."
@@ -234,6 +237,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
           ))}
         </ol>
       )}
+      {rows.length > 6 && <button className="btn ghost small" type="button" onClick={() => setMore(!more)}>{more ? "Show fewer options" : "Show 6 more options"}</button>}
       {voteMsg && <p className="hint" role="alert">{voteMsg}</p>}
 
       {when.length > 1 && <details className="panel alt" open={!!lockWhy && when.length > 1}><summary>Other dates</summary>
