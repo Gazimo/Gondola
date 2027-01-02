@@ -33,7 +33,7 @@ describe("what we booked", () => {
   it("renders the checklist and the open items", () => {
     const t = text(renderToStaticMarkup(createElement(Bookings, { store: store(undefined, undefined, { locked: "serfaus-fiss-ladis-at", week: "2027-02-20" }) })));
     expect(t).toContain("Your share");
-    expect(t).toContain("Your flight"); expect(t).toContain("I booked my flight");
+    expect(t).toContain("Your flight"); expect(t).toContain("I booked a flight somewhere else");
     expect(t).toContain("Who flies when"); expect(t).toMatch(/Sam \(you\) Not yet/);
     expect(t).toContain("We booked a place");
     expect(t).toContain("Ski passes Not bought yet");
