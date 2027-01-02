@@ -196,8 +196,11 @@ function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }
     { t: "Your level", ok: true, body: <Tiles list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /> },
     { t: "Ski or board?", ok: true, body: <><Tiles list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /><div className="flow-gap" /><Tiles list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></> },
     { t: "How much does each matter?", ok: true, body: <><PrioSliders value={a.prio} onChange={(v) => set("prio", v)} /><p className="flow-sub">Slide each one. The ranking weighs everyone&apos;s answers.</p></> },
-    { t: "Where to sleep?", ok: a.lodging.length > 0, body: <Tiles multi list={LODGING} value={a.lodging} onChange={(v) => set("lodging", v)} /> },
-    { t: "Somewhere new?", ok: true, body: <Tiles list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /> },
+    // Where to sleep and somewhere new only steer the ranking, so they're skipped once the resort is locked.
+    ...(details.locked ? [] : [
+      { t: "Where to sleep?", ok: a.lodging.length > 0, body: <Tiles multi list={LODGING} value={a.lodging} onChange={(v) => set("lodging", v)} /> },
+      { t: "Somewhere new?", ok: true, body: <Tiles list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /> },
+    ]),
   ];
   const last = i === steps.length - 1;
   const toTop = () => requestAnimationFrame(() => document.querySelector(".flow")?.scrollIntoView({ block: "start" }));
