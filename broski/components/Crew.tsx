@@ -154,7 +154,8 @@ function Thumb({ f }: { f: File }) {
 
 function PortraitMaker({ tripId, onMade, initial, stats, kit, current, ride }: { tripId: string; onMade: (path: string, opts: any, url: string) => void; initial?: Card["portrait"]; stats: Record<string, number>; kit: string; current?: string; ride?: string }) {
   const currentUrl = useImage(current);
-  const [opts, setOpts] = useState({ background: initial?.background || DEFAULTS.background, light: initial?.light || DEFAULTS.light, gear: ride === "ski" || ride === "board" ? ride : initial?.gear || "board" });
+  const [opts, setOpts] = useState({ background: initial?.background || DEFAULTS.background, light: initial?.light || DEFAULTS.light, // The gear in the portrait follows the survey (skis or snowboard), with no choice to make here.
+    gear: ride === "ski" || ride === "board" ? ride : initial?.gear || "board" });
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -178,9 +179,6 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit, current, ride }: {
       <div className="tgrid">
         <label className="fld"><span>Background</span><select className="field" value={opts.background} onChange={(e) => setOpts({ ...opts, background: e.target.value })}>{BACKGROUNDS.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
         <label className="fld"><span>Light</span><select className="field" value={opts.light} onChange={(e) => setOpts({ ...opts, light: e.target.value })}>{LIGHTS.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
-        {ride === "ski" || ride === "board"
-          ? <div className="fld"><span>Gear</span><b className="gear-fixed">{ride === "ski" ? "🎿 Skis" : "🏂 Snowboard"}</b><small className="hint">From your survey</small></div>
-          : <label className="fld"><span>Gear</span><select className="field" value={opts.gear} onChange={(e) => setOpts({ ...opts, gear: e.target.value })}><option value="board">Snowboard</option><option value="ski">Skis</option></select></label>}
       </div>
       {!preview && currentUrl && <img className="pv big" src={currentUrl} alt="Your current portrait" />}
       <div className="fld">

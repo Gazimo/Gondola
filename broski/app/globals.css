@@ -1596,4 +1596,3 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .vdots>span{opacity:.3;filter:grayscale(1)}
 .vdots>span.in{opacity:1;filter:none}
 .sumcards{zoom:.82}
-.gear-fixed{display:block;padding:8px 0 2px;font-size:15px}
