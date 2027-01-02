@@ -183,14 +183,16 @@ function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }
   const isOwner = me?.role === "owner";
   const standIn = /^(.+'s ski trip|Ski trip)$/.test(store.trip.name);
   const [tripName, setTripName] = useState(standIn ? "" : store.trip.name);
-  const askName = isOwner && !details.named;
+  // Kept for the whole flow: saving the name sets details.named, and dropping the step then would skip the next one.
+  const [askName] = useState(() => isOwner && !details.named);
+  const [askMe] = useState(() => !me?.name);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const hasDates = hasWindow(details) || wmonths.length > 0;
   const steps: { t: string; ok: boolean; body: React.ReactNode; save?: () => Promise<void> }[] = [
     ...(askName ? [{ t: "Name your trip", ok: !!tripName.trim(), save: async () => { if (tripName.trim() !== store.trip.name) await store.renameTrip(tripName.trim()); await store.updateDetails((x) => ({ ...x, named: true })); },
-      body: <><input className="field big" autoFocus value={tripName} maxLength={80} onChange={(e) => setTripName(e.target.value)} placeholder="e.g. Alps 2027 with the boys" /><p className="flow-sub">The crew sees it on the invite. You can change it later.</p></> }] : []),
-    ...(!me?.name ? [{ t: "What's your name?", ok: !!a.name.trim(), body: <input className="field big" autoFocus value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="Your name" /> }] : []),
+      body: <><input className="field big" autoFocus value={tripName} maxLength={80} onChange={(e) => setTripName(e.target.value)} placeholder="e.g. Alps 2027 with the boys" /></> }] : []),
+    ...(askMe ? [{ t: "What's your name?", ok: !!a.name.trim(), body: <input className="field big" autoFocus value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="Your name" /> }] : []),
     // After the lock the resort and dates are set: a rider who joins late skips the dates and nights.
     ...(hasDates && !details.locked ? [{ t: "When are you free?", ok: hasAvail(a.avail), body: <><AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} /><Overlap store={store} a={a} /></> }] : []),
     ...(details.locked ? [] : [{ t: "How many nights?", ok: true, body: <Stepper value={a.nights} min={2} max={10} step={1} fmt={(v) => `${v} nights`} onChange={(v) => set("nights", v)} /> }]),
