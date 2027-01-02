@@ -306,7 +306,7 @@ export default function Ranking({ store, bare, onEditAnswers }: { store: TripSto
           {(country || fitBudget || shortHop) && <button type="button" className="linklike" onClick={() => { setCountry(""); setFitBudget(false); setShortHop(false); }}>Clear</button>}
         </div>
       </div>
-      {canVote && <p className="hint votehint"><Icon name="like" size={14} /> moves a resort up, <Icon name="veto" size={14} /> moves it down. Tap again to take it back.</p>}
+      {canVote && <p className="hint votehint">A like moves a resort up the list and a dislike moves it down. Tap again to take it back.</p>}
       {browse && locked && <div className="row"><span className="hint">Changing the pick. {locked.r.label} stays locked until you lock another.</span><button className="btn ghost small" type="button" onClick={() => setBrowse(false)}>Keep {locked.r.label}</button></div>}
       {!options.length ? <div className="panel"><p className="hint">{rows.length ? "No resort matches these filters. Clear one to see more." : "No resorts to show yet."}</p></div> : (
         <ol className="opts4">
