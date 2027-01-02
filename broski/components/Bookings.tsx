@@ -140,7 +140,7 @@ export default function Bookings({ store }: { store: TripStore }) {
         <h3><Icon name="plane" /> Your flight</h3>
         {myFlight ? (
           <div className="sheet-item">
-            <span className="grow"><b>{myFlight.airport ? `${myFlight.airport}${myFlight.land ? `, lands ${when(myFlight.land)}` : ""}` : myFlight.title}</b><small>{[myFlight.takeoff ? `Flies home ${when(myFlight.takeoff)}` : "", myFlight.ref || "", myFlight.by && myFlight.by !== me ? `booked by ${first(myFlight.by)}` : ""].filter(Boolean).join(" · ")}</small></span>
+            <span className="grow"><b>{myFlight.airport ? `${myFlight.airport}${myFlight.land ? `, lands ${when(myFlight.land)}` : ""}` : myFlight.title}</b><small>{[myFlight.airport && myFlight.title && !/'s flight$/.test(myFlight.title) ? myFlight.title : "", myFlight.takeoff ? `Flies home ${when(myFlight.takeoff)}` : "", myFlight.ref || "", myFlight.by && myFlight.by !== me ? `booked by ${first(myFlight.by)}` : ""].filter(Boolean).join(" · ")}</small></span>
             <span className="money">{fmt(myFlight)}</span>
             <button type="button" className="quiet" onClick={() => editSheet(myFlight)}>Edit</button>
             <button type="button" className="quiet" onClick={() => remove(myFlight)}>Remove</button>
