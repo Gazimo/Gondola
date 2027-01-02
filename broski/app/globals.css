@@ -1718,3 +1718,42 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .chip.pick{display:inline-flex;align-items:center;gap:4px}
 .chip.pick.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip.pick small{font-weight:400;opacity:.75}
+
+/* The app's own dropdown */
+.sel{position:relative;display:inline-block;min-width:0;width:100%}
+.sel-b{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.sel-b:hover:not(:disabled){border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
+.sel-b:focus-visible,.sel.open .sel-b{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.sel-b:disabled{opacity:.5;cursor:default}
+.sel-v{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel-v.ph{color:var(--muted)}
+.sel-c{flex:none;color:var(--muted);transition:transform .2s ease}
+.sel.open .sel-c{transform:rotate(180deg)}
+.sel-l{position:absolute;z-index:60;left:0;right:0;top:calc(100% + 6px);min-width:180px;max-height:280px;overflow:auto;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -18px rgba(31,35,40,.45);animation:selIn .16s cubic-bezier(.2,.8,.3,1)}
+@keyframes selIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.sel-l li{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:15px}
+.sel-l li.hi{background:var(--chip)}
+.sel-l li.on{font-weight:600}
+.sel-l li.dis{opacity:.45;cursor:default}
+.sel-l li small{display:block;color:var(--muted);font-size:12px}
+.sel.compact .sel-b{min-height:36px;font-size:14px}
+.sel.fsel{width:auto}
+.sel.fsel .sel-b{min-height:38px;border-radius:999px;font-size:14px;padding:0 14px}
+.dts{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+.curpick .sel{width:auto;min-width:120px}
+.dp-pop{position:absolute;z-index:60;top:calc(100% + 6px);left:0;width:288px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -18px rgba(31,35,40,.45);animation:selIn .16s cubic-bezier(.2,.8,.3,1)}
+.dp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dp-h b{font-size:15px}
+.dp-nav{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.dp-nav:hover{background:var(--chip)}
+.rot90{transform:rotate(90deg)}.rot-90{transform:rotate(-90deg)}
+.dp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp-w{font-size:11px;font-weight:600;color:var(--muted);text-align:center;padding:4px 0}
+.dp-d{aspect-ratio:1;border:0;border-radius:10px;background:none;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;transition:background .12s ease,transform .12s ease}
+.dp-d:hover{background:var(--chip)}
+.dp-d.trip{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:600}
+.dp-d.today{box-shadow:inset 0 0 0 1.5px var(--line)}
+.dp-d.on{background:var(--ink);color:#fff;transform:scale(1.04)}
+.dp-k{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:8px 0 0}
+.dp-k i{width:12px;height:12px;border-radius:4px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sheet .dp-pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);animation:none}

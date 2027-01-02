@@ -2,7 +2,7 @@ import {
   Plane, House, Hotel, Bath, Car, Ticket, Receipt, Wallet, Banknote, Coins, CalendarDays, Users, ThumbsUp, ThumbsDown, Vote, Lock, Star,
   Sparkles, Heart, Dices, Backpack, Store, Beer, PartyPopper, Music, Shirt, Settings, Compass, ShieldCheck, ChefHat, Moon, Laugh, Camera,
   Crown, Map, Trees, Route, Snowflake, CloudSnow, Cloud, CloudRain, CloudFog, CloudSun, Sun, CloudLightning, Check, CheckCircle2, X,
-  ArrowLeftRight, MessageCircle, Mountain, MountainSnow, CableCar, SignalLow, SignalMedium, SignalHigh, Signal, Filter, RotateCcw, CircleAlert,
+  ArrowLeftRight, MessageCircle, Mountain, MountainSnow, CableCar, SignalLow, SignalMedium, SignalHigh, Signal, Filter, RotateCcw, CircleAlert, ChevronDown, Plus,
   type LucideIcon,
 } from "lucide-react";
 
@@ -21,7 +21,7 @@ const MAP: Record<string, LucideIcon | ((p: any) => React.ReactElement)> = {
   camera: Camera, crown: Crown, map: Map, trees: Trees, route: Route, snow: Snowflake, snowing: CloudSnow, cloud: Cloud, rain: CloudRain,
   fog: CloudFog, partly: CloudSun, sun: Sun, storm: CloudLightning, check: Check, ok: CheckCircle2, x: X, versus: ArrowLeftRight,
   chat: MessageCircle, mountain: Mountain, peak: MountainSnow, lift: CableCar, l1: SignalLow, l2: SignalMedium, l3: SignalHigh, l4: Signal,
-  filter: Filter, undo: RotateCcw, alert: CircleAlert, ski: Skis, board: Board,
+  filter: Filter, undo: RotateCcw, alert: CircleAlert, chevron: ChevronDown, plus: Plus, ski: Skis, board: Board,
 };
 export default function Icon({ name, size = 18, className, label }: { name: string; size?: number; className?: string; label?: string }) {
   const C: any = MAP[name] || MAP.star;

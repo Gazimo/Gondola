@@ -1,5 +1,6 @@
 "use client";
 import Icon from "./Icon";
+import Select, { DateTimeSelect } from "./Select";
 import { DEFAULT_HOME } from "@/lib/home";
 import { useEffect, useMemo, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
@@ -226,7 +227,7 @@ export default function Bookings({ store }: { store: TripStore }) {
               <span className="grow"><b>{k === "car" ? "Car" : "Ski passes"}</b><small className="hint">{off ? (k === "car" ? "Not needed" : "Buying them there") : items.length ? items.map((b) => `${b.title}${b.price ? ` · ${fmt(b)}` : ""} · ${first(b.by)}`).join(" · ") : k === "car" ? "Not booked yet" : "Not bought yet"}{!off && k === "pass" && items.length ? ` · ${done} of ${members.length} covered` : ""}</small></span>
               {off ? <button className="quiet" type="button" onClick={() => skip(k as any, false)}>Undo</button> : <>
                 {!items.length && <button className="quiet" type="button" onClick={() => skip(k as any, true)}>{k === "car" ? "Not needed" : "Buying there"}</button>}
-                <button className="btn ghost small" type="button" onClick={() => openSheet(k, k === "pass" ? { for: ids } : {})}>{items.length ? "Add" : "Mark booked"}</button></>}
+                <button className="btn ghost small" type="button" onClick={() => openSheet(k)}>{items.length ? "Add" : "Mark booked"}</button></>}
             </div>
           );
         })}
@@ -247,12 +248,10 @@ export default function Bookings({ store }: { store: TripStore }) {
             {f.kind === "flight" && f.editId && <button type="button" className="linklike" onClick={() => { setF(null); setShowPick(true); setTimeout(() => document.getElementById("my-flight")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }}>Pick another flight from the options</button>}
             {(f.kind !== "flight" && f.kind !== "pass") && <input className="field" placeholder={f.kind === "lodging" ? "Name of the place" : f.kind === "car" ? "Rental company" : "What"} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={80} />}
             {f.kind === "flight" && <div className="tgrid flightgrid">
-              <label className="fld"><span>Arrival airport</span>
-                <select className="field" value={f.airport} onChange={(e) => setF({ ...f, airport: e.target.value })}>
-                  {[...new Set([f.airport, ...gateways.map((g) => g.code)])].filter(Boolean).map((c) => <option key={c} value={c}>{gateways.find((g) => g.code === c)?.name || c} ({c})</option>)}
-                </select></label>
-              <label className="fld"><span>You land</span><input className="field" type="datetime-local" value={f.land} onChange={(e) => setF({ ...f, land: e.target.value })} /></label>
-              <label className="fld"><span>You fly home</span><input className="field" type="datetime-local" value={f.takeoff} onChange={(e) => setF({ ...f, takeoff: e.target.value })} /></label>
+              <div className="fld"><span>Arrival airport</span>
+                <Select label="Arrival airport" value={f.airport} onChange={(v) => setF({ ...f, airport: String(v) })} options={[...new Set([f.airport, ...gateways.map((g) => g.code)])].filter(Boolean).map((c) => ({ value: c, label: `${gateways.find((g) => g.code === c)?.name || c} (${c})` }))} /></div>
+              <div className="fld"><span>You land</span><DateTimeSelect label="You land" value={f.land} onChange={(v) => setF({ ...f, land: v })} from={out} to={out} /></div>
+              <div className="fld"><span>You fly home</span><DateTimeSelect label="You fly home" value={f.takeoff} onChange={(v) => setF({ ...f, takeoff: v })} from={back || out} to={back || out} /></div>
             </div>}
             {f.kind === "flight" && !f.more && <button type="button" className="linklike" onClick={() => setF({ ...f, more: true })}>Add price, confirmation and who paid (optional)</button>}
             {(f.kind !== "flight" || f.more) && <>
@@ -267,14 +266,11 @@ export default function Bookings({ store }: { store: TripStore }) {
             )}
             <div className="sheet-two">
               <input className="field" type="number" inputMode="decimal" min="0" step="0.01" placeholder="Price, total" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
-              <select className="field" value={f.cur} aria-label="Currency" onChange={(e) => setF({ ...f, cur: e.target.value })}>{CURS.map((c) => <option key={c}>{c}</option>)}</select>
+              <Select label="Currency" value={f.cur} onChange={(v) => setF({ ...f, cur: String(v) })} options={CURS.map((c) => ({ value: c, label: c }))} />
             </div>
             <input className="field" placeholder="Confirmation number" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} maxLength={40} />
-            <label className="sheet-by">Paid by
-              <select className="field" value={f.by} required onChange={(e) => setF({ ...f, by: e.target.value })}>
-                <option value="" disabled>Who paid?</option>
-                {members.map((m) => <option key={m.id} value={m.id}>{m.id === me ? `${m.name} (you)` : m.name}</option>)}
-              </select></label>
+            <div className="sheet-by">Paid by
+              <Select label="Paid by" value={f.by} placeholder="Who paid?" onChange={(v) => setF({ ...f, by: String(v) })} options={members.map((m) => ({ value: m.id, label: m.id === me ? `${m.name} (you)` : m.name }))} /></div>
             </>}
             <button className="btn" type="submit" disabled={!f.by || ((f.kind === "flight" || f.kind === "pass") && f.for.length === 0)}>{f.editId ? "Save" : f.kind === "flight" ? "Save my flight" : "Mark booked"}</button>
           </form>

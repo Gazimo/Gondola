@@ -1,5 +1,6 @@
 "use client";
 import Icon from "./Icon";
+import Select from "./Select";
 import { useEffect, useMemo, useState } from "react";
 import { byId, groupParams, rankResorts, RESORTS } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
@@ -58,10 +59,7 @@ export default function Snow({ store }: { store: TripStore }) {
   return (
     <section className="sec">
       <div className="row" style={{ justifyContent: "flex-end" }}>
-        <select className="field compact" value="" onChange={(e) => add(e.target.value)} aria-label="Compare another resort" disabled={added.length >= MAX_ADDED}>
-          <option value="">{added.length >= MAX_ADDED ? "Remove one to add another" : "+ Add a resort to compare"}</option>
-          {options.map((r: any) => <option key={r.id} value={r.id}>{r.label}</option>)}
-        </select>
+        <Select className="compact" label="Compare another resort" value="" placeholder={added.length >= MAX_ADDED ? "Remove one to add another" : "Add a resort to compare"} icon="plus" disabled={added.length >= MAX_ADDED} onChange={(v) => add(String(v))} options={options.map((r: any) => ({ value: r.id, label: r.label }))} />
       </div>
       {err && <p className="hint">The forecast service is busy. Try again in a bit.</p>}
       {!data && !err && <SnowSkeleton n={Math.min(3, ids.length || 1)} />}
@@ -82,7 +80,7 @@ export default function Snow({ store }: { store: TripStore }) {
                 </span>
                 <span className="srow-mid">
                   <span className="srow-big"><strong>{sp.depth == null ? "–" : Math.round(sp.depth * 100)}<small> cm</small></strong>snow depth · {sp.el.toLocaleString("en-US")} m</span>
-                  <span className="srow-new"><b>+{sum(next)} cm</b> next 7 days<span className="spark" aria-hidden>{next.slice(0, 7).map((x) => <i key={x.t} style={{ height: `${Math.round(6 + (94 * Math.min(x.snow || 0, 30)) / 30)}%` }} />)}</span></span>
+                  <span className="srow-new"><Icon name="snowing" size={14} /><b>{sum(next)} cm</b> new snow in the next 7 days<span className="spark" aria-hidden>{next.slice(0, 7).map((x) => <i key={x.t} style={{ height: `${Math.round(6 + (94 * Math.min(x.snow || 0, 30)) / 30)}%` }} />)}</span></span>
                 </span>
                 <span className="srow-base">{fresh ? `${fresh} cm in the last 3 days` : "No new snow in the last 3 days"}<span className="srow-chev">{isOpen ? "▴" : "▾"}</span></span>
               </button>

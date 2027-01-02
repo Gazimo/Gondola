@@ -1,5 +1,6 @@
 "use client";
 import Icon from "./Icon";
+import Select from "./Select";
 import { useEffect, useMemo, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
@@ -52,8 +53,8 @@ export default function Costs({ store }: { store: TripStore }) {
         <form className="xform" onSubmit={add}>
           <input className="field" placeholder="What (e.g. Fuel)" value={f.what} onChange={(e) => setF({ ...f, what: e.target.value })} maxLength={80} />
           <input className="field" type="number" min="0" step="0.01" placeholder="Amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
-          <select className="field" value={f.cur} onChange={(e) => setF({ ...f, cur: e.target.value })}>{["EUR", "USD", "CHF", "GBP", "ILS"].map((c) => <option key={c}>{c}</option>)}</select>
-          <select className="field" value={f.paidBy} onChange={(e) => setF({ ...f, paidBy: e.target.value })} aria-label="Paid by">{store.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+          <Select label="Currency" value={f.cur} onChange={(v) => setF({ ...f, cur: String(v) })} options={[{value:"EUR",label:"EUR"},{value:"USD",label:"USD"},{value:"CHF",label:"CHF"},{value:"GBP",label:"GBP"},{value:"ILS",label:"ILS"}]} />
+          <Select label="Paid by" value={f.paidBy} onChange={(v) => setF({ ...f, paidBy: String(v) })} options={store.members.map((m) => ({ value: m.id, label: m.name }))} />
           <div className="xsplit"><span className="hint">Split between</span>
             {store.members.map((m) => (
               <label key={m.id}><input type="checkbox" checked={f.split.includes(m.id)} onChange={() => setF({ ...f, split: f.split.includes(m.id) ? f.split.filter((x) => x !== m.id) : [...f.split, m.id] })} /> {m.name}</label>
@@ -91,11 +92,11 @@ export default function Costs({ store }: { store: TripStore }) {
         </div>
         {pay && (
           <form className="xform" onSubmit={recordPayment} aria-label="Record a payment">
-            <select className="field" value={pay.from} onChange={(e) => setPay({ ...pay, from: e.target.value })} aria-label="Who paid">{store.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+            <Select label="Who paid" value={pay.from} onChange={(v) => setPay({ ...pay, from: String(v) })} options={store.members.map((m) => ({ value: m.id, label: m.name }))} />
             <span className="hint">paid</span>
-            <select className="field" value={pay.to} onChange={(e) => setPay({ ...pay, to: e.target.value })} aria-label="Who got paid">{store.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+            <Select label="Who got paid" value={pay.to} onChange={(v) => setPay({ ...pay, to: String(v) })} options={store.members.map((m) => ({ value: m.id, label: m.name }))} />
             <input className="field" type="number" min="0" step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} aria-label="Amount" />
-            <select className="field" value={pay.cur} onChange={(e) => setPay({ ...pay, cur: e.target.value })} aria-label="Currency">{["EUR", "USD", "CHF", "GBP", "ILS"].map((c) => <option key={c}>{c}</option>)}</select>
+            <Select label="Currency" value={pay.cur} onChange={(v) => setPay({ ...pay, cur: String(v) })} options={[{value:"EUR",label:"EUR"},{value:"USD",label:"USD"},{value:"CHF",label:"CHF"},{value:"GBP",label:"GBP"},{value:"ILS",label:"ILS"}]} />
             <button className="btn small" type="submit">Save payment</button>
             <button className="btn ghost small" type="button" onClick={() => setPay(null)}>Cancel</button>
           </form>

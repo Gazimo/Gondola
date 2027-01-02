@@ -1,5 +1,6 @@
 "use client";
 import Icon from "./Icon";
+import Select from "./Select";
 import { useMemo, useState } from "react";
 import { RESORTS, RESORT_DATA } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
@@ -36,12 +37,8 @@ export default function Resorts({ store }: { store: TripStore }) {
       <p className="lede">Every Alpine ski area with 30 km of runs or more ({RESORTS.length}). Filter, sort by any column, and tick where the crew has been.</p>
       <div className="filters">
         <input className="field" placeholder="Search a resort or region" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search resorts" />
-        <select className="field" value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
-          <option value="">All countries</option>{COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select className="field" value={minKm} onChange={(e) => setMinKm(+e.target.value)} aria-label="Size">
-          <option value={0}>Any size</option><option value={100}>100 km of runs or more</option><option value={200}>200 km or more</option><option value={400}>400 km or more</option>
-        </select>
+        <Select label="Country" value={country} onChange={(v) => setCountry(String(v))} options={[{ value: "", label: "All countries" }, ...COUNTRIES.map((c: string) => ({ value: c, label: c }))]} />
+        <Select label="Size" value={minKm} onChange={(v) => setMinKm(+v)} options={[{ value: 0, label: "Any size" }, { value: 100, label: "100 km of runs or more" }, { value: 200, label: "200 km or more" }, { value: 400, label: "400 km or more" }]} />
         <label className="check"><input type="checkbox" checked={beenOnly} onChange={(e) => setBeenOnly(e.target.checked)} /> Where the crew has been</label>
         <span className="hint">{list.length} resorts</span>
       </div>

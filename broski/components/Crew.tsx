@@ -1,5 +1,6 @@
 "use client";
 import Icon from "./Icon";
+import Select from "./Select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CrewAnswers from "./CrewAnswers";
 import type { TripStore } from "@/lib/useTrip";
@@ -181,8 +182,8 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit, current, ride }: {
     <div className="panel">
       <b>Portrait</b>
       <div className="tgrid">
-        <label className="fld"><span>Background</span><select className="field" value={opts.background} onChange={(e) => setOpts({ ...opts, background: e.target.value })}>{BACKGROUNDS.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
-        <label className="fld"><span>Light</span><select className="field" value={opts.light} onChange={(e) => setOpts({ ...opts, light: e.target.value })}>{LIGHTS.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</select></label>
+        <div className="fld"><span>Background</span><Select label="Background" value={opts.background} onChange={(v) => setOpts({ ...opts, background: String(v) })} options={BACKGROUNDS.map((t) => ({ value: t.v, label: t.l }))} /></div>
+        <div className="fld"><span>Light</span><Select label="Light" value={opts.light} onChange={(v) => setOpts({ ...opts, light: String(v) })} options={LIGHTS.map((t) => ({ value: t.v, label: t.l }))} /></div>
       </div>
       {!preview && currentUrl && <img className="pv big" src={currentUrl} alt="Your current portrait" />}
       <div className="fld">

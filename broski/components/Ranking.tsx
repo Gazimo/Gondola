@@ -1,5 +1,6 @@
 "use client";
 import Icon from "./Icon";
+import Select from "./Select";
 import { DEFAULT_HOME } from "@/lib/home";
 import { useMemo, useState } from "react";
 import { useConfirm } from "./Modal";
@@ -300,7 +301,7 @@ export default function Ranking({ store, bare, onEditAnswers }: { store: TripSto
           {notVoted.length > 0 && <span className="sr-only"> · waiting on {notVoted.map((m) => (m.id === store.meId ? "you" : m.name.split(" ")[0])).join(", ")}</span>}
         </div>}
         <div className="filters" role="group" aria-label="Filter the options">
-          <label className="fsel"><Icon name="filter" size={14} /><select value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country"><option value="">All countries</option>{countries.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+          <Select className="fsel" icon="filter" label="Country" value={country} onChange={(v) => setCountry(String(v))} options={[{ value: "", label: "All countries" }, ...countries.map((c) => ({ value: c, label: c }))]} />
           {minBudget > 0 && <button type="button" className={`fchip${fitBudget ? " on" : ""}`} aria-pressed={fitBudget} onClick={() => setFitBudget(!fitBudget)}><Icon name="wallet" size={14} /> In everyone&apos;s budget</button>}
           <button type="button" className={`fchip${shortHop ? " on" : ""}`} aria-pressed={shortHop} onClick={() => setShortHop(!shortHop)}><Icon name="car" size={14} /> Transfer under 2 h</button>
           {(country || fitBudget || shortHop) && <button type="button" className="linklike" onClick={() => { setCountry(""); setFitBudget(false); setShortHop(false); }}>Clear</button>}

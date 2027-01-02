@@ -1,5 +1,6 @@
 "use client";
 import Icon from "./Icon";
+import Select from "./Select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AirportPicker } from "./AirportPicker";
 import { WindowPicker, AvailPicker } from "./DatePicker";
@@ -280,8 +281,7 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
             </> : <div className="hint">No dates left in the window. Ask the captain to pick new dates.</div>}
           </div>
           <div className="q"><label htmlFor="f-nights">Trip length</label>
-            <select id="f-nights" className="field" value={a.nights} onChange={(e) => set("nights", +e.target.value)}>
-              {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n} nights</option>)}</select></div>
+            <Select id="f-nights" label="Nights" value={a.nights} onChange={(v) => set("nights", +v)} options={[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ value: n, label: `${n} nights` }))} /></div>
           <div className="q"><div className="lbl">Where should we sleep?</div><Opts list={LODGING} value={a.lodging} multi onChange={(v) => set("lodging", v.length ? v : a.lodging)} /></div>
           <PastTrips store={store} />
           <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /></div>

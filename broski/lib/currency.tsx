@@ -1,4 +1,5 @@
 "use client";
+import Select from "@/components/Select";
 import { createContext, useContext, useEffect, useState } from "react";
 import { CUR_SYMBOL, setDisplayCurrency } from "./engine";
 import { browserClient } from "./supabase/client";
@@ -66,10 +67,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 export function CurrencyPicker() {
   const { cur, set } = useCurrency();
   return (
-    <label className="mrow curpick"><span>Prices in</span>
-      <select className="field" value={cur} onChange={(e) => set(e.target.value as Cur)} aria-label="Show prices in">
-        {CURRENCIES.map((c) => <option key={c} value={c}>{symbolOf(c).trim()} {c}</option>)}
-      </select>
-    </label>
+    <div className="mrow curpick"><span>Prices in</span>
+      <Select label="Show prices in" value={cur} onChange={(v) => set(v as Cur)} options={CURRENCIES.map((c) => ({ value: c, label: `${symbolOf(c).trim()} ${c}` }))} />
+    </div>
   );
 }
