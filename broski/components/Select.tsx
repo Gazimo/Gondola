@@ -86,7 +86,7 @@ export function DatePicker({ value, onChange, label, mark = [], placeholder = "P
   const today = ymd(new Date());
   const fmt = (v: string) => new Date(v + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   return (
-    <div className={`sel dp${open ? " open" : ""}`} ref={box}>
+    <div className={`sel gdp${open ? " open" : ""}`} ref={box}>
       <button type="button" className="sel-b" aria-haspopup="dialog" aria-expanded={open} aria-label={`${label}: ${value ? fmt(value) : placeholder}`} onClick={() => setOpen(!open)}>
         <Icon name="dates" size={15} /><span className={`sel-v${value ? "" : " sel-ph"}`}>{value ? fmt(value) : placeholder}</span><Icon name="chevron" size={16} className="sel-c" />
       </button>

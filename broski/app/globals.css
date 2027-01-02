@@ -1756,4 +1756,6 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .dp-d.on{background:var(--ink);color:#fff;transform:scale(1.04)}
 .dp-k{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:8px 0 0}
 .dp-k i{width:12px;height:12px;border-radius:4px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.sheet .dp-pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);animation:none}
+.sheet .gdp .dp-pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);animation:none}
+.dts{align-items:start}
+.dts .sel{display:block}
