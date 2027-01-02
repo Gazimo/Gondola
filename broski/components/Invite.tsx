@@ -4,14 +4,12 @@ import { useState } from "react";
 import { Modal } from "./Modal";
 import { track } from "@/lib/track";
 import type { TripStore } from "@/lib/useTrip";
+import { shareText } from "@/lib/share";
 
 // Inviting works at every step: one button in the trip's top bar (and on the Crew tab) opens this.
 export function InviteSheet({ store, url, onClose }: { store: TripStore; url: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
-  const locked = !!store.trip.details.locked;
-  const text = locked
-    ? `Ski trip "${store.trip.name}" is on. Join the crew on Gondola and book your flight: ${url}`
-    : `Ski trip "${store.trip.name}": join the crew and answer the 2-minute survey so we can pick a resort: ${url}`;
+  const text = shareText(store.trip, store.responses, url);
   const copy = async () => {
     track("invite_copied", { crew: store.members.length });
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
@@ -28,6 +26,7 @@ export function InviteSheet({ store, url, onClose }: { store: TripStore; url: st
         <ul className="wholist slim">
           {store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}{m.role === "owner" ? " · captain" : ""}</span><span className="tag ok">Joined</span></li>)}
         </ul>
+        <pre className="wa-preview" aria-label="The WhatsApp message">{text}</pre>
         <p className="hint">Anyone with the link sees the trip first and joins with their Google account or email.</p>
       </div>
     </Modal>

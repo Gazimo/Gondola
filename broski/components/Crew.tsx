@@ -213,7 +213,9 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit, canRename, answers }
   return (
     <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
       <h3>{canRename ? "Your card" : `${m.name}'s card`}</h3>
-      {canRename && <input className="field" aria-label="Name on the card" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Name" />}
+      {canRename && <label className="namefield"><span>Your name in this trip</span>
+        <input className="field" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Name" />
+        <small className="hint">The crew sees this name everywhere in the trip: the crew list, votes and emails. Your account name stays as it is.</small></label>}
       <input className="field" aria-label="Position" placeholder="Position, like Après Captain" value={c.pos || ""} maxLength={40} onChange={(e) => setC({ ...c, pos: e.target.value })} />
       <input className="field" aria-label="Height, ski or board, level" placeholder="Height · ski or board · level" value={c.meta || ""} maxLength={60} onChange={(e) => setC({ ...c, meta: e.target.value })} />
       <input className="field" aria-label="Badges, up to 4, comma separated" placeholder="Badges, up to 4" value={badges} onChange={(e) => setBadges(e.target.value)} />
@@ -252,7 +254,7 @@ export default function Crew({ store, onInvite, startEdit, onSurvey }: { store: 
       {onInvite && <div className="panel invrow"><span className="grow"><b>{members.length} {members.length === 1 ? "rider" : "riders"}</b><span className="hint"> · anyone with the link can join</span></span><button className="btn small" type="button" onClick={onInvite}>Invite</button></div>}
       <Restyle store={store} />
       {editing ? (
-        <Editor m={editing} answers={store.responses.find((r) => r.userId === editing.id)} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} canRename={editing.id === store.meId || !store.live} onSave={async (c, name) => { await store.updateCard(editing.id, c); if (name.trim() && name.trim() !== editing.name) { try { await store.renameMember(editing.id, name); } catch {} } setEdit(null); }} />
+        <Editor m={editing} answers={store.responses.find((r) => r.userId === editing.id)} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} canRename={editing.id === store.meId || !store.live} onSave={async (c, name) => { await store.updateCard(editing.id, c); if (name.trim() && name.trim() !== editing.name) { try { await store.renameMember(editing.id, name); } catch { alert("Your card is saved, but the new name didn't save. Try again."); } } setEdit(null); }} />
       ) : <CrewCarousel members={members} meId={store.meId} onEdit={(id) => setEdit(id)} canEdit={canEdit} onMakeCard={store.live && !answered ? onSurvey : undefined} />}
       {!editing && store.responses.length > 0 && <CrewAnswers store={store} />}
       <CrewExtras store={store} />

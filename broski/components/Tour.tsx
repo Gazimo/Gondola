@@ -15,7 +15,7 @@ const SCRIPT: Act[] = [
   { scroll: 320, wait: 1600 },
   { tap: "Pick the resort now" },
   { ch: 2, cap: "Gondola ranks resorts for the whole crew", wait: 2400 },
-  { scroll: ".votes", cap: "Friends like or veto a resort", wait: 2400 },
+  { scroll: ".votes", cap: "Friends like or dislike a resort", wait: 2400 },
   { ch: 3, cap: "The captain locks it in", tap: "Lock this resort", wait: 2400 },
   { tap: "Start booking" },
   { ch: 4, cap: "Everyone marks what they booked", wait: 1800 },

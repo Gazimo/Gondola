@@ -20,7 +20,7 @@ export default function JoinPreview({ code, p, join }: { code: string; p: Previe
   ];
   const steps: [string, string, string][] = resort
     ? [["lock", "It's locked", `${resort.label}${p?.week ? `, ${weekLabel(p.week, nights)}` : ""}`], ["sparkles", "1 minute", "Your budget, your level and your player card"], ["plane", "Book your flight", "Mark it, so everyone sees what's left"]]
-    : [["sparkles", "2 minutes", "When you're free, your budget, your level"], ["vote", "Vote", "Gondola ranks the resorts for the whole crew, and you like or veto"], ["lock", `${p?.captain || "The captain"} locks it`, "Then everyone books their flight"]];
+    : [["sparkles", "2 minutes", "When you're free, your budget, your level"], ["vote", "Vote", "Gondola ranks the resorts for the whole crew, and you like or dislike"], ["lock", `${p?.captain || "The captain"} locks it`, "Then everyone books their flight"]];
   const cta = join ? <form action={join}><button className="btn big" type="submit">Join the trip</button></form> : <Link className="btn big" href={next}>Join the trip</Link>;
   return (
     <div className="join2">

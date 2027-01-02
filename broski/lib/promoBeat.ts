@@ -20,7 +20,7 @@ export const CARDS: Card[] = [
   { b: 4, out: 12, ch: 1, list: true, lines: [["One's on a budget.", 0], ["One only skis black.", 2], ["One can't do Feb.", 4]] },
   { b: 14, out: 18, ch: 1, lines: [["Everyone adds", 0], ["their own must-haves.", 1]], tag: "2-minute survey" },
   { b: 26, out: 32, ch: 2, lines: [["Gondola finds the resort", 0], ["that works for all of them.", 2]], tag: "215 resorts ranked" },
-  { b: 38, out: 44, ch: 3, lines: [["The crew weighs in.", 0], ["The captain makes the call.", 2]], tag: "Likes · Vetoes · Lock" },
+  { b: 38, out: 44, ch: 3, lines: [["The crew weighs in.", 0], ["The captain makes the call.", 2]], tag: "Likes · Dislikes · Lock" },
   { b: 50, out: 56, ch: 4, lines: [["Flights, beds, passes.", 0], ["Everyone sees what's booked.", 2]], tag: "Bookings" },
   { b: 62, out: 68, ch: 5, lines: [["Your crew,", 0], ["as player cards.", 2]], tag: "The crew" },
 ];

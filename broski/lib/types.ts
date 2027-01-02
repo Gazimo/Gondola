@@ -25,8 +25,10 @@ export type Answers = {
   novelty: string;
   /** When this rider can go: date ranges [from, to] (YYYY-MM-DD) and whole months (YYYY-MM) where any dates work. */
   avail: { ranges: [string, string][]; months: string[] };
-  /** Resorts this rider would happily go to (up to 3), and the one they won't. Advice for the captain. */
+  /** Resorts this rider likes and dislikes (up to 5 each). Both move the resort in the crew's ranking. */
   likes: string[];
+  dislikes?: string[];
+  /** Older answers: a single veto, read as a dislike. */
   veto: string;
   /** Set after the lock: this rider can't make it. Holds the lock it's about ("resort|week"), so a new lock starts clean. */
   cantGo?: string;

@@ -137,6 +137,8 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
       const n = name.trim().slice(0, 40); if (!n) return;
       setMembers((ms) => ms.map((m) => (m.id === mid ? { ...m, name: n } : m)));
       const { error } = await sb.from("trip_members").update({ display_name: n }).eq("trip_id", id).eq("user_id", mid);
+      // Who's online shows the new name too.
+      if (!error && mid === userId) channel.current?.track?.({ name: n, tab: tabRef.current });
       if (error) { await load(); throw error; }
     },
     renameTrip: async (name) => {

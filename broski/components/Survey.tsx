@@ -243,7 +243,7 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
 
   const dirty = useMemo(() => {
     if (!mine) return true;
-    const x: any = clean(a), y: any = clean(mine); ["name", "likes", "veto"].forEach((k) => { delete x[k]; delete y[k]; });
+    const x: any = clean(a), y: any = clean(mine); ["name", "likes", "dislikes", "veto"].forEach((k) => { delete x[k]; delete y[k]; });
     return JSON.stringify(x) !== JSON.stringify(y);
   }, [a, mine]);
 
@@ -251,7 +251,7 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
     e.preventDefault();
     if (!a.name.trim()) { setStatus("Add your name first."); return; }
     setStatus("Saving…");
-    try { await store.saveAnswers(clean({ ...a, weeks: [], likes: mine?.likes ?? a.likes, veto: mine?.veto ?? a.veto, ...(mine?.cantGo ? { cantGo: mine.cantGo } : {}) })); setStatus("Saved. The group ranking is updated."); track("survey_saved", { first: !mine, crew: store.members.length }); }
+    try { await store.saveAnswers(clean({ ...a, weeks: [], likes: mine?.likes ?? a.likes, dislikes: mine?.dislikes ?? a.dislikes, veto: mine?.veto ?? a.veto, ...(mine?.cantGo ? { cantGo: mine.cantGo } : {}) })); setStatus("Saved. The group ranking is updated."); track("survey_saved", { first: !mine, crew: store.members.length }); }
     catch { setStatus("Couldn't save. Try again."); }
   };
 

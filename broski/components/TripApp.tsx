@@ -1,5 +1,6 @@
 "use client";
 import Icon from "./Icon";
+import { shareText } from "@/lib/share";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTrip } from "@/lib/useTrip";
@@ -126,8 +127,7 @@ export default function TripApp(props: Props) {
   }, [store.live, store.loaded, store.trip.id]); // eslint-disable-line
   const [inviteUrl, setInviteUrl] = useState("");
   useEffect(() => { if (store.trip.joinCode) setInviteUrl(`${location.origin}/join/${store.trip.joinCode}`); }, [store.trip.joinCode]);
-  const nudge = reached < 3 ? `Ski trip "${store.trip.name}": answer the 2-minute survey so we can pick a resort: ${inviteUrl}`
-    : `Ski trip "${store.trip.name}" is locked in! Check flights and lodging: ${inviteUrl}`;
+  const nudge = shareText(store.trip, store.responses, inviteUrl);
   const waNudge = store.live && inviteUrl ? <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(nudge)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("nudge_whatsapp", { stage: reached })}>{store.members.length < 2 ? "Invite on WhatsApp" : "Nudge on WhatsApp"}</a> : null;
   const sum = summarize({ name: store.trip.name, d, members: store.members, responses: store.responses, meId: store.meId });
   const onNext = (to: string) => {
@@ -185,7 +185,7 @@ export default function TripApp(props: Props) {
   } else if (step === 2) {
     kicker = "Station 3 · Captain's call";
     title = d.locked ? `${resortName} it is` : isOwner ? "Pick the resort" : "Vote on the options";
-    lead = d.locked && d.week ? weekLabel(d.week, tripNights(store.responses, d)) : isOwner ? "The crew likes or vetoes. You lock one." : `${captain} locks one of these.`;
+    lead = d.locked && d.week ? weekLabel(d.week, tripNights(store.responses, d)) : isOwner ? "The crew likes or dislikes. You lock one." : `${captain} locks one of these.`;
     body = <Ranking store={store} bare onEditAnswers={() => toPage("survey")} />;
     act = d.locked ? <button className="btn" type="button" onClick={() => toStep(3)}>Start booking</button> : null;
   } else if (step === 3) {
@@ -324,7 +324,7 @@ function Party({ kind, store, resort, link, when, onDone, onEditCard }: { kind: 
         {kind === "card" && me && <div className="reveal"><PlayerCard m={me} mine onEdit={onEditCard} /></div>}
         <div className="big" id="party-t">{T.big}</div>
         <p className="lead">{T.sub}</p>
-        {kind === "locked" && link && <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`${resort}${when ? `, ${when}` : ""}: it's locked. Book your flight and mark it in Gondola so we all see what's left: ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("locked_whatsapp")}>Tell the crew on WhatsApp</a>}
+        {kind === "locked" && link && <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(shareText(store.trip, store.responses, link))}`} target="_blank" rel="noopener noreferrer" onClick={() => track("locked_whatsapp")}>Tell the crew on WhatsApp</a>}
         <button ref={btn} className={kind === "locked" && link ? "btn ghost" : "btn"} type="button" onClick={onDone}>{T.btn}</button>
       </div>
     </div>

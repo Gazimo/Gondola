@@ -15,7 +15,7 @@ export function eventText(e: Ev, name: (id: string) => string) {
   switch (e.kind) {
     case "joined": return `${who} joined the trip`;
     case "answered": return `${who} answered the survey`;
-    case "veto": return `${who} vetoed ${resort(e.data?.resort)}`;
+    case "veto": return `${who} disliked ${resort(e.data?.resort)}`;
     case "cantgo": return `${who} can't make it`;
     case "locked": return `${who} locked ${resort(e.data?.resort)}${e.data?.week ? `, ${weekLabel(e.data.week)}` : ""}`;
     case "reopened": return `${who} reopened the decision`;

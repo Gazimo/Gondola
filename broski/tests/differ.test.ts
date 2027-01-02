@@ -27,8 +27,8 @@ describe("where the crew differs", () => {
     expect(t).toContain("Max can't make these dates");
     expect(t).toContain("Leo rated après top, but evenings are quiet");
   });
-  it("a like or a veto counts as a vote", () => {
-    expect([...voters([R("a", { likes: ["x"] }), R("b", { veto: "y" }), R("c")] as any)]).toEqual(["a", "b"]);
+  it("a like, a dislike or an old veto counts as a vote", () => {
+    expect([...voters([R("a", { likes: ["x"] }), R("b", { veto: "y" }), R("c"), R("d", { dislikes: ["z"] })] as any)]).toEqual(["a", "b", "d"]);
   });
 });
 

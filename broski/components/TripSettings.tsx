@@ -3,6 +3,7 @@ import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
+import { shareText } from "@/lib/share";
 import { tripStage } from "@/lib/stage";
 import { stillOpen } from "@/lib/booked";
 import { useConfirm } from "./Modal";
@@ -31,8 +32,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   const open = stillOpen(d.bookings || [], store.members);
   const waitSurvey = store.members.filter((m) => !answered.has(m.id));
   const pending = stage < 3 ? waitSurvey : [];
-  const text = stage < 3 ? `Ski trip "${store.trip.name}": answer the 2-minute survey so we can pick a resort: ${inviteUrl}`
-    : `Ski trip "${store.trip.name}" is locked in! Check flights and lodging: ${inviteUrl}`;
+  const text = shareText(store.trip, store.responses, inviteUrl);
 
   let say = "", act: [string, () => void] | null = null;
   if (!store.loaded) { say = "Loading the trip…"; }

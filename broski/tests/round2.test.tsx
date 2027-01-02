@@ -42,17 +42,18 @@ describe("answers", () => {
     expect(clean({ lodging: ["apt", "hotel"] }).lodging).toEqual(["apt", "hotel"]);
     expect(clean({ lodging: "hotel" }).lodging).toEqual(["hotel"]);
   });
-  it("keeps up to 5 likes and one veto", () => {
+  it("keeps up to 5 likes, and an old veto becomes a dislike", () => {
     const a = clean({ likes: ["a", "b", "c", "d", "e", "f"], veto: "x" });
-    expect(a.likes).toEqual(["a", "b", "c", "d", "e"]); expect(a.veto).toBe("x");
+    expect(a.likes).toEqual(["a", "b", "c", "d", "e"]); expect(a.dislikes).toEqual(["x"]); expect(a.veto).toBe("");
+    expect(clean({ likes: ["a"], dislikes: ["a", "b"] }).dislikes).toEqual(["b"]);
   });
 });
 
 describe("screens", () => {
-  it("riders can like and veto, and see who fits best", () => {
+  it("riders can like and dislike, and see who fits best", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));
     expect(t).toContain("Like");
-    expect(t).toContain("Veto");
+    expect(t).toContain("Dislike");
     expect(t).toContain("Crew answers");
     expect(t).toMatch(/can go/);
   });

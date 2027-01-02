@@ -66,22 +66,22 @@ function Row({ x, pos, tags, fans, cons, nameOf, children, dim, top, people }: {
 
 // One option in the decision, built to be read at a glance: the resort, four facts with icons (cost,
 // dates, who can go, the flight), who gives something up as small pills, and the crew's votes as faces.
-// A vetoed option stays where it is, dimmed, so the veto can be taken back.
+// A like or a dislike is a toggle: tap it again to take it back. Both move the option in the ranking.
 function OptionCard({ x, wk, nights, stretch, n, home, label, gv, votes, isOwner, canVote, onVote, onLock, lockWhy, picked, face }: {
   x: any; wk: string | null; nights: number; stretch?: any; n: number; home: string; label: string; gv: Give[];
-  votes: { likes: string[]; vetoes: string[]; likeNames: string[]; vetoNames: string[] }; isOwner: boolean; canVote: boolean;
-  onVote: (kind: "like" | "veto") => void; onLock: () => void; lockWhy: string; picked?: boolean; face: (id: string) => React.ReactNode;
+  votes: { likes: string[]; downs: string[]; likeNames: string[]; downNames: string[] }; isOwner: boolean; canVote: boolean;
+  onVote: (kind: "like" | "down") => void; onLock: () => void; lockWhy: string; picked?: boolean; face: (id: string) => React.ReactNode;
 }) {
   const gw = x.c.gateway?.code;
   const fl = useFlights(home, gw, wk || undefined, wk ? addDays(wk, nights) : undefined);
   const cheapest = fl.flights[0];
-  const mine = (k: "likes" | "vetoes") => votes[k].includes("me");
-  const [pop, setPop] = useState<"" | "like" | "veto">("");
-  const tap = (k: "like" | "veto") => { setPop(k); setTimeout(() => setPop(""), 450); onVote(k); };
+  const mine = (k: "likes" | "downs") => votes[k].includes("me");
+  const [pop, setPop] = useState<"" | "like" | "down">("");
+  const tap = (k: "like" | "down") => { setPop(k); setTimeout(() => setPop(""), 450); onVote(k); };
   const flight = !gw ? "No airport" : cheapest ? `${gw} from ${eur(cheapest.price)}` : `${gw} · ${x.c.gateway.hours} h`;
-  const vetoedByMe = mine("vetoes");
+  const downByMe = mine("downs");
   return (
-    <li className={`opt4${picked ? " picked" : ""}${votes.vetoes.length ? " vetoed" : ""}`}>
+    <li className={`opt4${picked ? " picked" : ""}`}>
       <div className="o-top"><span className="rec-k">{label}</span><span className="o-match" title="How well it fits the crew">{x.match}%</span></div>
       <h3 className="rec-t">{x.r.label}<small>{x.r.countryName}</small></h3>
       <ul className="o-facts">
@@ -97,15 +97,15 @@ function OptionCard({ x, wk, nights, stretch, n, home, label, gv, votes, isOwner
             <ul>{gv.map((g, i) => <li key={i}><Icon name={g.icon} size={13} /> {g.text}</li>)}</ul>
           </details>
         ) : <p className="o-ok"><Icon name="ok" size={15} /> No one gives anything up</p>}
-        {votes.vetoes.length > 0 && <p className="o-veto"><Icon name="veto" size={14} /> Vetoed by {votes.vetoNames.join(", ")}{vetoedByMe && canVote ? <> · <button type="button" className="linklike" onClick={() => tap("veto")}>Undo</button></> : null}</p>}
       </div>
       <div className="o-act">
-        <div className="o-votes" aria-label={`${votes.likes.length} likes, ${votes.vetoes.length} vetoes`}>
+        <div className="o-votes" aria-label={`${votes.likes.length} likes, ${votes.downs.length} dislikes`}>
           {votes.likes.length > 0 && <span className="vg"><Icon name="like" size={14} />{votes.likes.map((id) => <span key={id}>{face(id)}</span>)}<span className="sr-only">Liked by {votes.likeNames.join(", ")}</span></span>}
+          {votes.downs.length > 0 && <span className="vg down"><Icon name="veto" size={14} />{votes.downs.map((id) => <span key={id}>{face(id)}</span>)}<span className="sr-only">Disliked by {votes.downNames.join(", ")}</span></span>}
         </div>
         {canVote && <>
-          <button type="button" className={`vbtn2${mine("likes") ? " on" : ""}${pop === "like" ? " pop" : ""}`} aria-pressed={mine("likes")} title="Like" onClick={() => tap("like")}><Icon name="like" size={18} /><span className="sr-only">Like</span></button>
-          <button type="button" className={`vbtn2 veto${vetoedByMe ? " on" : ""}${pop === "veto" ? " pop" : ""}`} aria-pressed={vetoedByMe} title={vetoedByMe ? "Take back your veto" : "Veto"} onClick={() => tap("veto")}><Icon name="veto" size={18} /><span className="sr-only">Veto</span></button>
+          <button type="button" className={`vbtn2${mine("likes") ? " on" : ""}${pop === "like" ? " pop" : ""}`} aria-pressed={mine("likes")} title={mine("likes") ? "Take back your like" : "Like"} onClick={() => tap("like")}><Icon name="like" size={18} /><span className="sr-only">Like</span></button>
+          <button type="button" className={`vbtn2 veto${downByMe ? " on" : ""}${pop === "down" ? " pop" : ""}`} aria-pressed={downByMe} title={downByMe ? "Take back your dislike" : "Dislike"} onClick={() => tap("down")}><Icon name="veto" size={18} /><span className="sr-only">Dislike</span></button>
         </>}
       </div>
       {isOwner && <button className="btn small o-lock" type="button" disabled={!!lockWhy} onClick={onLock}><Icon name="lock" size={15} /> Lock</button>}
@@ -135,24 +135,26 @@ export default function Ranking({ store, bare, onEditAnswers }: { store: TripSto
   const people = (id: string) => store.members.find((m) => m.id === id)?.name || "Someone";
   const mine = store.responses.find((r) => r.userId === store.meId);
   const [voteMsg, setVoteMsg] = useState("");
-  // Likes and vetoes live on each rider's own answers, so two people voting at once never overwrite each other.
-  const vote = async (id: string, kind: "like" | "veto") => {
+  // Likes and dislikes live on each rider's own answers, so two people voting at once never overwrite each
+  // other. Each is a toggle, and a resort is liked or disliked, never both.
+  const vote = async (id: string, kind: "like" | "down") => {
     if (!mine) return;
-    let likes = [...(mine.likes || [])], veto = mine.veto || "";
-    if (kind === "like") {
-      if (likes.includes(id)) likes = likes.filter((x) => x !== id);
-      else { if (likes.length >= 5) { setVoteMsg("You can like up to 5 resorts. Remove one first."); return; } likes.push(id); if (veto === id) veto = ""; }
-    } else { veto = veto === id ? "" : id; likes = likes.filter((x) => x !== id); }
+    let likes = [...(mine.likes || [])], downs = [...(mine.dislikes || [])];
+    const [on, off] = kind === "like" ? [likes, downs] : [downs, likes];
+    if (on.includes(id)) on.splice(on.indexOf(id), 1);
+    else {
+      if (on.length >= 5) { setVoteMsg(`You can ${kind === "like" ? "like" : "dislike"} up to 5 resorts. Take one back first.`); return; }
+      on.push(id); if (off.includes(id)) off.splice(off.indexOf(id), 1);
+    }
     setVoteMsg("");
     try {
-      await store.saveAnswers(clean({ ...mine, likes, veto }));
-      track(kind === "like" ? "vote_up" : "veto_used");
-      if (kind === "veto" && veto) logEvent(store, "veto", { resort: id });
+      await store.saveAnswers(clean({ ...mine, likes, dislikes: downs, veto: "" }));
+      track(kind === "like" ? "vote_up" : "vote_down");
     } catch { setVoteMsg("Couldn't save your vote. Try again."); }
   };
   const votes = (id: string) => ({
     likes: store.responses.filter((r) => (r.likes || []).includes(id)).map((r) => r.userId),
-    vetoes: store.responses.filter((r) => r.veto === id).map((r) => r.userId),
+    downs: store.responses.filter((r) => (r.dislikes || []).includes(id) || r.veto === id).map((r) => r.userId),
   });
   const { g, rows, tags, fans } = useMemo(() => {
     const g = groupParams(store.responses, d);
@@ -215,15 +217,17 @@ export default function Ranking({ store, bare, onEditAnswers }: { store: TripSto
     </section>
   );
 
-  // The decision: Gondola's ranking for the best dates, the same for everyone. The crew likes or vetoes
-  // (a veto stays in place, dimmed, and can be taken back); the captain locks one. Dates fewer than half
+  // The decision: Gondola's ranking for the best dates, the same for everyone. The crew likes or dislikes,
+  // which moves a resort up or down; the captain locks one. Dates fewer than half
   // the crew can make can't be locked; dates that leave someone out ask first.
   const home = d.home || DEFAULT_HOME;
-  const vetoed = (x: any) => votes(x.r.id).vetoes.length > 0;
   const budgets = store.responses.map((r) => +r.budget || 0).filter((b) => b > 0);
   const minBudget = budgets.length ? Math.min(...budgets) : 0;
   const countries = [...new Set(rows.slice(0, 60).map((x: any) => x.r.countryName).filter(Boolean))].sort() as string[];
-  const pool = rows.filter((x: any) => (!country || x.r.countryName === country) && (!fitBudget || !minBudget || x.c.total <= minBudget) && (!shortHop || (x.c.gateway && x.c.gateway.hours <= 2)));
+  // Each like lifts a resort and each dislike drops it; ties keep Gondola's order.
+  const net = (x: any) => { const v = votes(x.r.id); return v.likes.length - v.downs.length; };
+  const pool = rows.filter((x: any) => (!country || x.r.countryName === country) && (!fitBudget || !minBudget || x.c.total <= minBudget) && (!shortHop || (x.c.gateway && x.c.gateway.hours <= 2)))
+    .map((x: any, i: number) => ({ x, s: i - 3 * net(x) })).sort((a: any, b: any) => a.s - b.s).map((o: any) => o.x);
   const shownN = more ? 12 : 6;
   const topN = pool.slice(0, shownN);
   const custom = selId ? rows.find((x: any) => x.r.id === selId) : null;
@@ -239,13 +243,13 @@ export default function Ranking({ store, bare, onEditAnswers }: { store: TripSto
     const out = stretch ? store.responses.filter((r) => !stretch.who.includes(r.userId)).map((r) => (r.userId === store.meId ? "you" : people(r.userId).split(" ")[0])) : [];
     const notes = [
       out.length ? `${out.join(", ")} can't make these dates.` : "",
-      v.vetoes.length ? `${v.vetoes.map(nameOf).join(", ")} vetoed it.` : "",
+      v.downs.length ? `${v.downs.map(nameOf).join(", ")} disliked it.` : "",
       notYet.length ? `${notYet.join(", ")} ${notYet.length === 1 ? "hasn't" : "haven't"} voted yet.` : "",
     ].filter(Boolean);
     if (notes.length && !(await ask({ title: `Lock ${x.r.label} anyway?`, body: <>{notes.map((t) => <p key={t}>{t}</p>)}<p>Everyone sees the lock right away and can say if they can&apos;t make it.</p></>, yes: "Lock it" }))) return;
     await save({ stage: "locked", locked: x.r.id, week: wk || undefined, nights });
     setBrowse(false);
-    track("resort_locked", { crew: store.members.length, answered: g.n, rank: rows.indexOf(x) + 1, rec: x === rows[0], vetoed: v.vetoes.length > 0 });
+    track("resort_locked", { crew: store.members.length, answered: g.n, rank: rows.indexOf(x) + 1, rec: x === rows[0], disliked: v.downs.length });
     logEvent(store, "locked", { resort: x.r.id, week: wk });
     fetch("/api/notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ trip: store.trip.id, kind: "locked" }) }).catch(() => {});
   };
@@ -302,13 +306,14 @@ export default function Ranking({ store, bare, onEditAnswers }: { store: TripSto
           {(country || fitBudget || shortHop) && <button type="button" className="linklike" onClick={() => { setCountry(""); setFitBudget(false); setShortHop(false); }}>Clear</button>}
         </div>
       </div>
+      {canVote && <p className="hint votehint"><Icon name="like" size={14} /> moves a resort up, <Icon name="veto" size={14} /> moves it down. Tap again to take it back.</p>}
       {browse && locked && <div className="row"><span className="hint">Changing the pick. {locked.r.label} stays locked until you lock another.</span><button className="btn ghost small" type="button" onClick={() => setBrowse(false)}>Keep {locked.r.label}</button></div>}
       {!options.length ? <div className="panel"><p className="hint">{rows.length ? "No resort matches these filters. Clear one to see more." : "No resorts to show yet."}</p></div> : (
         <ol className="opts4">
           {options.map((x: any, i: number) => (
             <OptionCard key={x.r.id} x={x} wk={wk} nights={nights} stretch={stretch} n={g.n} home={home}
-              label={x === custom ? "Your choice" : x === rows[0] ? "Gondola's pick" : `Option ${rows.indexOf(x) + 1}`}
-              gv={gv(x, stretch)} votes={{ likes: votes(x.r.id).likes.map((id) => (id === store.meId ? "me" : id)), vetoes: votes(x.r.id).vetoes.map((id) => (id === store.meId ? "me" : id)), likeNames: votes(x.r.id).likes.map(nameOf), vetoNames: votes(x.r.id).vetoes.map(nameOf) }} face={(id) => face(id === "me" ? store.meId! : id)}
+              label={x === custom ? "Your choice" : x === rows[0] ? "Gondola's pick" : i === 0 && net(x) > 0 ? "The crew's favorite" : `Option ${i + 1}`}
+              gv={gv(x, stretch)} votes={{ likes: votes(x.r.id).likes.map((id) => (id === store.meId ? "me" : id)), downs: votes(x.r.id).downs.map((id) => (id === store.meId ? "me" : id)), likeNames: votes(x.r.id).likes.map(nameOf), downNames: votes(x.r.id).downs.map(nameOf) }} face={(id) => face(id === "me" ? store.meId! : id)}
               isOwner={isOwner} canVote={canVote} onVote={(k) => vote(x.r.id, k)} onLock={() => lockIt(x)} lockWhy={lockWhy} picked={locked === x} />
           ))}
         </ol>
@@ -325,7 +330,7 @@ export default function Ranking({ store, bare, onEditAnswers }: { store: TripSto
 
       {isOwner && <details className="panel alt"><summary>Pick another resort</summary>
         <ul className="pick-l">{alts.map((x: any, i: number) => (
-          <li key={x.r.id} className={vetoed(x) ? "vetoed" : ""}><button type="button" aria-pressed={custom === x} onClick={() => setSelId(x.r.id)}>
+          <li key={x.r.id}><button type="button" aria-pressed={custom === x} onClick={() => setSelId(x.r.id)}>
             <span className="pick-n">{i + 1}</span><span className="grow"><b>{x.r.label}</b><span className="hint">{eur(x.c.total)} · {x.r.countryName}</span></span><span className="pick-m">{x.match}%</span>{custom === x && <span className="pick-ok"><Icon name="check" size={14} /></span>}</button></li>
         ))}</ul>
         <button className="quiet" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : "Show the top 40"}</button>

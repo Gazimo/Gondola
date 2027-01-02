@@ -87,7 +87,7 @@ export function summarize(o: { name: string; d: TripDetails; members: Member[]; 
     else if (members.length < 2) next = { text: "Invite the crew", to: "invite" };
     else if (!decide) next = isOwner ? { text: `Waiting on ${list(waiting.map((m) => first(m.name)))}. Nudge them`, to: "invite" } : { text: `Waiting on ${list(waiting.map((m) => first(m.name)))}`, to: "pick" };
     else if (isOwner) next = { text: "Pick from the options and lock one", to: "pick" };
-    else if (mine && ((mine.likes || []).length || mine.veto)) next = { text: `You voted. ${captain} locks the resort next`, to: "pick", done: true };
+    else if (mine && ((mine.likes || []).length || (mine.dislikes || []).length || mine.veto)) next = { text: `You voted. ${captain} locks the resort next`, to: "pick", done: true };
     else next = { text: "Vote on the options", to: "pick" };
     const later: Field = { v: "After the resort is picked" };
     return { title: o.name, where, when, who, cost, flight: later, stay: later, next, stage: decide ? "decide" : "prefs" };

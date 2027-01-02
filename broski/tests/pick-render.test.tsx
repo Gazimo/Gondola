@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import Ranking from "../components/Ranking";
+import { RESORTS } from "../lib/engine";
 import { DEMO_TRIP, DEMO_MEMBERS, DEMO_RESPONSES } from "../lib/demo";
 
 const store = (details: any, meId = "m1", responses = DEMO_RESPONSES) => ({
@@ -21,10 +22,10 @@ describe("the decision: options for everyone", () => {
     expect(t).toContain("Pick another resort");
     expect(t).toContain("Waiting on Sam");
   });
-  it("a rider sees the same options without Lock, and can like or veto", () => {
+  it("a rider sees the same options without Lock, and can like or dislike", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));
     expect(t).not.toContain("Lock it");
-    expect(t).toContain("Like"); expect(t).toContain("Veto");
+    expect(t).toContain("Like"); expect(t).toContain("Dislike"); expect(t).not.toContain("Veto");
     expect(t).toMatch(/Over Sam's budget|No one gives anything up|Fits everyone's budget and level/);
   });
   it("dates that fewer than a majority can make can't be locked", () => {
@@ -46,13 +47,24 @@ describe("the decision: options for everyone", () => {
 });
 
 describe("pick, round 3", () => {
-  it("a vetoed option stays on screen, marked, with a way back", () => {
+  it("the options come with filters", () => {
     const first = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") }))).match(/Gondola's pick (\d+)% ([^0-9]+?) (France|Switzerland|Austria|Italy)/);
     const top = first ? first[2].trim() : "";
     const resps = DEMO_RESPONSES.map((r: any) => (r.userId === "m2" ? { ...r, likes: [], veto: "" } : r));
     const html = renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2", resps) }));
     expect(html).toContain("Filter the options");
     expect(top.length).toBeGreaterThan(0);
+  });
+  it("a dislike drops a resort down the list, and taking it back restores the order", () => {
+    const order = (resps: any) => [...text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1", resps) }))).matchAll(/(?:Gondola's pick|Option \d+|The crew's favorite) \d+% (.+?) (?:France|Switzerland|Austria|Italy)/g)].map((m) => m[1].trim());
+    const none = DEMO_RESPONSES.map((r: any) => ({ ...r, likes: [], dislikes: [], veto: "" }));
+    const before = order(none);
+    const topId = (RESORTS as any[]).find((r) => r.label === before[0])?.id;
+    expect(topId).toBeTruthy();
+    const down = order(none.map((r: any) => (r.userId === "m3" ? { ...r, dislikes: [topId] } : r)));
+    expect(down[0]).not.toBe(before[0]);
+    expect(down).toContain(before[0]);
+    expect(order(none)).toEqual(before);
   });
   it("after voting, a rider is told what happens next", () => {
     const resps = DEMO_RESPONSES.map((r: any) => (r.userId === "m2" ? { ...r, likes: ["x"] } : r));

@@ -37,9 +37,9 @@ const BASE: Response[] = [
   { userId: "m2", name: "Leo", budget: 4000, skill: 3, ride: "ski", gear: "rent", prio: prio({ apres: 5, size: 5, snow: 5, offpiste: 2 }), weeks: [], avail: { ranges: [], months: [W[0].slice(0, 7)] }, nights: 5, lodging: ["both", "hotel"], novelty: "any", likes: [], veto: "" },
   { userId: "m3", name: "Sam", budget: 2400, skill: 2, ride: "board", gear: "rent", prio: prio({ apres: 5, travel: 5, groomed: 4, price: 4 }), weeks: [], avail: { ranges: [free(W[0], 5)], months: [] }, nights: 4, lodging: ["apt"], novelty: "any", likes: [], veto: "" },
 ];
-// The crew's likes and a veto on the current top picks, so the demo shows what the captain sees.
+// The crew's likes and a dislike on the current top picks, so the demo shows what the captain sees.
 const TOP = rankResorts(groupParams(BASE, DEMO_TRIP.details), DEMO_TRIP.details).slice(0, 3).map((x: any) => x.r.id);
-export const DEMO_RESPONSES: Response[] = BASE.map((r) => r.userId === "m2" ? { ...r, likes: [TOP[0], TOP[1]].filter(Boolean) } : r.userId === "m3" ? { ...r, likes: [TOP[0]].filter(Boolean), veto: TOP[2] || "" } : r);
+export const DEMO_RESPONSES: Response[] = BASE.map((r) => r.userId === "m2" ? { ...r, likes: [TOP[0], TOP[1]].filter(Boolean) } : r.userId === "m3" ? { ...r, likes: [TOP[0]].filter(Boolean), dislikes: [TOP[2]].filter(Boolean) } : r);
 
 export const DEMO_EXPENSES: Expense[] = [
   { id: "e1", what: "Fuel on the way up", amount: 74, cur: "EUR", paidBy: "m3", split: ["m1", "m2", "m3"], createdAt: "2026-10-24T18:50:00Z", kind: "expense" },

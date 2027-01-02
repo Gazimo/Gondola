@@ -1661,3 +1661,8 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .datefix .row{margin-top:8px}
 .datefix .j2-i{background:color-mix(in srgb,var(--warn,#C27C0E) 14%,var(--surface));color:var(--warn,#9A5B00)}
 @media (prefers-reduced-motion:reduce){.vbtn2.pop .ic,.vbtn2.pop{animation:none}}
+.wa-preview{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.5;background:var(--chip);border-radius:12px;padding:12px 14px;margin:12px 0 0;color:var(--ink)}
+.votehint{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:-4px 0 10px}
+.o-votes .vg.down{color:var(--muted)}
+.namefield{display:grid;gap:6px;margin:8px 0 12px}
+.namefield>span{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}

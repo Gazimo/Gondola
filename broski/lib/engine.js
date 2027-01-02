@@ -413,7 +413,10 @@ export function clean(d) {
     lodging: pickMany(d?.lodging, LODGING, ["both"]), novelty: pick(d?.novelty, NOVELTY, "any"),
     avail: cleanAvail(d?.avail, d?.weeks, d?.nights),
     likes: (Array.isArray(d?.likes) ? d.likes : []).filter((x) => typeof x === "string" && x.length < 80).slice(0, 5),
-    veto: typeof d?.veto === "string" && d.veto.length < 80 ? d.veto : "",
+    // A veto from older answers becomes a dislike; a resort is liked or disliked, never both.
+    dislikes: [...new Set([...(Array.isArray(d?.dislikes) ? d.dislikes : []), ...(typeof d?.veto === "string" && d.veto ? [d.veto] : [])])]
+      .filter((x) => typeof x === "string" && x.length < 80 && !(Array.isArray(d?.likes) && d.likes.includes(x))).slice(0, 5),
+    veto: "",
     ...(typeof d?.cantGo === "string" && d.cantGo && d.cantGo.length < 120 ? { cantGo: d.cantGo } : {}),
   };
 }

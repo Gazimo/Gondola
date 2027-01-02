@@ -80,7 +80,7 @@ export function gives(x: any, resps: Response[], nameOf: (id: string) => string,
 }
 export const tradeoffs = (x: any, resps: Response[], nameOf: (id: string) => string, stretch?: { who: string[] } | null) => gives(x, resps, nameOf, stretch).map((g) => g.text);
 
-/** Who has voted: a like or a veto counts. */
+/** Who has voted: a like or a dislike counts. */
 export function voters(resps: Response[]) {
-  return new Set(resps.filter((r) => (r.likes || []).length > 0 || !!r.veto).map((r) => r.userId));
+  return new Set(resps.filter((r) => (r.likes || []).length > 0 || (r.dislikes || []).length > 0 || !!r.veto).map((r) => r.userId));
 }
