@@ -69,7 +69,7 @@ export default function TripApp(props: Props) {
   const captain = store.members.find((m) => m.role === "owner")?.name || "The captain";
   const resortName = d.locked ? (byId(d.locked) as any)?.label : "";
   const mine = store.responses.some((r) => r.userId === store.meId);
-  const open = stillOpen(d.bookings || [], store.members);
+  const open = stillOpen(d.bookings || [], store.members, d.notNeeded);
   const tour = props.mode === "demo" && !!props.tour;
   const riders = `${store.members.length} ${store.members.length === 1 ? "rider" : "riders"}`;
 

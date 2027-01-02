@@ -25,5 +25,5 @@ const MAP: Record<string, LucideIcon | ((p: any) => React.ReactElement)> = {
 };
 export default function Icon({ name, size = 18, className, label }: { name: string; size?: number; className?: string; label?: string }) {
   const C: any = MAP[name] || MAP.star;
-  return <C width={size} height={size} className={`ic${className ? " " + className : ""}`} aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined} strokeWidth={2} />;
+  return <C width={size} height={size} className={`ic${className ? " " + className : ""}`} data-i={name} aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined} strokeWidth={2} />;
 }

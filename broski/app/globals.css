@@ -1671,3 +1671,50 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .didbook .row{margin-top:6px}
 .didbook .btn{white-space:nowrap}
 @media (max-width:480px){.didbook{flex-direction:column;gap:8px}}
+.left2{display:flex;gap:12px;align-items:flex-start}
+.left2 .grow{display:grid;gap:4px}
+.left2.done{border:1.5px solid var(--good)}
+.nodirect{display:flex;gap:6px;align-items:flex-start;margin:8px 0}
+.nodirect svg{flex:none;margin-top:3px}
+.xrow2.off b{color:var(--muted)}
+
+/* Flair: small, purposeful motion on icons and cards. Hover (or pick) a tile and its icon comes alive. */
+.ic{transform-origin:50% 50%;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.tile{position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.tile:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 20px -12px rgba(31,35,40,.35)}
+.tile:not(:disabled):active{transform:translateY(0) scale(.98)}
+.tile::after,.opt4::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 66%);transform:translateX(-120%)}
+.tile:not(:disabled):hover::after,.opt4:hover::after{animation:gloss .9s ease}
+.opt4{position:relative;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease}
+.opt4:hover{transform:translateY(-2px);box-shadow:0 12px 28px -18px rgba(31,35,40,.4)}
+@keyframes gloss{to{transform:translateX(120%)}}
+:is(.tile,.chip,.fchip,.apt,.btn,button,a):hover .ic[data-i="sparkles"],.tile.on .ic[data-i="sparkles"]{animation:fxtwinkle .9s ease}
+@keyframes fxtwinkle{0%{transform:scale(1) rotate(0)}30%{transform:scale(1.25) rotate(-12deg);filter:drop-shadow(0 0 4px rgba(242,180,65,.9))}60%{transform:scale(.92) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+:is(.tile,.chip,button):hover .ic[data-i="dice"],.tile.on .ic[data-i="dice"]{animation:roll .8s cubic-bezier(.3,1.3,.5,1)}
+@keyframes roll{0%{transform:rotate(0)}70%{transform:rotate(380deg) translateY(-3px)}100%{transform:rotate(360deg)}}
+:is(.tile,.chip,button):hover .ic[data-i="heart"],.tile.on .ic[data-i="heart"]{animation:beat .8s ease;color:#C2410C}
+@keyframes beat{0%,100%{transform:scale(1)}20%{transform:scale(1.25)}40%{transform:scale(.95)}60%{transform:scale(1.15)}}
+:is(.tile,.chip,button,a,.apt):hover .ic:is([data-i="plane"],[data-i="flight"]){animation:fly .7s ease}
+@keyframes fly{0%{transform:translate(0,0)}45%{transform:translate(4px,-4px) rotate(-6deg)}100%{transform:translate(0,0)}}
+:is(.tile,.chip,button):hover .ic:is([data-i="ski"],[data-i="board"]),.tile.on .ic:is([data-i="ski"],[data-i="board"]){animation:carve .8s ease}
+@keyframes carve{0%{transform:translateX(0) rotate(0)}35%{transform:translateX(-4px) rotate(-10deg)}70%{transform:translateX(4px) rotate(10deg)}100%{transform:none}}
+:is(.tile,.chip,button):hover .ic:is([data-i="l1"],[data-i="l2"],[data-i="l3"],[data-i="l4"]),.tile.on .ic:is([data-i="l1"],[data-i="l2"],[data-i="l3"],[data-i="l4"]){animation:bars .6s ease}
+@keyframes bars{0%{transform:scaleY(1)}40%{transform:scaleY(1.3) translateY(-1px)}100%{transform:scaleY(1)}}
+:is(.tile,.chip,button):hover .ic:is([data-i="house"],[data-i="hotel"],[data-i="bath"],[data-i="backpack"],[data-i="store"]),.tile.on .ic:is([data-i="house"],[data-i="hotel"],[data-i="bath"],[data-i="backpack"],[data-i="store"]){animation:hop .55s ease}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-4px)}70%{transform:translateY(1px)}}
+:is(.tile,.chip,button,a):hover .ic:is([data-i="wallet"],[data-i="money"],[data-i="coins"]){animation:flip .6s ease}
+@keyframes flip{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+:is(.chip,button,a,li):hover .ic:is([data-i="snow"],[data-i="snowing"]){animation:fxspin 1.2s ease}
+@keyframes fxspin{to{transform:rotate(180deg)}}
+.pr2 input[type=range]:active ~ * .ic,.pr2-i .ic{transition:transform .2s ease}
+.pr2-i.l5 .ic{animation:fxtwinkle .9s ease}
+.vbtn2.on .ic[data-i="like"]{animation:beat .5s ease}
+.tile.on i{animation:pick .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pick{0%{transform:scale(.8)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ic,.tile,.opt4{animation:none!important;transition:none!important}.tile::after,.opt4::after{display:none}}
+.flightgrid{grid-template-columns:1fr 1fr!important}
+.flightgrid .fld:first-child{grid-column:1/-1}
+.flightgrid input[type=datetime-local]{min-width:0;width:100%}
+.chip.pick{display:inline-flex;align-items:center;gap:4px}
+.chip.pick.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.pick small{font-weight:400;opacity:.75}

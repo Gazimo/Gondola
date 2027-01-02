@@ -87,6 +87,8 @@ export type TripDetails = {
   nights?: number;
   history?: Record<string, string[]>;
   bookings?: Booking[];
+  /** Parts of the trip the crew doesn't need (no car, passes bought on the spot, a place already sorted). */
+  notNeeded?: ("lodging" | "car" | "pass")[];
   anthem?: string;
   crewKit?: string;
   poster?: string;

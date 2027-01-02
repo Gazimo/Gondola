@@ -96,7 +96,7 @@ export function summarize(o: { name: string; d: TripDetails; members: Member[]; 
   const ids = members.map((m) => m.id);
   const cov = coverage((d.bookings || []).filter((b) => !b.removed), ids);
   const flown = members.filter((m) => cov.flight[m.id]?.done);
-  const open = stillOpen(d.bookings || [], members);
+  const open = stillOpen(d.bookings || [], members, d.notNeeded);
   const days = ts.daysToGo;
   const where: Field = { v: resort.label, sub: resort.countryName };
   const when: Field = d.week ? { v: weekLabel(d.week, nights), sub: ts.stage === "after" ? "Trip's over" : days != null && days > 0 ? `In ${days} day${days === 1 ? "" : "s"}` : "On now" } : { v: "Dates to set" };

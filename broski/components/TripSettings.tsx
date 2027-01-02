@@ -29,7 +29,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   const ts = tripStage(d, store.members, store.responses);
   const stage = d.locked ? (ts.stage === "book" ? 3 : 4) : setupDone ? (answered.size ? 2 : 1) : 0;
   const STEPS = ["Set up", "Survey", "Captain picks", "Book", "Ski"];
-  const open = stillOpen(d.bookings || [], store.members);
+  const open = stillOpen(d.bookings || [], store.members, d.notNeeded);
   const waitSurvey = store.members.filter((m) => !answered.has(m.id));
   const pending = stage < 3 ? waitSurvey : [];
   const text = shareText(store.trip, store.responses, inviteUrl);

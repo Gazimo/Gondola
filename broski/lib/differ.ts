@@ -71,7 +71,7 @@ export function gives(x: any, resps: Response[], nameOf: (id: string) => string,
     const n = nameOf(r.userId), whose = n === "you" ? "your" : `${first(n)}'s`, who = n === "you" ? "you" : first(n), Who = who === "you" ? "You" : who;
     if (r.budget && r.budget < x.c.total) out.push({ icon: "wallet", who, text: `Over ${whose} budget by ${eur(x.c.total - r.budget)}` });
     if (+r.skill === 1 && x.r.km.easy / t < 0.2) out.push({ icon: "peak", who, text: `Few easy runs for ${who}` });
-    if (+r.skill >= 4 && (x.r.km.adv + x.r.km.free) / t < 0.15) out.push({ icon: "peak", who, text: `Tame for ${who}` });
+    if (+r.skill >= 4 && (x.r.km.adv + x.r.km.free) / t < 0.15) out.push({ icon: "peak", who, text: `Few black runs or off-piste for ${who === "you" ? "your" : `${who}'s`} expert level` });
     if (stretch && !stretch.who.includes(r.userId)) out.push({ icon: "dates", who, text: `${Who} can't make these dates` });
     const top = PRIO.filter((p: any) => (+r.prio?.[p.k] || 3) >= 5 && x.crit?.[p.k] != null && x.crit[p.k] <= WEAK && !(x.est || []).includes(p.k))[0];
     if (top && PK[top.k]) out.push({ icon: PRIO_ICON[top.k] || "star", who, text: `${Who} rated ${PK[top.k][0]} top, but ${PK[top.k][1]}` });

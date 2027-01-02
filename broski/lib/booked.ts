@@ -30,11 +30,12 @@ export function coverage(bookings: Booking[], ids: string[]) {
 }
 
 /** Plain lines saying what is still not booked, e.g. "Sam's flight", "Ski passes for everyone". */
-export function stillOpen(bookings: Booking[], members: { id: string; name: string }[]) {
+export function stillOpen(bookings: Booking[], members: { id: string; name: string }[], notNeeded: string[] = []) {
   const ids = members.map((m) => m.id);
   const cov = coverage(bookings, ids);
   const lines: string[] = [];
   for (const k of CHECKLIST) {
+    if (notNeeded.includes(k)) continue;
     const missing = members.filter((m) => !cov[k][m.id]?.done);
     if (!missing.length) continue;
     const label = LABEL[k].toLowerCase();

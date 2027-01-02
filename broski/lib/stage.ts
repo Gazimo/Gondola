@@ -25,7 +25,7 @@ export function tripStage(d: TripDetails, members: { id: string; name: string }[
   const daysToGo = Math.ceil((start - t) / DAY);
   if (t > end + DAY) return { stage: "after" };
   // Ski only once everything is booked. Dates that have come with flights still open stay on Book.
-  if (stillOpen(d.bookings || [], members).length === 0) return { stage: "before", daysToGo };
+  if (stillOpen(d.bookings || [], members, d.notNeeded).length === 0) return { stage: "before", daysToGo };
   return { stage: "book", daysToGo };
 }
 
