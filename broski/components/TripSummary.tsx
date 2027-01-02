@@ -70,7 +70,8 @@ export default function TripSummary({ store, go, shareText, shareUrl }: { store:
 
   return (
     <section className="sec tripsum">
-      <div className="sumcards"><CrewCarousel members={store.members} meId={store.meId} onEdit={(id) => go(id === store.meId ? "mycard" : "crew")} canEdit={(id) => id === store.meId} /></div>
+      <div className="sumcards"><CrewCarousel members={store.members} meId={store.meId} onEdit={(id) => go(id === store.meId ? "mycard" : "crew")} canEdit={(id) => id === store.meId}
+        onMakeCard={store.live && !store.responses.some((r) => r.userId === store.meId) ? () => go("survey") : undefined} /></div>
       <ul className="sumlist">
         {CHECKLIST.map((k) => { const x = row(k); return <Line key={k} icon={ICON[k]} title={k === "pass" ? "Ski passes" : k === "flight" ? "Flights" : LABEL[k]} text={x.text} ok={x.ok} act="Mark" onClick={() => go("book")} />; })}
         <Line icon="💶" title="Money" text={moneyText} act="Costs" onClick={() => go("costs")} />

@@ -99,7 +99,7 @@ export default function TripApp(props: Props) {
     if (store.loaded && store.live && store.members.find((m) => m.id === store.meId)?.role === "owner" && !d.home) store.updateDetails((x) => ({ ...x, home: x.home || guessHome() })).catch(() => {});
   }, [store.loaded]); // eslint-disable-line
   const [editMine, setEditMine] = useState(0);
-  const toPage = (k: string) => { if (k === "mycard") { setEditMine((n) => n + 1); k = "crew"; } else setEditMine(0); setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const toPage = (k: string) => { if (k === "survey") return toStep(1); if (k === "mycard") { setEditMine((n) => n + 1); k = "crew"; } else setEditMine(0); setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
   // Older parts of the app still say where to go by tab name.
   const go = (t: string, setup?: boolean) => {
     if (setup) return toStep(1);
@@ -254,7 +254,7 @@ export default function TripApp(props: Props) {
               <h2 className="pt">{PAGES[page] || ALL_TABS[page]}</h2>
             </div>
             {lockedOut(page) ? <LockedTab store={store} name={PAGES[page] || ALL_TABS[page]} go={go} /> : <>
-              {page === "crew" && <Crew key={editMine} store={store} onInvite={() => setInv(true)} startEdit={editMine ? store.meId : null} />}
+              {page === "crew" && <Crew key={editMine} store={store} onInvite={() => setInv(true)} startEdit={editMine ? store.meId : null} onSurvey={() => toStep(1)} />}
               {page === "resorts" && <Resorts store={store} />}
               {page === "travel" && <Bookings store={store} />}
               {page === "costs" && <Costs store={store} />}

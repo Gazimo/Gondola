@@ -90,3 +90,12 @@ describe("last step summary", () => {
     expect(t).toContain("Share the trip");
   });
 });
+
+describe("no card before the survey", () => {
+  it("your own card sends you to the survey until you've answered", async () => {
+    const { PlayerCard } = await import("@/components/Crew");
+    const m = { id: "x", name: "Hila", role: "member", card: { r: {}, badges: [] } } as any;
+    const t = renderToStaticMarkup(createElement(PlayerCard, { m, mine: true, makeCard: () => {}, onEdit: () => {} }));
+    expect(t).toContain("Make your card"); expect(t).not.toContain("Add your photo");
+  });
+});
