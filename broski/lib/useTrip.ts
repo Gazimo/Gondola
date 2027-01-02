@@ -32,11 +32,14 @@ export type TripStore = {
 
 /* ---------------- Demo: everything stays in this browser tab ---------------- */
 function useDemoTrip(tour = false): TripStore {
-  const [trip, setTrip] = useState<Trip>(tour ? TOUR_TRIP : DEMO_TRIP);
+  // Preview only: ?as=m2 (see the trip as a rider), ?lock=1 (after the lock), ?fresh=1 (a new rider, survey first).
+  const __q = typeof window !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+  const __lock = __q.get("lock") ? { stage: "locked" as const, locked: "tignes-val-d-isere-fr", week: "2027-02-20", nights: 4 } : {};
+  const [trip, setTrip] = useState<Trip>(tour ? TOUR_TRIP : { ...DEMO_TRIP, name: __q.get("fresh") ? "Max's ski trip" : DEMO_TRIP.name, details: { ...DEMO_TRIP.details, ...__lock } });
   const [members, setMembers] = useState<Member[]>(tour ? TOUR_MEMBERS : DEMO_MEMBERS);
-  const [responses, setResponses] = useState<Response[]>(tour ? TOUR_RESPONSES : DEMO_RESPONSES);
+  const [responses, setResponses] = useState<Response[]>(tour ? TOUR_RESPONSES : DEMO_RESPONSES.filter((r) => !(__q.get("fresh") && r.userId === (__q.get("as") || "m1"))));
   const [expenses, setExpenses] = useState<Expense[]>(DEMO_EXPENSES);
-  const meId = "m1";
+  const meId = __q.get("as") || "m1";
   return {
     live: false, loaded: true, trip, members, responses, expenses, meId,
     peers: [{ key: "me", name: tour ? "Omri" : "Max", me: true }],
