@@ -25,7 +25,7 @@ export default function TripCard({ s, onNext, children, compact, dot }: { s: Sum
       <ul className="tc-q">
         {rows.map(([i, k, f]) => (
           <li key={k} className={open(f) ? "open" : ""}>
-            <span className="ic" aria-hidden><Icon name={i} size={16} /></span>
+            <span className="tq-i" aria-hidden><Icon name={i} size={16} /></span>
             <span className="tx"><span className="k">{k}</span><b>{f.v}</b>{f.sub && <small>{f.sub}</small>}</span>
           </li>
         ))}
