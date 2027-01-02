@@ -92,7 +92,8 @@ export default function TripApp(props: Props) {
     if (reached >= 3 && prev.open > 0 && open.length === 0) setParty("booked");
   }, [store.loaded, reached, mine, open.length]); // eslint-disable-line
 
-  const canOpen = (i: number) => i <= Math.max(reached, 1) && !(i >= 3 && !d.locked);
+  // Once the resort is locked, Book and the trip summary are both open; the summary shows what is still open.
+  const canOpen = (i: number) => (d.locked ? i <= 4 : i <= Math.max(reached, 1) && i < 3);
   const toStep = (i: number) => { setStep(i); setPage(null); store.setTab(STEPS[i]); window.scrollTo({ top: 0, behavior: "smooth" }); };
   if (tour && typeof window !== "undefined") (window as any).__tourStep = toStep;
   // A trip with no home airport yet takes the captain's, guessed from their browser, so fares and
@@ -192,7 +193,7 @@ export default function TripApp(props: Props) {
     kicker = "Station 4 · Lock it in";
     title = open.length ? "Book the trip" : "All booked"; lead = "";
     body = <Bookings store={store} />;
-    act = open.length ? null : <button className="btn" type="button" onClick={() => toStep(4)}>On to the trip</button>;
+    act = <button className={open.length ? "btn ghost" : "btn"} type="button" onClick={() => toStep(4)}>Trip summary</button>;
   } else {
     kicker = "Station 5 · Send it";
     if (ts.stage === "after") { title = "Welcome back"; lead = ""; body = <Costs store={store} />; }
