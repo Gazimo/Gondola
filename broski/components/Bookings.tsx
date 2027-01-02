@@ -1,7 +1,7 @@
 "use client";
 import Icon from "./Icon";
 import { DEFAULT_HOME } from "@/lib/home";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import type { Booking } from "@/lib/types";
@@ -31,7 +31,7 @@ const hm = (iso: string) => (iso ? iso.slice(11, 16) : "");
 const dm = (iso: string) => (iso ? new Date(iso.slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "");
 const when = (v?: string) => (v ? new Date(v).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
-type Sheet = { kind: Kind; by: string; for: string[]; price: string; cur: string; ref: string; title: string; airport: string; land: string; takeoff: string };
+type Sheet = { editId?: string; more?: boolean; kind: Kind; by: string; for: string[]; price: string; cur: string; ref: string; title: string; airport: string; land: string; takeoff: string };
 
 // Booking, as one package: your own flight first (real options for the trip's dates, then "I booked it"),
 // the crew's flights, then the shared parts (lodging with its map right here, car, passes), and what
@@ -69,16 +69,38 @@ export default function Bookings({ store }: { store: TripStore }) {
     const per = f.kind === "flight" || f.kind === "pass";
     const title = f.title.trim() || (per && f.for.length === 1 ? `${name(f.for[0])}'s ${LABEL[f.kind].toLowerCase()}` : LABEL[f.kind]);
     const price = f.price ? Math.round(parseFloat(f.price) * 100) / 100 : undefined;
-    const b: Booking = { id: "b" + Date.now().toString(36), kind: f.kind, title, status: "booked", by: f.by, for: per ? f.for : undefined,
+    const b: Booking = { id: f.editId || "b" + Date.now().toString(36), kind: f.kind, title, status: "booked", by: f.by, for: per ? f.for : undefined,
       price: price && price > 0 ? price : undefined, cur: f.cur, ref: f.ref.trim() || undefined,
       ...(f.kind === "flight" ? { airport: f.airport || undefined, land: f.land || undefined, takeoff: f.takeoff || undefined } : {}) };
-    track("booking_added", { kind: f.kind, status: "booked", priced: !!price });
-    await save([...all, b]);
+    track("booking_added", { kind: f.kind, status: "booked", priced: !!price, edit: !!f.editId });
+    await save(f.editId ? all.map((x) => (x.id === f.editId ? { ...x, ...b } : x)) : [...all, b]);
     // A flight also lands on my own card, where older screens read the arrival time.
     if (f.kind === "flight" && f.land && f.for.includes(me)) { const m = members.find((x) => x.id === me); if (m) store.updateCard(me, { ...m.card, flight: { airport: f.airport, land: f.land, takeoff: f.takeoff, note: f.ref.slice(0, 60) } }); }
-    logEvent(store, "booked", { kind: f.kind, title });
+    if (!f.editId) logEvent(store, "booked", { kind: f.kind, title });
     setF(null);
   };
+  // One tap: a flight picked from the list is saved as booked, for you and paid by you, with its price
+  // and times. Price, confirmation number and who paid can be changed afterwards with Edit.
+  const pendKey = `gondola:pendingFlight:${store.trip.id}`;
+  const [pending, setPending] = useState<(Flight & { gw: string }) | null>(null);
+  useEffect(() => { try { const v = sessionStorage.getItem(pendKey); if (v) setPending(JSON.parse(v)); } catch {} }, [pendKey]);
+  const remember = (x: Flight | null) => {
+    const v = x ? { ...x, gw: gw?.code || "" } : null; setPending(v);
+    try { if (v) sessionStorage.setItem(pendKey, JSON.stringify(v)); else sessionStorage.removeItem(pendKey); } catch {}
+  };
+  const label = (x: Flight) => [x.airline || "Flight", x.number].filter(Boolean).join(" ");
+  const quickBook = async (x: Flight & { gw?: string }) => {
+    const airport = x.gw || gw?.code || "";
+    const land = (x.at || "").slice(0, 16), takeoff = (x.back || "").slice(0, 16);
+    const b: Booking = { id: "b" + Date.now().toString(36), kind: "flight", title: label(x), status: "booked", by: me, for: [me],
+      price: x.price > 0 ? Math.round(x.price) : undefined, cur: "EUR", airport: airport || undefined, land: land || undefined, takeoff: takeoff || undefined };
+    track("booking_added", { kind: "flight", status: "booked", priced: !!b.price, quick: true });
+    await save([...all, b]);
+    const m = members.find((y) => y.id === me); if (m && land) store.updateCard(me, { ...m.card, flight: { airport, land, takeoff, note: label(x).slice(0, 60) } });
+    logEvent(store, "booked", { kind: "flight", title: b.title });
+    remember(null);
+  };
+  const editSheet = (b: Booking) => setF({ editId: b.id, more: true, kind: b.kind, by: b.by || me, for: b.for || [me], price: b.price ? String(b.price) : "", cur: b.cur || curNow, ref: b.ref || "", title: b.title || "", airport: b.airport || "", land: b.land || "", takeoff: b.takeoff || "" });
   const remove = async (b: Booking) => {
     if (!(await ask({ title: `Remove ${b.title}?`, body: <p>It comes off the trip and out of the cost split. The booking itself isn&apos;t cancelled.</p>, yes: "Remove", danger: true }))) return;
     save(all.map((x) => (x.id === b.id ? { ...x, removed: true } : x)));
@@ -120,6 +142,7 @@ export default function Bookings({ store }: { store: TripStore }) {
           <div className="sheet-item">
             <span className="grow"><b>{myFlight.airport ? `${myFlight.airport}${myFlight.land ? `, lands ${when(myFlight.land)}` : ""}` : myFlight.title}</b><small>{[myFlight.takeoff ? `Flies home ${when(myFlight.takeoff)}` : "", myFlight.ref || "", myFlight.by && myFlight.by !== me ? `booked by ${first(myFlight.by)}` : ""].filter(Boolean).join(" · ")}</small></span>
             <span className="money">{fmt(myFlight)}</span>
+            <button type="button" className="quiet" onClick={() => editSheet(myFlight)}>Edit</button>
             <button type="button" className="quiet" onClick={() => remove(myFlight)}>Remove</button>
           </div>
         ) : <>
@@ -135,12 +158,19 @@ export default function Bookings({ store }: { store: TripStore }) {
               </button>;
             })}
           </div>}
-          <FlightList flights={fl.flights} loading={fl.loading} live={fl.live} gw={gw} onPick={(x) => openSheet("flight", { airport: gw?.code || "", price: String(x.price), cur: "EUR", land: (x.at || "").slice(0, 16), takeoff: (x.back || "").slice(0, 16) })} />
+          {pending && <div className="panel didbook" role="status">
+            <span className="j2-i"><Icon name="plane" size={20} /></span>
+            <div className="grow"><b>Did you book {label(pending)}?</b>
+              <span className="hint">Out {dm(pending.at)} {hm(pending.at)}{pending.back ? ` · back ${dm(pending.back)} ${hm(pending.back)}` : ""}{pending.gw ? ` · ${pending.gw}` : ""}</span>
+              <div className="row"><button className="btn small" type="button" onClick={() => quickBook(pending)}><Icon name="check" size={15} /> Yes, I booked it</button>
+                <button className="btn ghost small" type="button" onClick={() => remember(null)}>Not yet</button></div></div>
+          </div>}
+          <FlightList flights={fl.flights} loading={fl.loading} live={fl.live} gw={gw} onOpen={(x) => remember(x)} onPick={(x) => quickBook(x)} />
           <div className="btnrow">
             {aviaAll && <a className="btn ghost small" href={aviaAll} target="_blank" rel="noopener noreferrer" onClick={() => track("flight_search_opened", { site: "aviasales" })}>All flights on Aviasales</a>}
             {gw && out && <a className="btn ghost small" href={`https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${home} to ${gw.code} on ${out} through ${back}`)}`} target="_blank" rel="noopener noreferrer">Google Flights</a>}
           </div>
-          <button className="btn" type="button" onClick={() => openSheet("flight")}>I booked my flight</button>
+          <button className="btn ghost" type="button" onClick={() => openSheet("flight")}>I booked a flight somewhere else</button>
         </>}
       </div>
 
@@ -193,7 +223,8 @@ export default function Bookings({ store }: { store: TripStore }) {
         <div className="sheet-bg" onClick={() => setF(null)}>
           <form className="sheet" onSubmit={add} onClick={(e) => e.stopPropagation()} aria-label={`${LABEL[f.kind]} booking`}>
             <div className="sheet-grab" />
-            <h3><Icon name={f.kind} /> {f.kind === "flight" ? "I booked a flight" : f.kind === "other" ? "Something else" : `${LABEL[f.kind]} booked`}</h3>
+            <h3><Icon name={f.kind} /> {f.editId ? `Edit ${f.kind === "flight" ? "your flight" : LABEL[f.kind].toLowerCase()}` : f.kind === "flight" ? "Your flight" : f.kind === "other" ? "Something else" : `${LABEL[f.kind]} booked`}</h3>
+            {f.kind === "flight" && !f.editId && <p className="hint">When you land and fly home is all the crew needs to plan the pickup.</p>}
             {(f.kind !== "flight" && f.kind !== "pass") && <input className="field" placeholder={f.kind === "lodging" ? "Name of the place" : f.kind === "car" ? "Rental company" : "What"} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={80} />}
             {f.kind === "flight" && <div className="tgrid">
               <label className="fld"><span>Arrival airport</span>
@@ -203,6 +234,8 @@ export default function Bookings({ store }: { store: TripStore }) {
               <label className="fld"><span>You land</span><input className="field" type="datetime-local" value={f.land} onChange={(e) => setF({ ...f, land: e.target.value })} /></label>
               <label className="fld"><span>You fly home</span><input className="field" type="datetime-local" value={f.takeoff} onChange={(e) => setF({ ...f, takeoff: e.target.value })} /></label>
             </div>}
+            {f.kind === "flight" && !f.more && <button type="button" className="linklike" onClick={() => setF({ ...f, more: true })}>Add price, confirmation and who paid (optional)</button>}
+            {(f.kind !== "flight" || f.more) && <>
             {(f.kind === "flight" || f.kind === "pass") && (
               <div className="sheet-for"><span>For</span>
                 {members.map((m) => {
@@ -222,7 +255,8 @@ export default function Bookings({ store }: { store: TripStore }) {
                 <option value="" disabled>Who paid?</option>
                 {members.map((m) => <option key={m.id} value={m.id}>{m.id === me ? `${m.name} (you)` : m.name}</option>)}
               </select></label>
-            <button className="btn" type="submit" disabled={!f.by || ((f.kind === "flight" || f.kind === "pass") && f.for.length === 0)}>Mark booked</button>
+            </>}
+            <button className="btn" type="submit" disabled={!f.by || ((f.kind === "flight" || f.kind === "pass") && f.for.length === 0)}>{f.editId ? "Save" : f.kind === "flight" ? "Save my flight" : "Mark booked"}</button>
           </form>
         </div>
       )}
@@ -241,7 +275,7 @@ function Item({ b, first, onRemove }: { b: Booking; first: (id?: string) => stri
 }
 
 // Real return fares for the trip's dates to one airport, cheapest first. "Book" opens Aviasales.
-function FlightList({ flights, loading, live, gw, onPick }: { flights: Flight[]; loading: boolean; live: boolean; gw: any; onPick: (x: Flight) => void }) {
+function FlightList({ flights, loading, live, gw, onPick, onOpen }: { flights: Flight[]; loading: boolean; live: boolean; gw: any; onPick: (x: Flight) => void; onOpen: (x: Flight) => void }) {
   if (!gw) return null;
   if (loading) return <p className="hint">Looking for flights to {gw.name} for your dates…</p>;
   if (!live) return <p className="hint">Live fares aren&apos;t connected here. Search the sites below.</p>;
@@ -253,8 +287,8 @@ function FlightList({ flights, loading, live, gw, onPick }: { flights: Flight[];
           <span className="grow"><b>{x.airline || "Flight"}{x.number ? ` ${x.number}` : ""}</b>
             <small className="hint">Out {dm(x.at)} {hm(x.at)}{x.back ? ` · back ${dm(x.back)} ${hm(x.back)}` : ""}{x.stops === 0 ? " · direct" : x.stops ? ` · ${x.stops} stop${x.stops > 1 ? "s" : ""}` : ""}</small></span>
           <b className="money">{eur(x.price)}</b>
-          {x.link && <a className="btn small" href={x.link} target="_blank" rel="noopener noreferrer" onClick={() => track("fare_link_opened", { gw: gw.code, rank: i + 1 })}>Book</a>}
-          <button type="button" className="quiet" onClick={() => onPick(x)}>Booked this</button>
+          {x.link && <a className="btn small" href={x.link} target="_blank" rel="noopener noreferrer" onClick={() => { track("fare_link_opened", { gw: gw.code, rank: i + 1 }); onOpen(x); }}>Book</a>}
+          <button type="button" className="quiet" onClick={() => onPick(x)}>I booked this</button>
         </li>
       ))}
       <li className="hint src">Fares seen in the last few days on Aviasales, per person, return. The price on the site is the real one.</li>

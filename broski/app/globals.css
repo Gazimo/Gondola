@@ -1666,3 +1666,6 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .o-votes .vg.down{color:var(--muted)}
 .namefield{display:grid;gap:6px;margin:8px 0 12px}
 .namefield>span{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.didbook{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--accent);margin-bottom:12px}
+.didbook .grow{display:grid;gap:4px}
+.didbook .row{margin-top:6px}
