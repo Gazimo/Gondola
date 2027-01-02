@@ -34,7 +34,9 @@ export type TripStore = {
 function useDemoTrip(tour = false): TripStore {
   // Preview only: ?as=m2 (see the trip as a rider), ?lock=1 (after the lock), ?fresh=1 (a new rider, survey first).
   const __q = typeof window !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
-  const __lock = __q.get("lock") ? { stage: "locked" as const, locked: "tignes-val-d-isere-fr", week: "2027-02-20", nights: 4 } : {};
+  const __done = __q.get("done") ? { bookings: ["m1", "m2", "m3"].map((id, i) => ({ id: "f" + i, kind: "flight" as const, title: "Flight", status: "booked" as const, by: id, for: [id], price: 420, cur: "EUR", airport: "TRN", takeoff: "2027-02-20T06:10", land: "2027-02-20T09:40" }))
+    .concat([{ id: "l1", kind: "lodging", title: "Chalet Le Ski", place: "Val Claret", status: "booked", by: "m1", price: 2400, cur: "EUR" } as any, { id: "c1", kind: "car", title: "Sixt, 7 seats", status: "booked", by: "m2", price: 390, cur: "EUR" } as any, { id: "p1", kind: "pass", title: "6-day passes", status: "booked", by: "m3", for: ["m1", "m2", "m3"], price: 990, cur: "EUR" } as any]) } : {};
+  const __lock = __q.get("lock") ? { stage: "locked" as const, locked: "tignes-val-d-isere-fr", week: "2027-02-20", nights: 4, ...__done } : {};
   const [trip, setTrip] = useState<Trip>(tour ? TOUR_TRIP : { ...DEMO_TRIP, name: __q.get("fresh") ? "Max's ski trip" : DEMO_TRIP.name, details: { ...DEMO_TRIP.details, ...__lock } });
   const [members, setMembers] = useState<Member[]>(tour ? TOUR_MEMBERS : DEMO_MEMBERS);
   const [responses, setResponses] = useState<Response[]>(tour ? TOUR_RESPONSES : DEMO_RESPONSES.filter((r) => !(__q.get("fresh") && r.userId === (__q.get("as") || "m1"))));
