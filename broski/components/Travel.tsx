@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_HOME } from "@/lib/home";
 import { useMemo, useState } from "react";
 import { AIRPORTS, haversine, driveHours } from "@/lib/geo.mjs";
 import { fareFor, homeAirport, byId, groupParams, pickWeek, rankResorts, weekLabel, eur } from "@/lib/engine";
@@ -32,8 +33,8 @@ export default function Travel({ store }: { store: TripStore }) {
   const nights = g.nights;
   const out = week, back = week ? addDays(week, nights) : "";
   const people = Math.max(1, store.members.length);
-  const home = d.home || "TLV";
-  const fares = useFares(d.home || "TLV", week);
+  const home = d.home || DEFAULT_HOME;
+  const fares = useFares(d.home || DEFAULT_HOME, week);
   const gateways = useMemo(() => (r ? AIRPORTS.map((a: any) => ({ ...a, hours: driveHours(haversine(r.lat, r.lon, a.lat, a.lon)), fare: fareFor(home, a.code)?.amount || 0, live: fareFor(home, a.code) }))
     .filter((a: any) => a.hours <= 4).sort((a: any, b: any) => a.hours - b.hours).slice(0, 5) : []), [r, home, fares.ver]); // eslint-disable-line
   const [ap, setAp] = useState<string>("");

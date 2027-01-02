@@ -6,22 +6,21 @@ import { browserClient } from "./supabase/client";
 // Each rider sees prices in their own currency. Everything is stored in euros; this only changes how
 // amounts are shown (and converts a typed-in budget back to euros). The choice is saved on the rider's
 // account (so it follows them to another phone or computer) and kept in this browser for a fast first paint.
-export const CURRENCIES = ["ILS", "EUR", "USD", "GBP", "CHF"] as const;
+export const CURRENCIES = ["USD", "EUR", "GBP", "CHF", "ILS"] as const;
 export type Cur = (typeof CURRENCIES)[number];
 const KEY = "gondola-cur", RATES = "gondola-fx";
 const FALLBACK: Record<string, number> = { EUR: 1, USD: 1.16, CHF: 0.93, GBP: 0.86, ILS: 4.3 };
 
-/** A first guess from the browser: Israel shows shekels, the US dollars, the UK pounds, Switzerland francs, the rest euros. */
+/** A first guess from the browser: dollars by default, pounds in the UK, francs in Switzerland, euros in the rest of Europe. */
 export function guessCurrency(): Cur {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     const lang = (navigator.language || "").toLowerCase();
-    if (tz === "Asia/Jerusalem" || tz === "Asia/Tel_Aviv" || lang.startsWith("he")) return "ILS";
     if (tz === "Europe/London" || lang === "en-gb") return "GBP";
     if (tz === "Europe/Zurich" || lang.endsWith("-ch")) return "CHF";
-    if (tz.startsWith("America/") && (lang === "en-us" || lang === "en")) return "USD";
+    if (tz.startsWith("Europe/")) return "EUR";
   } catch {}
-  return "EUR";
+  return "USD";
 }
 
 type Ctx = { cur: Cur; set: (c: Cur) => void; ver: number };
@@ -30,11 +29,11 @@ export const useCurrency = () => useContext(C);
 export const symbolOf = (c: string) => (CUR_SYMBOL as Record<string, string>)[c] || c;
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
-  const [cur, setCur] = useState<Cur>("EUR");
+  const [cur, setCur] = useState<Cur>("USD");
   const [ver, setVer] = useState(0);
   const apply = (c: Cur, rates: Record<string, number>) => { setDisplayCurrency(c, rates[c] || FALLBACK[c] || 1); setVer((v) => v + 1); };
   useEffect(() => {
-    let c: Cur = "EUR", rates = FALLBACK;
+    let c: Cur = "USD", rates = FALLBACK;
     try { const s = localStorage.getItem(KEY) as Cur | null; c = s && (CURRENCIES as readonly string[]).includes(s) ? s : guessCurrency(); } catch { c = guessCurrency(); }
     try { const r = JSON.parse(localStorage.getItem(RATES) || "null"); if (r && r.EUR) rates = r; } catch {}
     setCur(c); apply(c, rates);
@@ -63,7 +62,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   return <C.Provider value={{ cur, set, ver }}>{children}</C.Provider>;
 }
 
-/** "Prices in ₪ ILS", a small picker for the account menu. */
+/** "Prices in $ USD", a small picker for the account menu. */
 export function CurrencyPicker() {
   const { cur, set } = useCurrency();
   return (

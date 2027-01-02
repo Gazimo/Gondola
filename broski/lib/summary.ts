@@ -1,3 +1,4 @@
+import { DEFAULT_HOME } from "@/lib/home";
 import { byId, groupParams, rankResorts, weekLabel, windowLabel, eur, dayLabel } from "./engine";
 import { tripNights, tripStage } from "./stage";
 import { coverage, stillOpen } from "./booked";
@@ -22,8 +23,8 @@ const liveBooked = (d: TripDetails) => (d.bookings || []).filter((b) => !b.remov
 export function flightField(d: TripDetails, meId: string | null, allIds: string[]): Field {
   const f = liveBooked(d).find((b) => b.kind === "flight" && meId && (b.for && b.for.length ? b.for.includes(meId) : b.by === meId || allIds.length === 1));
   if (!f) return { v: "Not booked yet", sub: d.locked ? "Book it in the Book step" : undefined };
-  const home = d.home || "TLV";
-  // The route: the arrival airport if it was logged, else the booking's own title ("TLV → Innsbruck").
+  const home = d.home || DEFAULT_HOME;
+  // The route: the arrival airport if it was logged, else the booking's own title ("LHR → Innsbruck").
   const route = f.airport ? `${home} → ${f.airport}` : /→|->/.test(f.title) ? f.title : `${home} → ${f.title}`;
   const v = f.takeoff ? `${route}, ${clock(f.takeoff)}` : f.land ? `${route}, lands ${clock(f.land)}` : route;
   return { v, sub: f.takeoff && f.land ? `Lands ${clock(f.land).split(", ")[1] || ""}${f.ref ? ` · ${f.ref}` : ""}` : f.ref || undefined };

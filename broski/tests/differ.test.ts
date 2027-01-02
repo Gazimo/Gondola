@@ -68,3 +68,15 @@ describe("joining a trip that's already locked", () => {
     expect(s.stage).toBe("book");
   });
 });
+
+describe("not tied to one country", () => {
+  it("prices default to dollars, with no guess for Israel", async () => {
+    const { guessCurrency, CURRENCIES } = await import("@/lib/currency");
+    expect(CURRENCIES[0]).toBe("USD");
+    expect(["USD", "EUR", "GBP", "CHF"]).toContain(guessCurrency());
+  });
+  it("the default home airport is London, not Tel Aviv", async () => {
+    const { DEFAULT_HOME } = await import("@/lib/home");
+    expect(DEFAULT_HOME).toBe("LHR");
+  });
+});

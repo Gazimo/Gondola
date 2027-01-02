@@ -214,7 +214,7 @@ export const RESORTS = DATA.resorts.filter((r) => !UMBRELLA.test(r.id)).map((r) 
 });
 export const byId = (id) => RESORTS.find((r) => r.id === id);
 
-export function gatewayFor(r, home = "TLV") {
+export function gatewayFor(r, home = "LHR") {
   const opts = AIRPORTS.map((a) => {
     const fare = fareFor(home, a.code);
     if (!fare) return null;
@@ -279,7 +279,7 @@ export function groupParams(resps, details = {}) {
   const weeks = tripWeeks(details);
   if (!resps.length) {
     const w = {}; PRIO.forEach((p) => (w[p.k] = 3));
-    return { n: 0, weights: w, nights: 4, style: "both", budgets: [], skills: [2, 3], weekVotes: {}, late: 0, novelty: 0, rentShare: 0.5, home: details.home || "TLV", weeks };
+    return { n: 0, weights: w, nights: 4, style: "both", budgets: [], skills: [2, 3], weekVotes: {}, late: 0, novelty: 0, rentShare: 0.5, home: details.home || "LHR", weeks };
   }
   // A slider at 5 counts four times a 3, and a 1 a quarter, so what the crew cares about really moves the ranking.
   const w = {}; PRIO.forEach((p) => { w[p.k] = 3 * resps.reduce((s, r) => s + 2 ** ((+r.prio?.[p.k] || 3) - 3), 0) / resps.length; });
@@ -293,7 +293,7 @@ export function groupParams(resps, details = {}) {
     budgets: resps.map((r) => +r.budget || 2200), skills: resps.map((r) => +r.skill || 2), weekVotes,
     late: share(resps, (r) => (r.weeks || []).some(isLate) || (r.avail?.ranges || []).some(([a]) => isLate(a)) || (r.avail?.months || []).some((m) => m.endsWith("-04"))),
     novelty: resps.reduce((s, r) => s + (r.novelty === "new" ? 1 : r.novelty === "fav" ? -1 : 0), 0) / resps.length,
-    rentShare: share(resps, (r) => r.gear !== "own"), home: details.home || "TLV", weeks,
+    rentShare: share(resps, (r) => r.gear !== "own"), home: details.home || "LHR", weeks,
     when: overlap(resps, details, details.nights > 0 ? details.nights : Math.round(median(resps.map((r) => +r.nights || 4)))),
   };
 }

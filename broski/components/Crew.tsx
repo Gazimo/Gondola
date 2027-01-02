@@ -7,6 +7,7 @@ import Anthem from "./Anthem";
 import { browserClient } from "@/lib/supabase/client";
 import { track } from "@/lib/track";
 import { BACKGROUNDS, LIGHTS, KITS, DEFAULTS, MAX_PHOTOS } from "@/lib/portrait";
+import { SKILL } from "@/lib/engine";
 
 const ATTRS = [
   { k: "level", l: "Ski level", i: "🏔️" }, { k: "apres", l: "Après", i: "🍻" }, { k: "sleep", l: "Runs on no sleep", i: "😴" },
@@ -151,9 +152,9 @@ function Thumb({ f }: { f: File }) {
   return u ? <img className="thumb" src={u} alt="" /> : null;
 }
 
-function PortraitMaker({ tripId, onMade, initial, stats, kit, current }: { tripId: string; onMade: (path: string, opts: any, url: string) => void; initial?: Card["portrait"]; stats: Record<string, number>; kit: string; current?: string }) {
+function PortraitMaker({ tripId, onMade, initial, stats, kit, current, ride }: { tripId: string; onMade: (path: string, opts: any, url: string) => void; initial?: Card["portrait"]; stats: Record<string, number>; kit: string; current?: string; ride?: string }) {
   const currentUrl = useImage(current);
-  const [opts, setOpts] = useState({ background: initial?.background || DEFAULTS.background, light: initial?.light || DEFAULTS.light, gear: initial?.gear || "board" });
+  const [opts, setOpts] = useState({ background: initial?.background || DEFAULTS.background, light: initial?.light || DEFAULTS.light, gear: initial?.gear || (ride === "ski" ? "ski" : "board") });
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -196,12 +197,14 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit, current }: { tripI
   );
 }
 
-function Editor({ m, onSave, onClose, tripId, canMake, kit, canRename }: { m: Member; onSave: (c: Card, name: string) => void; onClose: () => void; tripId: string; canMake: boolean; kit: string; canRename?: boolean }) {
-  const [c, setC] = useState<Card>({ r: {}, badges: [], ...m.card });
+function Editor({ m, onSave, onClose, tripId, canMake, kit, canRename, answers }: { m: Member; onSave: (c: Card, name: string) => void; onClose: () => void; tripId: string; canMake: boolean; kit: string; canRename?: boolean; answers?: { ride?: string; skill?: number } }) {
+  // The card's gear line starts from the rider's survey answers (ski or board, and level) when it's empty.
+  const fromSurvey = answers ? [answers.ride === "ski" ? "Ski" : answers.ride === "board" ? "Snowboard" : "", SKILL.find((s: any) => s.v === +(answers.skill || 0))?.l || ""].filter(Boolean).join(" · ") : "";
+  const [c, setC] = useState<Card>({ r: {}, badges: [], ...m.card, meta: m.card.meta || fromSurvey || undefined });
   const [name, setName] = useState(m.name || "");
   const [badges, setBadges] = useState((m.card.badges || []).join(", "));
   const portrait = canMake
-    ? <PortraitMaker tripId={tripId} current={m.card.avatar} initial={c.portrait} stats={c.r || {}} kit={kit} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { background: opts.background, light: opts.light, gear: opts.gear, kit } }))} />
+    ? <PortraitMaker tripId={tripId} current={m.card.avatar} initial={c.portrait} stats={c.r || {}} kit={kit} ride={answers?.ride} onMade={(path, opts) => setC((x) => ({ ...x, avatar: "sb:" + path, portrait: { background: opts.background, light: opts.light, gear: opts.gear, kit } }))} />
     : <input className="field" placeholder="Photo link (https://…)" value={c.avatar?.startsWith("sb:") ? "" : c.avatar || ""} onChange={(e) => setC({ ...c, avatar: e.target.value })} />;
   return (
     <div className="panel" role="dialog" aria-label={`Edit ${m.name}'s card`}>
@@ -243,7 +246,7 @@ export default function Crew({ store, onInvite, startEdit }: { store: TripStore;
       {onInvite && <div className="panel invrow"><span className="grow"><b>{members.length} {members.length === 1 ? "rider" : "riders"}</b><span className="hint"> · anyone with the link can join</span></span><button className="btn small" type="button" onClick={onInvite}>Invite</button></div>}
       <Restyle store={store} />
       {editing ? (
-        <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} canRename={editing.id === store.meId || !store.live} onSave={async (c, name) => { await store.updateCard(editing.id, c); if (name.trim() && name.trim() !== editing.name) { try { await store.renameMember(editing.id, name); } catch {} } setEdit(null); }} />
+        <Editor m={editing} answers={store.responses.find((r) => r.userId === editing.id)} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} canRename={editing.id === store.meId || !store.live} onSave={async (c, name) => { await store.updateCard(editing.id, c); if (name.trim() && name.trim() !== editing.name) { try { await store.renameMember(editing.id, name); } catch {} } setEdit(null); }} />
       ) : <CrewCarousel members={members} meId={store.meId} onEdit={(id) => setEdit(id)} canEdit={canEdit} />}
       {!editing && store.responses.length > 0 && <CrewAnswers store={store} />}
       <CrewExtras store={store} />

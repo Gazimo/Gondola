@@ -11,12 +11,12 @@ export const DEMO_TRIP: Trip = {
   name: "Alps trip · Demo crew",
   details: {
     stage: "survey",
-    home: "TLV",
+    home: "LHR",
     window: { months: [...new Set(W.map((w) => w.slice(0, 7)))] },
     history: {},
     bookings: [
-      { id: "b1", kind: "flight", title: "TLV → Innsbruck, Sat 06:10", when: "Out Sat · back Wed", price: 420, cur: "EUR", status: "booked", by: "m1", for: ["m1"], ref: "K7Q2PX" },
-      { id: "b2", kind: "flight", title: "TLV → Innsbruck, Sat 06:10", when: "Out Sat · back Wed", price: 455, cur: "EUR", status: "booked", by: "m2", for: ["m2"], ref: "K7Q9LM" },
+      { id: "b1", kind: "flight", title: "LHR → Innsbruck, Sat 06:10", when: "Out Sat · back Wed", price: 420, cur: "EUR", status: "booked", by: "m1", for: ["m1"], ref: "K7Q2PX" },
+      { id: "b2", kind: "flight", title: "LHR → Innsbruck, Sat 06:10", when: "Out Sat · back Wed", price: 455, cur: "EUR", status: "booked", by: "m2", for: ["m2"], ref: "K7Q9LM" },
       { id: "b3", kind: "car", title: "Estate 4x4 at the airport", when: "Sat → Wed", price: 390, cur: "EUR", status: "booked", by: "m1", ref: "EC-55120", notes: "Winter tyres included." },
       { id: "b4", kind: "lodging", title: "3-bedroom apartment near the lift", when: "4 nights", price: 1240, cur: "EUR", status: "hold", by: "m2", notes: "Free cancellation until Feb 1." },
     ],

@@ -9,6 +9,7 @@ import Resorts from "./Resorts";
 import Bookings from "./Bookings";
 import Costs from "./Costs";
 import Crew, { PlayerCard } from "./Crew";
+import { guessHome } from "@/lib/home";
 import Snow from "./Snow";
 import TripMenu, { wizardIndex } from "./TripSettings";
 import AccountMenu from "./AccountMenu";
@@ -92,6 +93,11 @@ export default function TripApp(props: Props) {
   const canOpen = (i: number) => i <= Math.max(reached, 1) && !(i >= 3 && !d.locked);
   const toStep = (i: number) => { setStep(i); setPage(null); store.setTab(STEPS[i]); window.scrollTo({ top: 0, behavior: "smooth" }); };
   if (tour && typeof window !== "undefined") (window as any).__tourStep = toStep;
+  // A trip with no home airport yet takes the captain's, guessed from their browser, so fares and
+  // estimates start from the right place. The captain can change it in Book.
+  useEffect(() => {
+    if (store.loaded && store.live && store.members.find((m) => m.id === store.meId)?.role === "owner" && !d.home) store.updateDetails((x) => ({ ...x, home: x.home || guessHome() })).catch(() => {});
+  }, [store.loaded]); // eslint-disable-line
   const [editMine, setEditMine] = useState(0);
   const toPage = (k: string) => { if (k === "mycard") { setEditMine((n) => n + 1); k = "crew"; } else setEditMine(0); setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
   // Older parts of the app still say where to go by tab name.

@@ -8,6 +8,7 @@ const ways = (n: number) => (n === 1 ? "for one person" : `split ${n} ways`);
 const money = (v: number) => "€" + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 import { settleUp } from "@/lib/settle";
+import { eur, displayCurrency } from "@/lib/engine";
 
 export default function Costs({ store }: { store: TripStore }) {
   const [fx, setFx] = useState<Record<string, number>>({ EUR: 1, USD: 1.16, CHF: 0.93, GBP: 0.86, ILS: 4.3 });
@@ -79,7 +80,7 @@ export default function Costs({ store }: { store: TripStore }) {
         <h3 style={{ marginTop: 14 }}>Who owes whom</h3>
         <div className="hint">{settle.length ? settle.map((s) => (
           <div className="row" key={s.from + s.to}>
-            <span>{name(s.from)} owes {name(s.to)} <b className="money">{money(s.v)}</b>{fx.ILS ? ` (≈ ₪${Math.round(s.v * fx.ILS).toLocaleString("en-US")})` : ""}</span>
+            <span>{name(s.from)} owes {name(s.to)} <b className="money">{money(s.v)}</b>{displayCurrency().cur !== "EUR" ? ` (≈ ${eur(s.v)})` : ""}</span>
             <button className="btn ghost small" type="button" onClick={() => setPay({ from: s.from, to: s.to, amount: s.v.toFixed(2), cur: "EUR" })}>Mark paid</button>
           </div>
         )) : "All square."}

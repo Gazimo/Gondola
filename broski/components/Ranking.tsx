@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_HOME } from "@/lib/home";
 import { useMemo, useState } from "react";
 import { useConfirm } from "./Modal";
 import { useFlights, addDays } from "@/lib/useFlights";
@@ -120,7 +121,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
   const [selId, setSelId] = useState<string | null>(null);
   const [selWeek, setSelWeek] = useState<string | null>(null);
   const guessWeek = useMemo(() => pickWeek(groupParams(store.responses, d)) || undefined, [store.responses, d]);
-  const fares = useFares(d.home || "TLV", d.week || guessWeek);
+  const fares = useFares(d.home || DEFAULT_HOME, d.week || guessWeek);
   const people = (id: string) => store.members.find((m) => m.id === id)?.name || "Someone";
   const mine = store.responses.find((r) => r.userId === store.meId);
   const [voteMsg, setVoteMsg] = useState("");
@@ -206,7 +207,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
 
   // The decision: Gondola's top 3 for the best week, the same for everyone. The crew likes or vetoes;
   // the captain locks one. Dates that fewer than a majority can make can't be locked.
-  const home = d.home || "TLV";
+  const home = d.home || DEFAULT_HOME;
   const vetoed = (x: any) => votes(x.r.id).vetoes.length > 0;
   // Six options for everyone to weigh, six more a tap away; vetoed ones drop to the end.
   const shownN = more ? 12 : 6;

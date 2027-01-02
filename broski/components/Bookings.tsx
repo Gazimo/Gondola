@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_HOME } from "@/lib/home";
 import { useMemo, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
@@ -14,7 +15,7 @@ import { logEvent } from "@/lib/events";
 import { useConfirm } from "./Modal";
 import { AirportPicker } from "./AirportPicker";
 
-const CURS = ["EUR", "ILS", "USD", "CHF", "GBP"];
+const CURS = ["USD", "EUR", "GBP", "CHF", "ILS"];
 const fmt = (b: Booking) => (b.price ? `${b.cur || "EUR"} ${b.price.toLocaleString("en-US")}` : "");
 const LIFTS_OPEN = 8.5, LIFTS_CLOSE = 16.5;
 const toH = (t: string) => { const [h, m] = (t || "0:0").split(":").map(Number); return h + (m || 0) / 60; };
@@ -50,7 +51,7 @@ export default function Bookings({ store }: { store: TripStore }) {
   const r: any = d.locked ? byId(d.locked) : null;
   const nights = tripNights(store.responses, d);
   const out = d.week || "", back = d.week ? addDays(d.week, nights) : "";
-  const home = d.home || "TLV";
+  const home = d.home || DEFAULT_HOME;
   const est = useMemo(() => (r ? rankResorts(groupParams(store.responses, d), d).find((x: any) => x.r.id === r.id)?.c : null), [r, store.responses, d]);
   const gateways = useMemo(() => (r ? (AIRPORTS as any[]).map((a) => ({ ...a, hours: driveHours(haversine(r.lat, r.lon, a.lat, a.lon)) }))
     .filter((a) => a.hours <= 4).sort((a, b) => a.hours - b.hours).slice(0, 3) : []), [r]);

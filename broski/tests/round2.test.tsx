@@ -74,9 +74,9 @@ describe("screens", () => {
     const h = renderToStaticMarkup(createElement(CrewAnswers, { store: store({}) }));
     expect((h.match(/<tr>/g) || []).length).toBe(1 + DEMO_RESPONSES.length);
   });
-  it("with no home airport set, Flights says Tel Aviv and offers a change", () => {
+  it("with no home airport set, Flights starts from London and offers a change", () => {
     const t = text(renderToStaticMarkup(createElement(Travel, { store: store({ home: "" }) })));
-    expect(t).toContain("Flying from Tel Aviv (TLV) · Change");
+    expect(t).toMatch(/Flying from [^·]*\(LHR\) · Change/);
   });
 });
 

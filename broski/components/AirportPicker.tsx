@@ -5,7 +5,7 @@ import { HOME_AIRPORTS, homeAirport } from "@/lib/engine";
 const label = (a: any) => `${a.city || a.name} (${a.code})`;
 
 // Type a city or code and pick from a real list. The native datalist barely shows on iPhone, so this draws its own.
-export function AirportPicker({ value, onChange, id, placeholder = "City or airport code, e.g. Tel Aviv or LHR" }: { value: string; onChange: (code: string) => void; id?: string; placeholder?: string }) {
+export function AirportPicker({ value, onChange, id, placeholder = "City or airport code, e.g. London or JFK" }: { value: string; onChange: (code: string) => void; id?: string; placeholder?: string }) {
   const cur = homeAirport(value);
   const [q, setQ] = useState(cur ? label(cur) : "");
   const [open, setOpen] = useState(false);
