@@ -1759,3 +1759,4 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .sheet .gdp .dp-pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);animation:none}
 .dts{align-items:start}
 .dts .sel{display:block}
+.sel.fsel{border:0;padding:0;background:none;gap:0}
