@@ -16,9 +16,9 @@ describe("trip stages", () => {
     expect(s.daysToGo).toBe(38);
     expect(tabsFor("book")[0]).toBe("bookings");
   });
-  it("stays on booking however close the dates are, until everything is booked or the trip starts", () => {
+  it("stays on booking until everything is booked, even once the dates have come", () => {
     expect(tripStage({ locked: "x", week: "2027-01-30" }, DEMO_MEMBERS, [r(4)], now).stage).toBe("book");
-    expect(tripStage({ locked: "x", week: now.toISOString().slice(0, 10) }, DEMO_MEMBERS, [r(4)], now).stage).toBe("before");
+    expect(tripStage({ locked: "x", week: now.toISOString().slice(0, 10) }, DEMO_MEMBERS, [r(4)], now).stage).toBe("book");
     const all = ["flight", "lodging", "car", "pass"].map((k, i) => ({ id: "b" + i, kind: k as any, title: k, status: "booked" as const }));
     expect(tripStage({ locked: "x", week: "2027-03-27", bookings: all }, DEMO_MEMBERS, [r(4)], now).stage).toBe("before");
   });

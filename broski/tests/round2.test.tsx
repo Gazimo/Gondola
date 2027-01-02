@@ -15,7 +15,7 @@ const store = (details: any, meId = "m1"): any => ({ live: false, loaded: true, 
 describe("dates: window, free dates, overlap", () => {
   it("dates come from the whole season ahead, whatever an old trip's window says", () => {
     const d = windowDays({ window: { months: ["2027-02"] } }, NOW);
-    expect(d[0]).toBe("2026-12-26"); expect(d).toContain("2027-02-01"); expect(d).toContain("2027-04-30"); expect(d).not.toContain("2027-05-01");
+    expect(d[0]).toBe("2026-12-27"); expect(d).toContain("2027-02-01"); expect(d).toContain("2027-04-30"); expect(d).not.toContain("2027-05-01");
   });
   it("finds the stretch where most riders can go", () => {
     const r = [

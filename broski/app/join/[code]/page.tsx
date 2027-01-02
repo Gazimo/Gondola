@@ -25,8 +25,9 @@ export default async function Join({ params, searchParams }: { params: Promise<{
     // Already on this trip: go straight in.
     const { data: mine } = await sb.from("trips").select("id").eq("join_code", code).maybeSingle();
     if (mine?.id) redirect(`/trip/${mine.id}`);
-    if (error || !p) await join(code);
-    return <JoinPreview code={code} p={p as Preview} join={join.bind(null, code)} />;
+    // Joining is always the rider's own tap, after they've seen the trip. If the preview can't be read, the
+    // page still asks before joining, with what it knows.
+    return <JoinPreview code={code} p={!error && p ? (p as Preview) : null} join={join.bind(null, code)} />;
   }
   return <JoinPreview code={code} p={(p as Preview) || null} />;
 }

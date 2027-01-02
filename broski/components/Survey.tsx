@@ -189,8 +189,9 @@ function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }
     ...(askName ? [{ t: "Name your trip", ok: !!tripName.trim(), save: async () => { if (tripName.trim() !== store.trip.name) await store.renameTrip(tripName.trim()); await store.updateDetails((x) => ({ ...x, named: true })); },
       body: <><input className="field big" autoFocus value={tripName} maxLength={80} onChange={(e) => setTripName(e.target.value)} placeholder="e.g. Alps 2027 with the boys" /><p className="flow-sub">The crew sees it on the invite. You can change it later.</p></> }] : []),
     ...(!me?.name ? [{ t: "What's your name?", ok: !!a.name.trim(), body: <input className="field big" autoFocus value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="Your name" /> }] : []),
-    ...(hasDates ? [{ t: "When are you free?", ok: hasAvail(a.avail), body: <><AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} /><Overlap store={store} a={a} /></> }] : []),
-    { t: "How many nights?", ok: true, body: <Stepper value={a.nights} min={2} max={10} step={1} fmt={(v) => `${v} nights`} onChange={(v) => set("nights", v)} /> },
+    // After the lock the resort and dates are set: a rider who joins late skips the dates and nights.
+    ...(hasDates && !details.locked ? [{ t: "When are you free?", ok: hasAvail(a.avail), body: <><AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} /><Overlap store={store} a={a} /></> }] : []),
+    ...(details.locked ? [] : [{ t: "How many nights?", ok: true, body: <Stepper value={a.nights} min={2} max={10} step={1} fmt={(v) => `${v} nights`} onChange={(v) => set("nights", v)} /> }]),
     { t: "Your budget, all in", ok: true, body: <><Budget eurValue={a.budget} onChange={(v) => set("budget", v)} /><p className="flow-sub">Per person: flights, lodging, pass and food</p></> },
     { t: "Your level", ok: true, body: <Tiles list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /> },
     { t: "Ski or board?", ok: true, body: <><Tiles list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /><div className="flow-gap" /><Tiles list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></> },

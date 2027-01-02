@@ -25,7 +25,7 @@ export default function JoinPreview({ code, p, join }: { code: string; p: Previe
           <dl className="ovw-f">{rows.map(([k, v, sub]) => <div key={k}><dt>{k}</dt><dd>{v}{sub && <small>{sub}</small>}</dd></div>)}</dl>
         </section>
         <ol className="jp-steps">
-          {resort ? <li><b>It&apos;s locked:</b> join, then book your flight and mark it so everyone sees it</li> : <>
+          {resort ? <><li><b>It&apos;s locked:</b> {resort.label}{p?.week ? `, ${weekLabel(p.week, nights)}` : ""}</li><li><b>1 minute:</b> your budget, your level and your player card</li><li><b>Then book your flight</b> and mark it, so everyone sees what&apos;s left</li></> : <>
             <li><b>2 minutes:</b> when you&apos;re free, your budget, your level</li>
             <li><b>Gondola ranks</b> the resorts for the whole crew, and you vote</li>
             <li><b>{p?.captain || "The captain"} locks it,</b> and everyone books</li>

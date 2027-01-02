@@ -57,3 +57,14 @@ describe("pick at a glance", () => {
     expect(s[0].icon).toBe("💸"); expect(s[0].short).toMatch(/^Max .* ↔ Leo /);
   });
 });
+
+describe("joining a trip that's already locked", () => {
+  it("a rider who hasn't answered is sent to make their card first", async () => {
+    const { summarize } = await import("@/lib/summary");
+    const s = summarize({ name: "War", d: { locked: "les-deux-alpes-fr", week: "2027-03-06", nights: 5 } as any,
+      members: [{ id: "a", name: "Omri", role: "owner" }, { id: "b", name: "Hila", role: "member" }] as any,
+      responses: [R("a")] as any, meId: "b", now: new Date("2027-01-02T12:00:00Z") });
+    expect(s.next.to).toBe("survey");
+    expect(s.stage).toBe("book");
+  });
+});

@@ -105,7 +105,8 @@ export function windowDays(details = {}, now = new Date()) {
   // Everyone picks from the whole season; the captain no longer sets a window first.
   void w;
   const days = seasonMonths(now).flatMap(monthDays);
-  return [...new Set(days)].filter((d) => d >= today).sort();
+  // A trip can't start today: the first day to pick is tomorrow.
+  return [...new Set(days)].filter((d) => d > today).sort();
 }
 export function windowMonths(details = {}, now = new Date()) { return [...new Set(windowDays(details, now).map((d) => d.slice(0, 7)))]; }
 export function windowLabel(details = {}) {

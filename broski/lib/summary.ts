@@ -105,6 +105,7 @@ export function summarize(o: { name: string; d: TripDetails; members: Member[]; 
   let next: Next;
   const myFlight = meId ? cov.flight[meId]?.done : true;
   if (ts.stage === "after") next = { text: "Settle the costs", to: "costs" };
+  else if (meId && !mine) next = { text: "Make your card: your budget and level, 1 minute", to: "survey" };
   else if (mine?.cantGo === lockKey) next = { text: `You said you can't make it. ${captain} decides what's next`, to: "pick" };
   else if (isOwner && cantGo.length) next = { text: `${list(cantGo)} can't make it. Reopen the decision?`, to: "pick" };
   else if (!myFlight) next = { text: "Book your flight", to: "book" };

@@ -14,7 +14,7 @@ export function tripNights(resps: Pick<Response, "nights">[], d?: Pick<TripDetai
 }
 
 /** Where the trip stands: planning until the captain locks a resort, then booking until everything is booked
- *  (however close the dates are), then the trip itself from its first day, and after it ends. */
+ *  (however close the dates are, even once they've come), then the trip itself, and after it ends. */
 export function tripStage(d: TripDetails, members: { id: string; name: string }[], resps: Pick<Response, "nights">[], now = new Date()): { stage: Stage; daysToGo?: number } {
   if (!d.locked) return { stage: "plan" };
   if (!d.week) return { stage: "book" };
@@ -24,7 +24,8 @@ export function tripStage(d: TripDetails, members: { id: string; name: string }[
   const t = now.getTime();
   const daysToGo = Math.ceil((start - t) / DAY);
   if (t > end + DAY) return { stage: "after" };
-  if (t >= start || stillOpen(d.bookings || [], members).length === 0) return { stage: "before", daysToGo };
+  // Ski only once everything is booked. Dates that have come with flights still open stay on Book.
+  if (stillOpen(d.bookings || [], members).length === 0) return { stage: "before", daysToGo };
   return { stage: "book", daysToGo };
 }
 

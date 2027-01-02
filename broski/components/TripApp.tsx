@@ -77,8 +77,9 @@ export default function TripApp(props: Props) {
     if (!store.loaded) return;
     const prev = seen.current;
     seen.current = { reached, mine, open: open.length };
-    // A rider lands where they're needed: the survey if the trip isn't locked and they haven't answered, else the step the trip is at.
-    if (!prev) { if (!tour) setStep(!d.locked && !mine ? 1 : reached); return; }
+    // A rider lands where they're needed: their own survey first if they haven't answered (a rider who joins
+    // after the lock too, for their card and budget), else the step the trip is at.
+    if (!prev) { if (!tour) setStep(!mine && store.meId ? 1 : reached); return; }
     // Setup is done the moment there are dates, but the captain may still be
     // picking more months, so setup waits for its own Next button instead of jumping ahead.
     // Likewise a friend answering doesn't pull the captain off the invite screen or their own survey.
@@ -282,7 +283,7 @@ export default function TripApp(props: Props) {
 
       {tour && <Tour />}
       {inv && <InviteSheet store={store} url={inviteUrl || (!store.live && typeof window !== "undefined" ? `${location.origin}/demo` : "")} onClose={() => setInv(false)} />}
-      {party && <Party kind={party} store={store} resort={resortName} link={inviteUrl || (!store.live && typeof window !== "undefined" ? `${location.origin}/demo` : "")} when={d.week ? weekLabel(d.week, tripNights(store.responses)) : ""} onDone={() => { if (party === "booked") toStep(4); setParty(null); }} onEditCard={() => { setParty(null); toPage("mycard"); }} />}
+      {party && <Party kind={party} store={store} resort={resortName} link={inviteUrl || (!store.live && typeof window !== "undefined" ? `${location.origin}/demo` : "")} when={d.week ? weekLabel(d.week, tripNights(store.responses)) : ""} onDone={() => { if (party === "booked") toStep(4); else if (party === "card" && d.locked) toStep(reached); setParty(null); }} onEditCard={() => { setParty(null); toPage("mycard"); }} />}
     </div>
   );
 }
@@ -304,7 +305,7 @@ function Party({ kind, store, resort, link, when, onDone, onEditCard }: { kind: 
   const [flakes] = useState(() => Array.from({ length: 22 }, () => ({ l: Math.random() * 100, t: 1.6 + Math.random() * 1.6, d: Math.random() * 0.4 })));
   const T = {
     locked: { stamp: "LOCKED", big: `${resort}, here we come`, sub: "Booking is open.", btn: "Start booking" },
-    card: { stamp: "", big: "Your card is in", sub: isOwner ? (store.members.length < 2 ? "Invite the crew next, so the ranking fits everyone." : "Pick the resort whenever you're ready.") : `${store.members.find((m) => m.role === "owner")?.name.split(" ")[0] || "The captain"} locks one of the top options. You can vote on them.`, btn: "Nice" },
+    card: { stamp: "", big: "Your card is in", sub: store.trip.details.locked ? "Next: book your flight and mark it, so the crew sees it." : isOwner ? (store.members.length < 2 ? "Invite the crew next, so the ranking fits everyone." : "Pick the resort whenever you're ready.") : `${store.members.find((m) => m.role === "owner")?.name.split(" ")[0] || "The captain"} locks one of the top options. You can vote on them.`, btn: "Nice" },
     booked: { stamp: "ALL BOOKED", big: "The trip is set", sub: "Now we wait for snow.", btn: "Go to the trip page" },
   }[kind];
   return (
