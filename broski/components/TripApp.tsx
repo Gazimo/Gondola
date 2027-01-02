@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTrip } from "@/lib/useTrip";
@@ -99,7 +100,8 @@ export default function TripApp(props: Props) {
     if (store.loaded && store.live && store.members.find((m) => m.id === store.meId)?.role === "owner" && !d.home) store.updateDetails((x) => ({ ...x, home: x.home || guessHome() })).catch(() => {});
   }, [store.loaded]); // eslint-disable-line
   const [editMine, setEditMine] = useState(0);
-  const toPage = (k: string) => { if (k === "survey") return toStep(1); if (k === "mycard") { setEditMine((n) => n + 1); k = "crew"; } else setEditMine(0); setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  // "survey": your own answers to change (the full form); before you have answers, the survey step itself.
+  const toPage = (k: string) => { if (k === "survey" && !mine) return toStep(1); if (k === "mycard") { setEditMine((n) => n + 1); k = "crew"; } else setEditMine(0); setPage(k); store.setTab(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
   // Older parts of the app still say where to go by tab name.
   const go = (t: string, setup?: boolean) => {
     if (setup) return toStep(1);
@@ -124,8 +126,8 @@ export default function TripApp(props: Props) {
   }, [store.live, store.loaded, store.trip.id]); // eslint-disable-line
   const [inviteUrl, setInviteUrl] = useState("");
   useEffect(() => { if (store.trip.joinCode) setInviteUrl(`${location.origin}/join/${store.trip.joinCode}`); }, [store.trip.joinCode]);
-  const nudge = reached < 3 ? `Ski trip "${store.trip.name}": answer the 2-minute survey so we can pick a resort 🏂 ${inviteUrl}`
-    : `Ski trip "${store.trip.name}" is locked in! Check flights and lodging 🎿 ${inviteUrl}`;
+  const nudge = reached < 3 ? `Ski trip "${store.trip.name}": answer the 2-minute survey so we can pick a resort: ${inviteUrl}`
+    : `Ski trip "${store.trip.name}" is locked in! Check flights and lodging: ${inviteUrl}`;
   const waNudge = store.live && inviteUrl ? <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(nudge)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("nudge_whatsapp", { stage: reached })}>{store.members.length < 2 ? "Invite on WhatsApp" : "Nudge on WhatsApp"}</a> : null;
   const sum = summarize({ name: store.trip.name, d, members: store.members, responses: store.responses, meId: store.meId });
   const onNext = (to: string) => {
@@ -162,7 +164,7 @@ export default function TripApp(props: Props) {
     body = !mine ? <Survey store={store} noSetup /> : !isOwner ? <>
       {/* A rider who has answered: where the trip stands and what's leading, instead of a dead end. */}
       <div className="panel status">
-        <div className="st-h"><span className="st-ok" aria-hidden>✓</span><div><b>{captain} picks the resort next</b><span className="hint">{waiting.length ? `${answered.size} of ${store.members.length} answered · waiting on ${waiting.map((m) => (m.name || "?").split(" ")[0]).join(", ")}` : "Everyone answered"}</span></div></div>
+        <div className="st-h"><span className="st-ok" aria-hidden><Icon name="check" size={16} /></span><div><b>{captain} picks the resort next</b><span className="hint">{waiting.length ? `${answered.size} of ${store.members.length} answered · waiting on ${waiting.map((m) => (m.name || "?").split(" ")[0]).join(", ")}` : "Everyone answered"}</span></div></div>
         <div className="meter" role="progressbar" aria-label="Answers in" aria-valuemin={0} aria-valuemax={store.members.length} aria-valuenow={answered.size}><i style={{ width: `${store.members.length ? (answered.size / store.members.length) * 100 : 0}%` }} /></div>
       </div>
       {leaders.length > 0 && <div className="panel lead3">
@@ -174,7 +176,7 @@ export default function TripApp(props: Props) {
       <div className="panel">
         <h2>{answered.size} of {store.members.length} answered</h2>
         <div className="meter" role="progressbar" aria-label="Answers in" aria-valuemin={0} aria-valuemax={store.members.length} aria-valuenow={answered.size}><i style={{ width: `${store.members.length ? (answered.size / store.members.length) * 100 : 0}%` }} /></div>
-        <ul className="wholist">{store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}{m.role === "owner" ? " · captain" : ""}</span>{answered.has(m.id) ? <span className="tag ok">✓ Answered</span> : <span className="tag wait">Not yet</span>}</li>)}</ul>
+        <ul className="wholist">{store.members.map((m) => <li key={m.id}><span className="av">{(m.name || "?")[0]}</span><span className="grow">{m.name}{m.id === store.meId ? " (you)" : ""}{m.role === "owner" ? " · captain" : ""}</span>{answered.has(m.id) ? <span className="tag ok"><Icon name="check" size={13} /> Answered</span> : <span className="tag wait">Not yet</span>}</li>)}</ul>
         <div className="row">{waNudge}<button className="btn ghost" type="button" onClick={() => setInv(true)}>Invite</button></div>
       </div>
       <div className="row"><button className="btn ghost small" type="button" onClick={() => toPage("survey")}>Change my answers</button></div>
@@ -184,7 +186,7 @@ export default function TripApp(props: Props) {
     kicker = "Station 3 · Captain's call";
     title = d.locked ? `${resortName} it is` : isOwner ? "Pick the resort" : "Vote on the options";
     lead = d.locked && d.week ? weekLabel(d.week, tripNights(store.responses, d)) : isOwner ? "The crew likes or vetoes. You lock one." : `${captain} locks one of these.`;
-    body = <Ranking store={store} bare />;
+    body = <Ranking store={store} bare onEditAnswers={() => toPage("survey")} />;
     act = d.locked ? <button className="btn" type="button" onClick={() => toStep(3)}>Start booking</button> : null;
   } else if (step === 3) {
     kicker = "Station 4 · Lock it in";
@@ -197,7 +199,7 @@ export default function TripApp(props: Props) {
     else {
       title = ts.daysToGo != null && ts.daysToGo > 0 ? `${ts.daysToGo} day${ts.daysToGo === 1 ? "" : "s"} to go` : "Enjoy the trip!";
       lead = `${resortName || store.trip.name}${d.week ? ` · ${weekLabel(d.week, tripNights(store.responses, d))}` : ""}`;
-      body = <TripSummary store={store} go={(w) => (w === "book" ? toStep(3) : toPage(w))} shareUrl={inviteUrl} shareText={`${resortName || store.trip.name}${d.week ? `, ${weekLabel(d.week, tripNights(store.responses, d))}` : ""}: our ski trip on Gondola 🎿`} />;
+      body = <TripSummary store={store} go={(w) => (w === "book" ? toStep(3) : toPage(w))} shareUrl={inviteUrl} shareText={`${resortName || store.trip.name}${d.week ? `, ${weekLabel(d.week, tripNights(store.responses, d))}` : ""}: our ski trip on Gondola`} />;
     }
   }
 
@@ -322,7 +324,7 @@ function Party({ kind, store, resort, link, when, onDone, onEditCard }: { kind: 
         {kind === "card" && me && <div className="reveal"><PlayerCard m={me} mine onEdit={onEditCard} /></div>}
         <div className="big" id="party-t">{T.big}</div>
         <p className="lead">{T.sub}</p>
-        {kind === "locked" && link && <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`${resort}${when ? `, ${when}` : ""}: it's locked 🎿 Book your flight and mark it in Gondola so we all see what's left: ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("locked_whatsapp")}>Tell the crew on WhatsApp</a>}
+        {kind === "locked" && link && <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`${resort}${when ? `, ${when}` : ""}: it's locked. Book your flight and mark it in Gondola so we all see what's left: ${link}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => track("locked_whatsapp")}>Tell the crew on WhatsApp</a>}
         <button ref={btn} className={kind === "locked" && link ? "btn ghost" : "btn"} type="button" onClick={onDone}>{T.btn}</button>
       </div>
     </div>
@@ -336,7 +338,7 @@ function LockedTab({ store, name, go }: { store: ReturnType<typeof useTrip>; nam
   return (
     <section className="sec">
       <div className="panel locked-note">
-        <h3>🔒 {name} opens once the resort is locked</h3>
+        <h3><Icon name="lock" /> {name} opens once the resort is locked</h3>
         <button className="btn small" type="button" onClick={() => go("rank")}>{isOwner ? "Pick the resort" : "See the best fits"}</button>
       </div>
     </section>

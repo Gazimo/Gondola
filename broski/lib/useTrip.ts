@@ -104,6 +104,16 @@ function useLiveTrip(initial: Trip, userId: string): TripStore {
     return () => { sb.removeChannel(ch); };
   }, [id, userId, sb, load]);
 
+  // Live updates can miss (a channel that joined before the session, a sleeping tab, a dropped socket),
+  // so the trip also reloads when the tab comes back into view and every 15 seconds while it's open.
+  useEffect(() => {
+    sb.auth.getSession().then(({ data }) => { if (data.session) sb.realtime.setAuth(data.session.access_token); }).catch(() => {});
+    const again = () => { if (document.visibilityState === "visible") load(); };
+    const t = setInterval(again, 15000);
+    document.addEventListener("visibilitychange", again); window.addEventListener("focus", again);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", again); window.removeEventListener("focus", again); };
+  }, [sb, load]);
+
   return {
     live: true, loaded, trip, members, responses, expenses, meId: userId, peers,
     saveAnswers: async (a) => {

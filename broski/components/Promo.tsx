@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { BEAT, INTRO, CHAPTERS, CARDS, CHAT, CHAT_COUNT, APP_START, APP_END, LAST, at } from "@/lib/promoBeat";
 
@@ -45,7 +46,7 @@ export default function Promo() {
         <div className={`pm-intro${phase === "intro" && beat > -99 ? " on" : ""}`}>
           <h1>{beat > -99 && <span className="soft">Planning a ski trip with friends?</span>}{beat >= 0 && <b className="slam big">It&apos;s tricky.</b>}</h1>
           {beat < 0 && said.length > 0 && <>
-            <p className="pm-chatcount" key={said.length}>💬 {CHAT_COUNT[said.length - 1]} messages</p>
+            <p className="pm-chatcount" key={said.length}><Icon name="chat" size={14} /> {CHAT_COUNT[said.length - 1]} messages</p>
             <div className="pm-chat">{said.slice(-6).map(([b, t]) => <span key={b} className={`bub ${CHAT.findIndex((x) => x[0] === b) % 2 ? "br" : "bl"}`}>{t}</span>)}</div>
           </>}
         </div>

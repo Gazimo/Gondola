@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CrewAnswers from "./CrewAnswers";
 import type { TripStore } from "@/lib/useTrip";
@@ -10,9 +11,9 @@ import { BACKGROUNDS, LIGHTS, KITS, DEFAULTS, MAX_PHOTOS } from "@/lib/portrait"
 import { SKILL } from "@/lib/engine";
 
 const ATTRS = [
-  { k: "level", l: "Ski level", i: "🏔️" }, { k: "apres", l: "Après", i: "🍻" }, { k: "sleep", l: "Runs on no sleep", i: "😴" },
-  { k: "cook", l: "Cooking", i: "🍳" }, { k: "drive", l: "Driving", i: "🚗" }, { k: "fun", l: "Good-times meter", i: "🎉" },
-  { k: "funny", l: "Funny", i: "😂" }, { k: "nav", l: "Knows the way", i: "🧭" }, { k: "rely", l: "Reliability", i: "🛡️" },
+  { k: "level", l: "Ski level", i: "peak" }, { k: "apres", l: "Après", i: "beer" }, { k: "sleep", l: "Runs on no sleep", i: "moon" },
+  { k: "cook", l: "Cooking", i: "chef" }, { k: "drive", l: "Driving", i: "car" }, { k: "fun", l: "Good-times meter", i: "party" },
+  { k: "funny", l: "Funny", i: "laugh" }, { k: "nav", l: "Knows the way", i: "compass" }, { k: "rely", l: "Reliability", i: "shield" },
 ];
 const W: Record<string, number> = { level: 2, apres: 1.5, sleep: 0.8, cook: 0.8, drive: 1, fun: 1.4, funny: 1, nav: 1, rely: 1.2 };
 const ovrOf = (r: Record<string, number> = {}) => Math.round(Object.keys(W).reduce((a, k) => a + (r[k] ?? 75) * W[k], 0) / Object.values(W).reduce((a, b) => a + b, 0));
@@ -99,11 +100,11 @@ export function PlayerCard({ m, onEdit, mine, makeCard }: { m: Member; onEdit?: 
           <div className="ph">
             <Snow layer="back" seed={m.name} />
             <div className="pimg">
-              {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : mine && makeCard ? <button type="button" className="av-fallback av-add" onClick={makeCard}><span>{m.name[0]}</span><small>✨ Make your card</small></button> : mine && onEdit ? <button type="button" className="av-fallback av-add" onClick={onEdit}><span>{m.name[0]}</span><small>📸 Add your photo</small></button> : <div className="av-fallback">{m.name[0]}</div>}
+              {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : mine && makeCard ? <button type="button" className="av-fallback av-add" onClick={makeCard}><span>{m.name[0]}</span><small><Icon name="sparkles" size={14} /> Make your card</small></button> : mine && onEdit ? <button type="button" className="av-fallback av-add" onClick={onEdit}><span>{m.name[0]}</span><small><Icon name="camera" size={14} /> Add your photo</small></button> : <div className="av-fallback">{m.name[0]}</div>}
             </div>
             <i className="sweep" />
             <i className="glare" style={{ left: "72%", top: "18%" }} />
-            {m.role === "owner" && <span className="capt" title="Trip captain" aria-label="Trip captain"><span className="capt-hat" aria-hidden>🧢</span><b>C</b></span>}
+            {m.role === "owner" && <span className="capt" title="Trip captain" aria-label="Trip captain"><span className="capt-hat" aria-hidden><Icon name="crown" size={14} /></span><b>C</b></span>}
             <i className="glare" style={{ left: "24%", top: "62%", animationDelay: "1.7s" }} />
             <Snow layer="front" seed={m.name} />
           </div>
@@ -113,15 +114,15 @@ export function PlayerCard({ m, onEdit, mine, makeCard }: { m: Member; onEdit?: 
         {m.card.meta && <div className="pmeta">{m.card.meta}</div>}
         <div className="attrs">
           {ATTRS.map((a) => (
-            <div className="at" key={a.k}><span className="lbl">{a.i} {a.l}</span><span className="v">{r[a.k] ?? 75}</span>
+            <div className="at" key={a.k}><span className="lbl"><Icon name={a.i} size={13} /> {a.l}</span><span className="v">{r[a.k] ?? 75}</span>
               <span className="bar"><i style={{ width: `${r[a.k] ?? 75}%`, background: barColor(r[a.k] ?? 75) }} /></span></div>
           ))}
         </div>
         <div className="badges">{(m.card.badges || []).map((b) => <span className="badge" key={b}>{b}</span>)}</div>
-        {mine && makeCard ? <div className="row" style={{ marginTop: 8 }}><button className="btn small" type="button" onClick={makeCard}>✨ Make your card</button></div>
+        {mine && makeCard ? <div className="row" style={{ marginTop: 8 }}><button className="btn small" type="button" onClick={makeCard}><Icon name="sparkles" size={16} /> Make your card</button></div>
         : onEdit && <div className="row" style={{ marginTop: 8 }}>
           {mine && !m.card.avatar
-            ? <button className="btn small" type="button" onClick={onEdit}>📸 Add your photo</button>
+            ? <button className="btn small" type="button" onClick={onEdit}><Icon name="camera" size={16} /> Add your photo</button>
             : <button className="btn ghost small" type="button" onClick={onEdit}>{mine ? "Edit my card" : "Edit card"}</button>}
         </div>}
       </div>
@@ -186,7 +187,7 @@ function PortraitMaker({ tripId, onMade, initial, stats, kit, current, ride }: {
       {!preview && currentUrl && <img className="pv big" src={currentUrl} alt="Your current portrait" />}
       <div className="fld">
         <div className="pick">
-          <label className="btn ghost small pick-btn">📸 {files.length ? "Change photos" : "Choose photos"}
+          <label className="btn ghost small pick-btn"><Icon name="camera" size={16} /> {files.length ? "Change photos" : "Choose photos"}
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => { const fs = await Promise.all([...(e.target.files || [])].slice(0, MAX_PHOTOS).map(shrink)); setFiles(fs); if (fs.length) track("photo_uploaded", { photos: fs.length }); }} /></label>
           {files.map((f, i) => <Thumb key={i} f={f} />)}
         </div>
@@ -220,7 +221,7 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit, canRename, answers }
       <div className="cardedit">
         {ATTRS.map((a) => (
           <label key={a.k} style={{ display: "contents" }}>
-            <span>{a.i} {a.l}: <b>{c.r?.[a.k] ?? 75}</b></span>
+            <span><Icon name={a.i} size={14} /> {a.l}: <b>{c.r?.[a.k] ?? 75}</b></span>
             <input type="range" min={40} max={99} value={c.r?.[a.k] ?? 75} onChange={(e) => setC({ ...c, r: { ...c.r, [a.k]: +e.target.value } })} />
           </label>
         ))}
@@ -360,7 +361,7 @@ function CrewExtras({ store }: { store: TripStore }) {
   const save = async () => { if (bad) return; await store.updateDetails((x) => ({ ...x, anthem: link.trim() || undefined })); setEditing(false); };
   return (
     <div className="panel xtra">
-      <div className="xhead"><h3>🎵 Crew anthem</h3>{!editing && <button className="linkbtn" type="button" onClick={() => setEditing(true)}>{id ? "Change" : "Add a song"}</button>}</div>
+      <div className="xhead"><h3><Icon name="music" /> Crew anthem</h3>{!editing && <button className="linkbtn" type="button" onClick={() => setEditing(true)}>{id ? "Change" : "Add a song"}</button>}</div>
       {editing && (
         <form className="anin" onSubmit={(e) => { e.preventDefault(); save(); }}>
           <input className="field" inputMode="url" autoFocus placeholder="Paste a Spotify song link" aria-label="Spotify song link" value={link} onChange={(e) => setLink(e.target.value)} />
@@ -370,7 +371,7 @@ function CrewExtras({ store }: { store: TripStore }) {
         </form>
       )}
       {id && <Anthem track={id} />}
-      <div className="xhead"><h3>👕 Crew kit</h3>{!isOwner && <span className="kitnow"><i style={swatch(kit)} />{kitLabel}</span>}</div>
+      <div className="xhead"><h3><Icon name="shirt" /> Crew kit</h3>{!isOwner && <span className="kitnow"><i style={swatch(kit)} />{kitLabel}</span>}</div>
       {isOwner ? <>
         <div className="kits" role="radiogroup" aria-label="Crew kit">
           {KITS.map((k) => <button key={k.v} type="button" role="radio" aria-checked={k.v === kit} className={`kit${k.v === kit ? " on" : ""}`} onClick={() => store.updateDetails((x) => ({ ...x, crewKit: k.v }))}><i style={swatch(k.v)} /><small>{k.l}</small></button>)}

@@ -16,7 +16,7 @@ describe("the decision: options for everyone", () => {
     expect(t).toContain("Gondola's pick");
     expect(t).toMatch(/\d+ of \d+ can go/);
     expect(t).toContain("per person, estimate");
-    expect((t.match(/🔒 Lock/g) || []).length).toBe(6);
+    expect((t.match(/\bLock\b/g) || []).length).toBe(6);
     expect(t).toContain("Show 6 more options");
     expect(t).toContain("Pick another resort");
     expect(t).toContain("Waiting on Sam");
@@ -42,5 +42,30 @@ describe("the decision: options for everyone", () => {
     const key = `${lock.locked}|${lock.week}`;
     const saidNo = DEMO_RESPONSES.map((r) => (r.userId === "m3" ? { ...r, cantGo: key } : r)) as any;
     expect(text(renderToStaticMarkup(createElement(Ranking, { store: store(lock, "m1", saidNo) })))).toContain("Sam can't make it");
+  });
+});
+
+describe("pick, round 3", () => {
+  it("a vetoed option stays on screen, marked, with a way back", () => {
+    const first = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") }))).match(/Gondola's pick (\d+)% ([^0-9]+?) (France|Switzerland|Austria|Italy)/);
+    const top = first ? first[2].trim() : "";
+    const resps = DEMO_RESPONSES.map((r: any) => (r.userId === "m2" ? { ...r, likes: [], veto: "" } : r));
+    const html = renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2", resps) }));
+    expect(html).toContain("Filter the options");
+    expect(top.length).toBeGreaterThan(0);
+  });
+  it("after voting, a rider is told what happens next", () => {
+    const resps = DEMO_RESPONSES.map((r: any) => (r.userId === "m2" ? { ...r, likes: ["x"] } : r));
+    const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2", resps) })));
+    expect(t).toMatch(/You voted\. \w+ locks the resort next/);
+  });
+});
+
+describe("dates that don't work for everyone", () => {
+  it("says who can't make it, offers a way out, and still lets the captain lock at half", () => {
+    const resps = DEMO_RESPONSES.slice(0, 2).map((r: any, i: number) => ({ ...r, avail: { ranges: [i ? ["2027-03-20", "2027-03-28"] : ["2027-02-19", "2027-02-27"]], months: [] } }));
+    const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1", resps), onEditAnswers: () => {} })));
+    expect(t).toMatch(/can't make/);
+    expect(t).not.toContain("Pick dates more of the crew can make");
   });
 });

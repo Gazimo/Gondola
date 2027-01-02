@@ -5,7 +5,8 @@ export type Kind = Booking["kind"];
 export const KINDS: Kind[] = ["flight", "lodging", "car", "pass", "other"];
 export const LABEL: Record<Kind, string> = { flight: "Flight", lodging: "Lodging", car: "Car", pass: "Ski pass", other: "Other" };
 export const PLURAL: Record<Kind, string> = { flight: "Flights", lodging: "Lodging", car: "Cars", pass: "Ski passes", other: "Other items" };
-export const ICON: Record<Kind, string> = { flight: "✈️", lodging: "🏠", car: "🚗", pass: "🎿", other: "🧾" };
+/** Icon names for each kind of booking (see components/Icon). */
+export const ICON: Record<Kind, string> = { flight: "flight", lodging: "lodging", car: "car", pass: "pass", other: "other" };
 /** Each rider needs their own; the rest is one for the crew. */
 export const PER_RIDER: Kind[] = ["flight", "pass"];
 export const CHECKLIST: Kind[] = ["flight", "lodging", "car", "pass"];
@@ -49,7 +50,7 @@ export function bookingExpenses(bookings: Booking[], ids: string[]): (Expense & 
   return bookings
     .filter((b) => live(b) && b.status === "booked" && b.by && b.price && b.price > 0)
     .map((b) => ({
-      id: "bk:" + b.id, what: `${ICON[b.kind]} ${b.title}`, amount: b.price!, cur: b.cur || "EUR", paidBy: b.by!,
+      id: "bk:" + b.id, what: b.title, amount: b.price!, cur: b.cur || "EUR", paidBy: b.by!,
       split: b.for && b.for.length ? b.for.filter((i) => ids.includes(i)) : ids, createdAt: "", kind: "expense" as const, fromBooking: true as const,
     }))
     .filter((x) => x.split.length > 0);

@@ -1,3 +1,5 @@
+import HeroPeaks from "./HeroPeaks";
+import Icon from "./Icon";
 import Link from "next/link";
 import { byId, weekLabel } from "@/lib/engine";
 
@@ -9,29 +11,33 @@ export default function JoinPreview({ code, p, join }: { code: string; p: Previe
   const next = `/login?next=${encodeURIComponent(`/join/${code}`)}`;
   const resort: any = p?.locked ? byId(p.locked) : null;
   const nights = Number(p?.nights) > 0 ? Number(p?.nights) : 4;
-  const shown = (p?.members || []).slice(0, 6), more = (p?.members.length || 0) - shown.length;
-  const rows: [string, string, string?][] = [
-    ["Where", resort ? resort.label : "Picked from everyone's answers", resort ? resort.countryName : "Gondola ranks 215 Alpine resorts for the crew"],
-    ["When", p?.week ? weekLabel(p.week, nights) : "Everyone marks when they're free"],
-    ["Who", shown.length ? `${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}` : "You'd be the first", shown.length ? `${p!.members.length} ${p!.members.length === 1 ? "rider" : "riders"} so far` : undefined],
+  const crew = p?.members || [];
+  const shown = crew.slice(0, 6), more = crew.length - shown.length;
+  const facts: [string, string, string, string?][] = [
+    ["peak", "Where", resort ? resort.label : "Picked by the whole crew", resort ? resort.countryName : "Gondola ranks 215 Alpine resorts on everyone's answers"],
+    ["dates", "When", p?.week ? weekLabel(p.week, nights) : "The dates most of you can make", p?.week ? `${nights} nights` : "Everyone marks when they're free"],
+    ["users", "Who", shown.length ? `${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}` : "You'd be the first in", shown.length ? `${crew.length} ${crew.length === 1 ? "rider" : "riders"} so far` : undefined],
   ];
+  const steps: [string, string, string][] = resort
+    ? [["lock", "It's locked", `${resort.label}${p?.week ? `, ${weekLabel(p.week, nights)}` : ""}`], ["sparkles", "1 minute", "Your budget, your level and your player card"], ["plane", "Book your flight", "Mark it, so everyone sees what's left"]]
+    : [["sparkles", "2 minutes", "When you're free, your budget, your level"], ["vote", "Vote", "Gondola ranks the resorts for the whole crew, and you like or veto"], ["lock", `${p?.captain || "The captain"} locks it`, "Then everyone books their flight"]];
+  const cta = join ? <form action={join}><button className="btn big" type="submit">Join the trip</button></form> : <Link className="btn big" href={next}>Join the trip</Link>;
   return (
-    <div className="wrap join">
-      <Link className="brand" href="/">Gon<span>dola</span></Link>
-      <div className="jp">
-        <span className="jp-k">{p?.captain ? `${p.captain} invited you` : "You're invited"}</span>
-        <section className="ovw tcard" aria-label="Trip summary">
-          <div className="ovw-h"><h1>{p?.name || "A ski trip"}</h1></div>
-          <dl className="ovw-f">{rows.map(([k, v, sub]) => <div key={k}><dt>{k}</dt><dd>{v}{sub && <small>{sub}</small>}</dd></div>)}</dl>
-        </section>
-        <ol className="jp-steps">
-          {resort ? <><li><b>It&apos;s locked:</b> {resort.label}{p?.week ? `, ${weekLabel(p.week, nights)}` : ""}</li><li><b>1 minute:</b> your budget, your level and your player card</li><li><b>Then book your flight</b> and mark it, so everyone sees what&apos;s left</li></> : <>
-            <li><b>2 minutes:</b> when you&apos;re free, your budget, your level</li>
-            <li><b>Gondola ranks</b> the resorts for the whole crew, and you vote</li>
-            <li><b>{p?.captain || "The captain"} locks it,</b> and everyone books</li>
-          </>}
-        </ol>
-        {join ? <form action={join}><button className="btn" type="submit">Join the trip</button></form> : <Link className="btn" href={next}>Join the trip</Link>}
+    <div className="join2">
+      <div className="j2-art" aria-hidden><HeroPeaks /></div>
+      <div className="j2-wrap">
+        <Link className="brand" href="/">Gon<span>dola</span></Link>
+        <div className="j2-main">
+          <div className="j2-l">
+            <span className="jp-k">{p?.captain ? `${p.captain} invited you` : "You're invited"}</span>
+            <h1>{p?.name || "A ski trip with the crew"}</h1>
+            {shown.length > 0 && <div className="j2-avs">{shown.map((n, i) => <i key={i}>{(n || "?")[0]}</i>)}<span>{shown.length === 1 ? `${shown[0]} is in` : `${crew.length} riders are in`}</span></div>}
+            <ul className="j2-facts">{facts.map(([i, k, v, sub]) => <li key={k}><span className="j2-i"><Icon name={i} size={20} /></span><span><small>{k}</small><b>{v}</b>{sub && <em>{sub}</em>}</span></li>)}</ul>
+            {cta}
+            {!join && <p className="hint">Free. Sign in with Google or your email, no password.</p>}
+          </div>
+          <ol className="j2-steps">{steps.map(([i, t, d], n) => <li key={t}><span className="j2-n">{n + 1}</span><span className="j2-i"><Icon name={i} size={20} /></span><span><b>{t}</b><span>{d}</span></span></li>)}</ol>
+        </div>
       </div>
     </div>
   );

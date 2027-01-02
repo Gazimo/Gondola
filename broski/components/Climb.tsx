@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import SkiLayer, { type Run } from "./Skiers";
 
 // Skiers down the faces of the drawn mountains (in the drawing's 400 × 176 coordinates).
@@ -44,7 +45,7 @@ export default function Climb({ step, reached, open, onGo }: { step: number; rea
             <li key={s} className={done ? "done" : now ? "now" : ""} style={{ left: `${p.x}%`, top: `${p.y}%` }}>
               <button type="button" disabled={!open(i)} aria-current={now ? "step" : undefined} onClick={() => onGo(i)}
                 aria-label={`Step ${i} of 4, ${s}${done ? ", done" : now ? ", you are here" : !open(i) ? ", not yet" : ""}`}>
-                <span className="st">{done ? "✓" : i}</span><span className="lb">{s}</span>
+                <span className="st">{done ? <Icon name="check" size={12} /> : i}</span><span className="lb">{s}</span>
               </button>
             </li>
           );

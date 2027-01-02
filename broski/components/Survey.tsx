@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AirportPicker } from "./AirportPicker";
 import { WindowPicker, AvailPicker } from "./DatePicker";
@@ -17,7 +18,7 @@ function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onCha
           <label className="opt" key={String(o.v)}>
             <input type={multi ? "checkbox" : "radio"} checked={on}
               onChange={() => onChange(multi ? (on ? value.filter((x: any) => x !== o.v) : [...value, o.v]) : o.v)} />
-            <span>{o.e ? <i className="e">{o.e}</i> : null}{o.l}</span>
+            <span>{o.e ? <i className="e"><Icon name={o.e} size={18} /></i> : null}{o.l}</span>
           </label>
         );
       })}
@@ -68,9 +69,9 @@ function PastTrips({ store }: { store: TripStore }) {
     <div className="q"><label htmlFor="f-past">Where have you skied before?</label>
       <input id="f-past" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a resort, e.g. Ischgl or Val Thorens" autoComplete="off" />
       {hits.length > 0 && <div className="opts">{hits.map((r: any) => (
-        <button key={r.id} type="button" className="btn ghost small" onClick={() => { toggle(r.id); setQ(""); }}>{(history[r.id] || []).includes(me) ? "✓ " : "+ "}{r.label}</button>
+        <button key={r.id} type="button" className="btn ghost small" onClick={() => { toggle(r.id); setQ(""); }}><Icon name={(history[r.id] || []).includes(me) ? "check" : "sparkles"} size={14} /> {r.label}</button>
       ))}</div>}
-      {mine.length > 0 && <div className="chips">{mine.map((r: any) => <button key={r.id} type="button" className="chip" onClick={() => toggle(r.id)} aria-label={`Remove ${r.label}`}>{r.label} ✕</button>)}</div>}
+      {mine.length > 0 && <div className="chips">{mine.map((r: any) => <button key={r.id} type="button" className="chip" onClick={() => toggle(r.id)} aria-label={`Remove ${r.label}`}>{r.label} <Icon name="x" size={14} /></button>)}</div>}
     </div>
   );
 }
@@ -122,7 +123,7 @@ function PrioSliders({ value, onChange }: { value: Record<string, number>; onCha
         const fx = PRIO_FX[p.k]?.r || [];
         return (
           <div className="pr2" key={p.k}>
-            <label htmlFor={"pr-" + p.k}><i aria-hidden>{fx[Math.min(v - 1, fx.length - 1)] || ""}</i><b>{p.l}</b>{p.h && <small>{p.h}</small>}</label>
+            <label htmlFor={"pr-" + p.k}><i aria-hidden className={`pr2-i l${v}`}>{fx[0] ? <Icon name={fx[0]} size={18} /> : null}</i><b>{p.l}</b>{p.h && <small>{p.h}</small>}</label>
             <input id={"pr-" + p.k} type="range" min={1} max={5} step={1} value={v} aria-valuetext={LEVEL[v - 1]} onChange={(e) => onChange({ ...value, [p.k]: +e.target.value })} />
             <span className={`pr2-v l${v}`}>{LEVEL[v - 1]}</span>
           </div>
@@ -161,7 +162,7 @@ function Tiles({ list, value, onChange, multi, max }: { list: any[]; value: any;
         return (
           <button type="button" key={String(o.v)} className={"tile" + (on ? " on" : "")} aria-pressed={on} disabled={!!full}
             onClick={() => onChange(multi ? (on ? value.filter((x: any) => x !== o.v) : [...value, o.v]) : o.v)}>
-            {o.e && <i>{o.e}</i>}<span>{o.l}</span>
+            {o.e && <i><Icon name={o.e} size={26} /></i>}<span>{o.l}</span>
           </button>
         );
       })}
@@ -287,7 +288,7 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
         </div>
 
         <div className="row">
-          <button className="btn" type="submit" disabled={!!mine && !dirty}>{mine ? (dirty ? "Update my answers" : "Saved ✓") : "Save my answers"}</button>
+          <button className="btn" type="submit" disabled={!!mine && !dirty}>{mine ? (dirty ? "Update my answers" : "Saved") : "Save my answers"}</button>
           <span className="hint">{status}</span>
         </div>
       </form>

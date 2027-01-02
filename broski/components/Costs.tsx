@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { useEffect, useMemo, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
@@ -47,7 +48,7 @@ export default function Costs({ store }: { store: TripStore }) {
   return (
     <section className="sec" data-private>
       <div className="panel">
-        <h3>💸 Expense log</h3>
+        <h3><Icon name="wallet" /> Expense log</h3>
         <form className="xform" onSubmit={add}>
           <input className="field" placeholder="What (e.g. Fuel)" value={f.what} onChange={(e) => setF({ ...f, what: e.target.value })} maxLength={80} />
           <input className="field" type="number" min="0" step="0.01" placeholder="Amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
@@ -71,7 +72,7 @@ export default function Costs({ store }: { store: TripStore }) {
           ))}
           {[...store.expenses].reverse().map((x) => (
             <div className="xrow" key={x.id}>
-              <span>{x.kind === "payment" ? <b className="up">💸 {x.what}</b> : <>{x.what} · paid by {name(x.paidBy)} · {ways(x.split.length)}</>}</span>
+              <span>{x.kind === "payment" ? <b className="up"><Icon name="money" size={14} /> {x.what}</b> : <>{x.what} · paid by {name(x.paidBy)} · {ways(x.split.length)}</>}</span>
               <span className="n">{x.cur !== "EUR" ? `${x.cur} ${x.amount.toFixed(2)} ≈ ` : ""}{money(toEur(x))}</span>
               <button type="button" aria-label={`Delete ${x.what}`} onClick={() => { if (armed === x.id) { setArmed(null); store.deleteExpense(x.id); } else { setArmed(x.id); setTimeout(() => setArmed(null), 3000); } }}>{armed === x.id ? "Delete?" : "×"}</button>
             </div>

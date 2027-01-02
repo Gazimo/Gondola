@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { DEFAULT_HOME } from "@/lib/home";
 import { useMemo, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
@@ -114,7 +115,7 @@ export default function Bookings({ store }: { store: TripStore }) {
 
       {/* 1. Your flight */}
       <div className="panel" id="my-flight">
-        <h3>✈️ Your flight</h3>
+        <h3><Icon name="plane" /> Your flight</h3>
         {myFlight ? (
           <div className="sheet-item">
             <span className="grow"><b>{myFlight.airport ? `${myFlight.airport}${myFlight.land ? `, lands ${when(myFlight.land)}` : ""}` : myFlight.title}</b><small>{[myFlight.takeoff ? `Flies home ${when(myFlight.takeoff)}` : "", myFlight.ref || "", myFlight.by && myFlight.by !== me ? `booked by ${first(myFlight.by)}` : ""].filter(Boolean).join(" · ")}</small></span>
@@ -150,14 +151,14 @@ export default function Bookings({ store }: { store: TripStore }) {
           {flights.map(({ m, b, card }) => (
             <li key={m.id}><span className="av">{(m.name || "?")[0]}</span>
               <span className="grow">{m.name}{m.id === me ? " (you)" : ""}{(() => { const t = b ? [b.airport || card?.airport, (b.land || card?.land) ? `lands ${when(b.land || card?.land)}` : ""].filter(Boolean).join(" · ") : ""; return t ? <small className="hint"> · {t}</small> : null; })()}</span>
-              {b ? <span className="tag ok">✓ Booked</span> : <span className="tag wait">Not yet</span>}</li>
+              {b ? <span className="tag ok"><Icon name="check" size={13} /> Booked</span> : <span className="tag wait">Not yet</span>}</li>
           ))}
         </ul>
       </div>
 
       {/* 3. Lodging, shared */}
       <div className="panel">
-        <h3>🏠 Lodging</h3>
+        <h3><Icon name="house" /> Lodging</h3>
         {shared("lodging").map((b) => <Item key={b.id} b={b} first={first} onRemove={() => remove(b)} />)}
         {!shared("lodging").length && <>
           <p className="hint">Places free for {weekLabel(out, nights)}. Anyone can book and mark it here.</p>
@@ -169,7 +170,7 @@ export default function Bookings({ store }: { store: TripStore }) {
 
       {/* 4. Car and passes */}
       <div className="panel">
-        <h3>🚗 Car and 🎿 ski passes</h3>
+        <h3><Icon name="car" /> Car and ski passes</h3>
         {(["car", "pass"] as Kind[]).map((k) => {
           const items = shared(k);
           const done = members.filter((m) => cov[k][m.id]?.done).length;
@@ -182,7 +183,7 @@ export default function Bookings({ store }: { store: TripStore }) {
         })}
       </div>
 
-      {others.length > 0 && <div className="panel"><h3>🧾 Also</h3>{others.map((b) => <Item key={b.id} b={b} first={first} onRemove={() => remove(b)} />)}</div>}
+      {others.length > 0 && <div className="panel"><h3><Icon name="other" /> Also</h3>{others.map((b) => <Item key={b.id} b={b} first={first} onRemove={() => remove(b)} />)}</div>}
       <button type="button" className="linkback" onClick={() => openSheet("other")}>Add something else</button>
       {!isOwner && mine && (mine.cantGo === lockKey
         ? <button type="button" className="quiet" onClick={() => cant(false)}>You said you can&apos;t make it. I can make it after all</button>
@@ -192,7 +193,7 @@ export default function Bookings({ store }: { store: TripStore }) {
         <div className="sheet-bg" onClick={() => setF(null)}>
           <form className="sheet" onSubmit={add} onClick={(e) => e.stopPropagation()} aria-label={`${LABEL[f.kind]} booking`}>
             <div className="sheet-grab" />
-            <h3>{ICON[f.kind]} {f.kind === "flight" ? "I booked a flight" : f.kind === "other" ? "Something else" : `${LABEL[f.kind]} booked`}</h3>
+            <h3><Icon name={f.kind} /> {f.kind === "flight" ? "I booked a flight" : f.kind === "other" ? "Something else" : `${LABEL[f.kind]} booked`}</h3>
             {(f.kind !== "flight" && f.kind !== "pass") && <input className="field" placeholder={f.kind === "lodging" ? "Name of the place" : f.kind === "car" ? "Rental company" : "What"} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={80} />}
             {f.kind === "flight" && <div className="tgrid">
               <label className="fld"><span>Arrival airport</span>
@@ -207,7 +208,7 @@ export default function Bookings({ store }: { store: TripStore }) {
                 {members.map((m) => {
                   const on = f.for.includes(m.id), had = cov[f.kind]?.[m.id]?.done;
                   return <button type="button" key={m.id} className={"chip" + (on ? " on" : "")} aria-pressed={on}
-                    onClick={() => setF({ ...f, for: on ? f.for.filter((x) => x !== m.id) : [...f.for, m.id] })}>{first(m.id)}{had ? " ✓" : ""}</button>;
+                    onClick={() => setF({ ...f, for: on ? f.for.filter((x) => x !== m.id) : [...f.for, m.id] })}>{first(m.id)}{had ? <> <Icon name="check" size={12} /></> : ""}</button>;
                 })}
               </div>
             )}

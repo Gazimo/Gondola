@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import type { Summary } from "@/lib/summary";
 
 // The trip's summary card. It answers what a rider opens the trip to find out, big and in this order:
@@ -7,10 +8,10 @@ import type { Summary } from "@/lib/summary";
 export default function TripCard({ s, onNext, children, compact, dot }: { s: Summary; onNext?: (to: string) => void; children?: React.ReactNode; compact?: boolean; dot?: boolean }) {
   const open = (f: Summary["where"]) => /^(Not |After |Once )/.test(f.v);
   const rows: [string, string, Summary["where"]][] = [
-    ["🗓️", "Dates", s.when],
-    ["✈️", "Your flight", s.flight],
-    ["🏠", "Where we sleep", s.stay],
-    ["💶", "Your share", s.cost],
+    ["dates", "Dates", s.when],
+    ["plane", "Your flight", s.flight],
+    ["house", "Where we sleep", s.stay],
+    ["money", "Your share", s.cost],
   ];
   return (
     <section className={`ovw tcard${compact ? " compact" : ""}`} aria-label="Trip summary">
@@ -24,7 +25,7 @@ export default function TripCard({ s, onNext, children, compact, dot }: { s: Sum
       <ul className="tc-q">
         {rows.map(([i, k, f]) => (
           <li key={k} className={open(f) ? "open" : ""}>
-            <span className="ic" aria-hidden>{i}</span>
+            <span className="ic" aria-hidden><Icon name={i} size={16} /></span>
             <span className="tx"><span className="k">{k}</span><b>{f.v}</b>{f.sub && <small>{f.sub}</small>}</span>
           </li>
         ))}

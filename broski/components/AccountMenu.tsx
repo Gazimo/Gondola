@@ -40,7 +40,9 @@ export default function AccountMenu({ next, initial, children, face }: { next?: 
   };
   const signOut = async () => {
     if (u.anon && !(await ask({ title: "Sign out?", body: <p>You joined with just a name, so signing out loses your trips on this device unless you add an email first.</p>, yes: "Sign out anyway", danger: true }))) return;
-    await sb.auth.signOut(); location.href = "/";
+    // Sign out on this device even if the server can't be reached, then leave.
+    try { await sb.auth.signOut({ scope: "local" }); } catch {}
+    location.href = "/";
   };
 
   return (<>

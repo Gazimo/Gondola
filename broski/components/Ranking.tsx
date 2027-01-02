@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { DEFAULT_HOME } from "@/lib/home";
 import { useMemo, useState } from "react";
 import { useConfirm } from "./Modal";
@@ -32,7 +33,7 @@ function Row({ x, pos, tags, fans, cons, nameOf, children, dim, top, people }: {
         <div className="row" style={{ gap: "6px 14px" }}><span className="money"><b>{eur(c.total)}</b></span>
           <span className="hint">per person, estimate{c.gateway ? ` · fly to ${c.gateway.code}, ${c.gateway.hours} h drive${c.gateway.flightEst ? "" : ", real recent fare"}` : ""}</span></div>
         <div className="chips">
-          {(tags || []).map((t) => <span key={t} className="chip gem">★ {t}</span>)}
+          {(tags || []).map((t) => <span key={t} className="chip gem"><Icon name="star" size={12} /> {t}</span>)}
           {x.why.filter((w: any) => w.k !== "price").map((w: any) => <span key={w.k} className="chip good">{w.text}</span>)}
           {x.been && <span className="chip">Been there</span>}
           {(cons || []).map((t) => <span key={t} className="chip warn">{t}</span>)}
@@ -63,9 +64,9 @@ function Row({ x, pos, tags, fans, cons, nameOf, children, dim, top, people }: {
 }
 
 
-// One option in the decision, built to be read at a glance: the resort, four facts as icons (cost,
-// dates, who can go, the flight), who gives something up as small icon pills, and the crew's votes as
-// faces. The full sentences stay one tap away, under "What each one gives up".
+// One option in the decision, built to be read at a glance: the resort, four facts with icons (cost,
+// dates, who can go, the flight), who gives something up as small pills, and the crew's votes as faces.
+// A vetoed option stays where it is, dimmed, so the veto can be taken back.
 function OptionCard({ x, wk, nights, stretch, n, home, label, gv, votes, isOwner, canVote, onVote, onLock, lockWhy, picked, face }: {
   x: any; wk: string | null; nights: number; stretch?: any; n: number; home: string; label: string; gv: Give[];
   votes: { likes: string[]; vetoes: string[]; likeNames: string[]; vetoNames: string[] }; isOwner: boolean; canVote: boolean;
@@ -74,41 +75,46 @@ function OptionCard({ x, wk, nights, stretch, n, home, label, gv, votes, isOwner
   const gw = x.c.gateway?.code;
   const fl = useFlights(home, gw, wk || undefined, wk ? addDays(wk, nights) : undefined);
   const cheapest = fl.flights[0];
-  const meVoted = (k: "likes" | "vetoes") => votes[k].includes("me");
+  const mine = (k: "likes" | "vetoes") => votes[k].includes("me");
+  const [pop, setPop] = useState<"" | "like" | "veto">("");
+  const tap = (k: "like" | "veto") => { setPop(k); setTimeout(() => setPop(""), 450); onVote(k); };
   const flight = !gw ? "No airport" : cheapest ? `${gw} from ${eur(cheapest.price)}` : `${gw} · ${x.c.gateway.hours} h`;
+  const vetoedByMe = mine("vetoes");
   return (
-    <li className={`opt3 tight${picked ? " picked" : ""}${votes.vetoes.length ? " vetoed" : ""}`}>
+    <li className={`opt4${picked ? " picked" : ""}${votes.vetoes.length ? " vetoed" : ""}`}>
       <div className="o-top"><span className="rec-k">{label}</span><span className="o-match" title="How well it fits the crew">{x.match}%</span></div>
-      <h3 className="rec-t">{x.r.label}</h3>
+      <h3 className="rec-t">{x.r.label}<small>{x.r.countryName}</small></h3>
       <ul className="o-facts">
-        <li title="Per person, estimate"><span aria-hidden>💶</span><b>{eur(x.c.total)}</b><span className="sr-only"> per person, estimate</span></li>
-        <li title="Dates"><span aria-hidden>🗓️</span>{wk ? weekLabel(wk, nights) : "No dates yet"}</li>
-        {stretch && <li title="Who can go" className={stretch.count < n ? "warn" : ""}><span aria-hidden>👥</span>{stretch.count}/{n}<span className="sr-only"> ({stretch.count} of {n} can go)</span></li>}
-        <li title={gw ? `Fly to ${gw}, ${x.c.gateway?.hours} h drive` : ""}><span aria-hidden>✈️</span>{fl.loading ? gw : flight}</li>
+        <li title="Per person, estimate"><Icon name="money" size={15} /><b>{eur(x.c.total)}</b><span className="sr-only"> per person, estimate</span></li>
+        <li title="Dates"><Icon name="dates" size={15} />{wk ? weekLabel(wk, nights) : "No dates yet"}</li>
+        {stretch && <li title="Who can go" className={stretch.count < n ? "warn" : ""}><Icon name="users" size={15} />{stretch.count}/{n}<span className="sr-only"> ({stretch.count} of {n} can go)</span></li>}
+        <li title={gw ? `Fly to ${gw}, ${x.c.gateway?.hours} h drive` : ""}><Icon name="plane" size={15} />{fl.loading ? gw : flight}</li>
       </ul>
-      {gv.length ? (
-        <details className="o-gives">
-          <summary>{gv.map((g, i) => <span key={i} className="gpill" title={g.text}><span aria-hidden>{g.icon}</span>{g.who}</span>)}<span className="sr-only">Who gives something up: {gv.map((g) => g.text).join(". ")}</span></summary>
-          <ul>{gv.map((g, i) => <li key={i}><span aria-hidden>{g.icon}</span> {g.text}</li>)}</ul>
-        </details>
-      ) : <p className="o-ok"><span aria-hidden>✅</span> No one gives anything up</p>}
+      <div className="o-mid">
+        {gv.length ? (
+          <details className="o-gives">
+            <summary>{gv.map((g, i) => <span key={i} className="gpill" title={g.text}><Icon name={g.icon} size={13} />{g.who}</span>)}<span className="sr-only">Who gives something up: {gv.map((g) => g.text).join(". ")}</span></summary>
+            <ul>{gv.map((g, i) => <li key={i}><Icon name={g.icon} size={13} /> {g.text}</li>)}</ul>
+          </details>
+        ) : <p className="o-ok"><Icon name="ok" size={15} /> No one gives anything up</p>}
+        {votes.vetoes.length > 0 && <p className="o-veto"><Icon name="veto" size={14} /> Vetoed by {votes.vetoNames.join(", ")}{vetoedByMe && canVote ? <> · <button type="button" className="linklike" onClick={() => tap("veto")}>Undo</button></> : null}</p>}
+      </div>
       <div className="o-act">
         <div className="o-votes" aria-label={`${votes.likes.length} likes, ${votes.vetoes.length} vetoes`}>
-          {votes.likes.length > 0 && <span className="vg"><span aria-hidden>👍</span>{votes.likes.map((id) => <span key={id}>{face(id)}</span>)}<span className="sr-only">Liked by {votes.likeNames.join(", ")}</span></span>}
-          {votes.vetoes.length > 0 && <span className="vg bad"><span aria-hidden>👎</span>{votes.vetoes.map((id) => <span key={id}>{face(id)}</span>)}<span className="sr-only">Vetoed by {votes.vetoNames.join(", ")}</span></span>}
+          {votes.likes.length > 0 && <span className="vg"><Icon name="like" size={14} />{votes.likes.map((id) => <span key={id}>{face(id)}</span>)}<span className="sr-only">Liked by {votes.likeNames.join(", ")}</span></span>}
         </div>
         {canVote && <>
-          <button type="button" className={`vbtn icon${meVoted("likes") ? " on" : ""}`} aria-pressed={meVoted("likes")} aria-label="Like" title="Like" onClick={() => onVote("like")}>👍<span className="sr-only">Like</span></button>
-          <button type="button" className={`vbtn icon veto${meVoted("vetoes") ? " on" : ""}`} aria-pressed={meVoted("vetoes")} aria-label="Veto" title="Veto" onClick={() => onVote("veto")}>👎<span className="sr-only">Veto</span></button>
+          <button type="button" className={`vbtn2${mine("likes") ? " on" : ""}${pop === "like" ? " pop" : ""}`} aria-pressed={mine("likes")} title="Like" onClick={() => tap("like")}><Icon name="like" size={18} /><span className="sr-only">Like</span></button>
+          <button type="button" className={`vbtn2 veto${vetoedByMe ? " on" : ""}${pop === "veto" ? " pop" : ""}`} aria-pressed={vetoedByMe} title={vetoedByMe ? "Take back your veto" : "Veto"} onClick={() => tap("veto")}><Icon name="veto" size={18} /><span className="sr-only">Veto</span></button>
         </>}
-        {isOwner && <button className="btn small" type="button" disabled={!!lockWhy} onClick={onLock}>🔒 Lock</button>}
       </div>
+      {isOwner && <button className="btn small o-lock" type="button" disabled={!!lockWhy} onClick={onLock}><Icon name="lock" size={15} /> Lock</button>}
       {isOwner && lockWhy && <p className="hint warn-t">{lockWhy}</p>}
     </li>
   );
 }
 
-export default function Ranking({ store, bare }: { store: TripStore; bare?: boolean }) {
+export default function Ranking({ store, bare, onEditAnswers }: { store: TripStore; bare?: boolean; onEditAnswers?: () => void }) {
   const d = store.trip.details;
   const me = store.members.find((m) => m.id === store.meId);
   const isOwner = me?.role === "owner";
@@ -118,6 +124,10 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
   const [showAll, setShowAll] = useState(false);
   const [browse, setBrowse] = useState(false);
   const [more, setMore] = useState(false);
+  // Filters to narrow the options: a country, everyone's budget, a short transfer.
+  const [country, setCountry] = useState("");
+  const [fitBudget, setFitBudget] = useState(false);
+  const [shortHop, setShortHop] = useState(false);
   const [selId, setSelId] = useState<string | null>(null);
   const [selWeek, setSelWeek] = useState<string | null>(null);
   const guessWeek = useMemo(() => pickWeek(groupParams(store.responses, d)) || undefined, [store.responses, d]);
@@ -192,7 +202,7 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
         </div>
       )}
       <ol className="rank">
-        <Row x={locked} pos="🔒" tags={tags[locked.r.id]} fans={fans[locked.r.id] || []} people={people} cons={g.n ? cons(locked) : undefined} nameOf={nameOf} top />
+        <Row x={locked} pos={<Icon name="lock" size={16} />} tags={tags[locked.r.id]} fans={fans[locked.r.id] || []} people={people} cons={g.n ? cons(locked) : undefined} nameOf={nameOf} top />
       </ol>
       <div className="row">
         {isOwner ? <>
@@ -205,24 +215,34 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
     </section>
   );
 
-  // The decision: Gondola's top 3 for the best week, the same for everyone. The crew likes or vetoes;
-  // the captain locks one. Dates that fewer than a majority can make can't be locked.
+  // The decision: Gondola's ranking for the best dates, the same for everyone. The crew likes or vetoes
+  // (a veto stays in place, dimmed, and can be taken back); the captain locks one. Dates fewer than half
+  // the crew can make can't be locked; dates that leave someone out ask first.
   const home = d.home || DEFAULT_HOME;
   const vetoed = (x: any) => votes(x.r.id).vetoes.length > 0;
-  // Six options for everyone to weigh, six more a tap away; vetoed ones drop to the end.
+  const budgets = store.responses.map((r) => +r.budget || 0).filter((b) => b > 0);
+  const minBudget = budgets.length ? Math.min(...budgets) : 0;
+  const countries = [...new Set(rows.slice(0, 60).map((x: any) => x.r.countryName).filter(Boolean))].sort() as string[];
+  const pool = rows.filter((x: any) => (!country || x.r.countryName === country) && (!fitBudget || !minBudget || x.c.total <= minBudget) && (!shortHop || (x.c.gateway && x.c.gateway.hours <= 2)));
   const shownN = more ? 12 : 6;
-  const topN = [...rows.filter((x: any) => !vetoed(x)), ...rows.filter(vetoed)].slice(0, shownN);
+  const topN = pool.slice(0, shownN);
   const custom = selId ? rows.find((x: any) => x.r.id === selId) : null;
   const options = custom && !topN.includes(custom) ? [custom, ...topN.slice(0, shownN - 1)] : topN;
   const wk = selWeek || (browse && d.week) || when[0]?.from || week || null;
   const stretch = when.find((s: any) => s.from === wk);
   const lockWhy = !store.responses.length ? "Answer the survey first, so Gondola has something to rank."
-    : stretch && stretch.count * 2 <= g.n ? `Only ${stretch.count} of ${g.n} can go on these dates. Pick dates more of the crew can make.` : "";
+    : stretch && stretch.count * 2 < g.n ? `Only ${stretch.count} of ${g.n} can go on these dates. Pick dates more of the crew can make.` : "";
+  const voted = voters(store.responses);
   const lockIt = async (x: any) => {
     const v = votes(x.r.id);
     const notYet = store.members.filter((m) => answered.has(m.id) && !voted.has(m.id) && m.id !== store.meId).map((m) => m.name.split(" ")[0]);
-    if (!v.vetoes.length && notYet.length && !(await ask({ title: `Lock ${x.r.label} now?`, body: <p>{notYet.join(", ")} {notYet.length === 1 ? "hasn't" : "haven't"} voted yet. You can lock now, or wait for their vote.</p>, yes: "Lock it now" }))) return;
-    if (v.vetoes.length && !(await ask({ title: `Lock ${x.r.label} anyway?`, body: <p>{v.vetoes.map(nameOf).join(", ")} vetoed it. Everyone sees the lock right away and can say if they can&apos;t make it.</p>, yes: "Lock it anyway" }))) return;
+    const out = stretch ? store.responses.filter((r) => !stretch.who.includes(r.userId)).map((r) => (r.userId === store.meId ? "you" : people(r.userId).split(" ")[0])) : [];
+    const notes = [
+      out.length ? `${out.join(", ")} can't make these dates.` : "",
+      v.vetoes.length ? `${v.vetoes.map(nameOf).join(", ")} vetoed it.` : "",
+      notYet.length ? `${notYet.join(", ")} ${notYet.length === 1 ? "hasn't" : "haven't"} voted yet.` : "",
+    ].filter(Boolean);
+    if (notes.length && !(await ask({ title: `Lock ${x.r.label} anyway?`, body: <>{notes.map((t) => <p key={t}>{t}</p>)}<p>Everyone sees the lock right away and can say if they can&apos;t make it.</p></>, yes: "Lock it" }))) return;
     await save({ stage: "locked", locked: x.r.id, week: wk || undefined, nights });
     setBrowse(false);
     track("resort_locked", { crew: store.members.length, answered: g.n, rank: rows.indexOf(x) + 1, rec: x === rows[0], vetoed: v.vetoes.length > 0 });
@@ -230,54 +250,83 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
     fetch("/api/notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ trip: store.trip.id, kind: "locked" }) }).catch(() => {});
   };
   const alts = rows.slice(0, showAll ? 40 : 8);
-  const voted = voters(store.responses);
   const notVoted = store.members.filter((m) => answered.has(m.id) && !voted.has(m.id));
   const diff = splits(store.responses, nameOf, g);
   // Everyone votes, the captain too: the lock is the captain's, the vote is the crew's.
   const canVote = !!mine;
+  const iCantMake = !!stretch && !!mine && !stretch.who.includes(store.meId || "");
+  const cantMake = stretch ? store.responses.filter((r) => !stretch.who.includes(r.userId)) : [];
+  const noDates = store.responses.length > 1 && !when.length;
 
   return (
     <section className="sec">
       {dialog}
       {missing.length > 0 && store.responses.length > 0 && <p className="hint">Waiting on {missing.map((m) => m.name.split(" ")[0]).join(", ")} to answer. The options update as answers come in.</p>}
       {!mine && <p className="hint">Answer the survey to vote on these.</p>}
+      {mine && voted.has(store.meId || "") && (
+        <div className="panel nextup" role="status">
+          <span className="j2-i"><Icon name="ok" size={20} /></span>
+          <div><b>{isOwner ? (notVoted.length ? `You voted. Waiting on ${notVoted.map((m) => m.name.split(" ")[0]).join(", ")}` : "Everyone voted. Lock the one you're going with") : `You voted. ${owner} locks the resort next`}</b>
+            <span className="hint">{isOwner ? "You can lock any time; Gondola tells you who's left out." : "You'll see it here, and get an email, once it's locked. You can still change your vote."}</span></div>
+        </div>
+      )}
+      {(noDates || cantMake.length > 0) && (
+        <div className="panel datefix">
+          <span className="j2-i"><Icon name="dates" size={20} /></span>
+          <div className="grow"><b>{noDates ? "No dates work for everyone together yet" : `${cantMake.map((r) => (r.userId === store.meId ? "You" : people(r.userId).split(" ")[0])).join(", ")} can't make ${stretch ? stretchLabel(stretch) : "these dates"}`}</b>
+            <span className="hint">{noDates ? "Widen the dates you marked, or pick the stretch most of you can make." : isOwner ? "Try other dates below, ask them to widen their dates, or lock anyway." : "Try other dates below, or widen the dates you marked."}</span>
+            <div className="row">
+              {(iCantMake || noDates) && onEditAnswers && <button className="btn small" type="button" onClick={onEditAnswers}>Change my dates</button>}
+              {when.length > 1 && <button className="btn ghost small" type="button" onClick={() => document.getElementById("other-dates")?.setAttribute("open", "")}>See other dates</button>}
+            </div>
+          </div>
+        </div>
+      )}
       {store.responses.length > 1 && (
         <div className="panel differ">
           <h3>Where you differ</h3>
-          {diff.length ? <ul className="dchips">{diff.map((x) => <li key={x.text} title={x.text}><span aria-hidden>{x.icon}</span>{x.short}<span className="sr-only">. {x.text}</span></li>)}</ul>
-            : <p className="o-ok"><span aria-hidden>✅</span> You agree on budget, dates, level and what matters</p>}
+          {diff.length ? <ul className="dchips">{diff.map((x) => <li key={x.text} title={x.text}><span aria-hidden><Icon name={x.icon} size={15} /></span>{x.short}<span className="sr-only">. {x.text}</span></li>)}</ul>
+            : <p className="o-ok"><Icon name="ok" size={15} /> You agree on budget, dates, level and what matters</p>}
         </div>
       )}
-      {answered.size > 0 && <div className={`votecount${notVoted.length ? "" : " done"}`} role="status">
-        <span aria-hidden>🗳️</span><b>{voted.size}/{answered.size} voted</b>
-        <span className="vdots">{store.members.filter((m) => answered.has(m.id)).map((m) => <span key={m.id} className={voted.has(m.id) ? "in" : ""}>{face(m.id)}</span>)}</span>
-        {notVoted.length > 0 && <span className="sr-only"> · waiting on {notVoted.map((m) => (m.id === store.meId ? "you" : m.name.split(" ")[0])).join(", ")}</span>}
-      </div>}
+      <div className="pick-bar">
+        {answered.size > 0 && <div className={`votecount${notVoted.length ? "" : " done"}`} role="status">
+          <Icon name="vote" size={16} /><b>{voted.size}/{answered.size} voted</b>
+          <span className="vdots">{store.members.filter((m) => answered.has(m.id)).map((m) => <span key={m.id} className={voted.has(m.id) ? "in" : ""}>{face(m.id)}</span>)}</span>
+          {notVoted.length > 0 && <span className="sr-only"> · waiting on {notVoted.map((m) => (m.id === store.meId ? "you" : m.name.split(" ")[0])).join(", ")}</span>}
+        </div>}
+        <div className="filters" role="group" aria-label="Filter the options">
+          <label className="fsel"><Icon name="filter" size={14} /><select value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country"><option value="">All countries</option>{countries.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+          {minBudget > 0 && <button type="button" className={`fchip${fitBudget ? " on" : ""}`} aria-pressed={fitBudget} onClick={() => setFitBudget(!fitBudget)}><Icon name="wallet" size={14} /> In everyone&apos;s budget</button>}
+          <button type="button" className={`fchip${shortHop ? " on" : ""}`} aria-pressed={shortHop} onClick={() => setShortHop(!shortHop)}><Icon name="car" size={14} /> Transfer under 2 h</button>
+          {(country || fitBudget || shortHop) && <button type="button" className="linklike" onClick={() => { setCountry(""); setFitBudget(false); setShortHop(false); }}>Clear</button>}
+        </div>
+      </div>
       {browse && locked && <div className="row"><span className="hint">Changing the pick. {locked.r.label} stays locked until you lock another.</span><button className="btn ghost small" type="button" onClick={() => setBrowse(false)}>Keep {locked.r.label}</button></div>}
-      {!options.length ? <div className="panel"><p className="hint">No resorts to show yet.</p></div> : (
-        <ol className="opts3">
+      {!options.length ? <div className="panel"><p className="hint">{rows.length ? "No resort matches these filters. Clear one to see more." : "No resorts to show yet."}</p></div> : (
+        <ol className="opts4">
           {options.map((x: any, i: number) => (
             <OptionCard key={x.r.id} x={x} wk={wk} nights={nights} stretch={stretch} n={g.n} home={home}
-              label={x === custom ? "Your choice" : i === 0 && x === rows[0] ? "Gondola's pick" : `Option ${i + 1}`}
+              label={x === custom ? "Your choice" : x === rows[0] ? "Gondola's pick" : `Option ${rows.indexOf(x) + 1}`}
               gv={gv(x, stretch)} votes={{ likes: votes(x.r.id).likes.map((id) => (id === store.meId ? "me" : id)), vetoes: votes(x.r.id).vetoes.map((id) => (id === store.meId ? "me" : id)), likeNames: votes(x.r.id).likes.map(nameOf), vetoNames: votes(x.r.id).vetoes.map(nameOf) }} face={(id) => face(id === "me" ? store.meId! : id)}
               isOwner={isOwner} canVote={canVote} onVote={(k) => vote(x.r.id, k)} onLock={() => lockIt(x)} lockWhy={lockWhy} picked={locked === x} />
           ))}
         </ol>
       )}
-      {rows.length > 6 && <button className="btn ghost small" type="button" onClick={() => setMore(!more)}>{more ? "Show fewer options" : "Show 6 more options"}</button>}
+      {pool.length > 6 && <button className="btn ghost small" type="button" onClick={() => setMore(!more)}>{more ? "Show fewer options" : "Show 6 more options"}</button>}
       {voteMsg && <p className="hint" role="alert">{voteMsg}</p>}
 
-      {when.length > 1 && <details className="panel alt" open={!!lockWhy && when.length > 1}><summary>Other dates</summary>
+      {when.length > 1 && <details className="panel alt" id="other-dates" open={!!lockWhy && when.length > 1}><summary>Other dates</summary>
         <ul className="pick-l">{when.map((s: any) => (
           <li key={s.from}><button type="button" aria-pressed={wk === s.from} onClick={() => setSelWeek(s.from)}>
-            <span className="grow"><b>{stretchLabel(s)}</b><span className="hint">{s.count} of {g.n} can go</span></span>{wk === s.from && <span className="pick-ok">✓</span>}</button></li>
+            <span className="grow"><b>{stretchLabel(s)}</b><span className="hint">{s.count} of {g.n} can go</span></span>{wk === s.from && <span className="pick-ok"><Icon name="check" size={14} /></span>}</button></li>
         ))}</ul>
       </details>}
 
       {isOwner && <details className="panel alt"><summary>Pick another resort</summary>
         <ul className="pick-l">{alts.map((x: any, i: number) => (
           <li key={x.r.id} className={vetoed(x) ? "vetoed" : ""}><button type="button" aria-pressed={custom === x} onClick={() => setSelId(x.r.id)}>
-            <span className="pick-n">{i + 1}</span><span className="grow"><b>{x.r.label}</b><span className="hint">{eur(x.c.total)} · {x.r.countryName}</span></span><span className="pick-m">{x.match}%</span>{custom === x && <span className="pick-ok">✓</span>}</button></li>
+            <span className="pick-n">{i + 1}</span><span className="grow"><b>{x.r.label}</b><span className="hint">{eur(x.c.total)} · {x.r.countryName}</span></span><span className="pick-m">{x.match}%</span>{custom === x && <span className="pick-ok"><Icon name="check" size={14} /></span>}</button></li>
         ))}</ul>
         <button className="quiet" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : "Show the top 40"}</button>
       </details>}

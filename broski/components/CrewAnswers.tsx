@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { SKILL, RIDE, LODGING, eur, dayLabel, monthLabel } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
 import type { Answers } from "@/lib/types";
@@ -17,7 +18,7 @@ export function freeLabel(a: Answers): string {
   if (!parts.length) return "Not marked";
   return parts.length > 2 ? `${parts.slice(0, 2).join(" · ")} +${parts.length - 2}` : parts.join(" · ");
 }
-const LODGE_ICON: Record<string, string> = { apt: "🏠", hotel: "🧖", both: "♨️" };
+const LODGE_ICON: Record<string, string> = { apt: "house", hotel: "hotel", both: "bath" };
 
 // Everyone's answers in one read-only table: only what the captain decides on.
 export default function CrewAnswers({ store }: { store: TripStore }) {
@@ -41,8 +42,8 @@ export default function CrewAnswers({ store }: { store: TripStore }) {
                   <td>{freeLabel(a)}</td>
                   <td>{a.nights}</td>
                   <td>{eur(a.budget)}</td>
-                  <td>{SKILL.find((s: any) => s.v === +a.skill)?.l || "?"} {RIDE.find((x: any) => x.v === a.ride)?.e || ""}</td>
-                  <td aria-label={lodging.map((l) => LODGING.find((x: any) => x.v === l)?.l).filter(Boolean).join(", ")}>{lodging.map((l) => LODGE_ICON[l] || "").join(" ")}</td>
+                  <td>{SKILL.find((s: any) => s.v === +a.skill)?.l || "?"} {RIDE.find((x: any) => x.v === a.ride)?.e ? <Icon name={RIDE.find((x: any) => x.v === a.ride).e} size={14} /> : null}</td>
+                  <td aria-label={lodging.map((l) => LODGING.find((x: any) => x.v === l)?.l).filter(Boolean).join(", ")}>{lodging.map((l) => LODGE_ICON[l] ? <Icon key={l} name={LODGE_ICON[l]} size={15} /> : null)}</td>
                 </tr>
               );
             })}</tbody>

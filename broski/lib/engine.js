@@ -20,21 +20,16 @@ export const PRIO = [
   { k: "travel", l: "Short transfer", h: "Drive time from the airport" },
   { k: "groomed", l: "Lots of blue & red runs", h: "Km of blue and red runs" },
 ];
-// Emoji for each priority slider: r is the face at each level 1..5, p is what bursts out when you move it.
+// The icon for each priority slider.
 export const PRIO_FX = {
-  price: { r: ["🪙", "💶", "💸", "💸", "🤑"], p: ["💸", "🪙"] },
-  size: { r: ["🗺️"], p: ["🗺️", "🚡", "⛷️"] },
-  snow: { r: ["🌤️", "🌨️", "❄️", "❄️", "☃️"], p: ["❄️", "❄️", "❄️", "🌨️"] },
-  apres: { r: ["🍺", "🍺", "🍻", "🍻", "🥳"], p: ["🍻", "🎶", "🦌"] },
-  offpiste: { r: ["🌲"], p: ["🌲", "💨", "🏔️"] },
-  travel: { r: ["✈️"], p: ["✈️", "🧳", "🚐"] },
-  groomed: { r: ["🎿"], p: ["🟦", "🟥", "🎿"] },
+  price: { r: ["coins"], p: [] }, size: { r: ["map"], p: [] }, snow: { r: ["snow"], p: [] }, apres: { r: ["beer"], p: [] },
+  offpiste: { r: ["trees"], p: [] }, travel: { r: ["plane"], p: [] }, groomed: { r: ["route"], p: [] },
 };
-export const SKILL = [{ v: 1, l: "Beginner", e: "🐣" }, { v: 2, l: "Intermediate", e: "🙂" }, { v: 3, l: "Advanced", e: "😎" }, { v: 4, l: "Expert", e: "💀" }];
-export const RIDE = [{ v: "ski", l: "Ski", e: "🎿" }, { v: "board", l: "Snowboard", e: "🏂" }];
-export const GEAR = [{ v: "own", l: "I bring my own gear", e: "🎒" }, { v: "rent", l: "I'll rent", e: "🏪" }];
-export const LODGING = [{ v: "apt", l: "Apartment: own room, kitchen", e: "🏠" }, { v: "hotel", l: "Hotel with spa", e: "🧖" }, { v: "both", l: "Apartment with a sauna or spa access", e: "🏠♨️" }];
-export const NOVELTY = [{ v: "new", l: "Somewhere new", e: "✨" }, { v: "any", l: "Don't mind", e: "🤷" }, { v: "fav", l: "Back to a favourite", e: "❤️" }];
+export const SKILL = [{ v: 1, l: "Beginner", e: "l1" }, { v: 2, l: "Intermediate", e: "l2" }, { v: 3, l: "Advanced", e: "l3" }, { v: 4, l: "Expert", e: "l4" }];
+export const RIDE = [{ v: "ski", l: "Ski", e: "ski" }, { v: "board", l: "Snowboard", e: "board" }];
+export const GEAR = [{ v: "own", l: "I bring my own gear", e: "backpack" }, { v: "rent", l: "I'll rent", e: "store" }];
+export const LODGING = [{ v: "apt", l: "Apartment: own room, kitchen", e: "house" }, { v: "hotel", l: "Hotel with spa", e: "hotel" }, { v: "both", l: "Apartment with a sauna or spa access", e: "bath" }];
+export const NOVELTY = [{ v: "new", l: "Somewhere new", e: "sparkles" }, { v: "any", l: "Don't mind", e: "dice" }, { v: "fav", l: "Back to a favourite", e: "heart" }];
 export const SHORTLIST_SIZE = 8;
 
 /* ---------- Weeks ---------- */

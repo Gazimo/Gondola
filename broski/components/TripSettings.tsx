@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
@@ -30,8 +31,8 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
   const open = stillOpen(d.bookings || [], store.members);
   const waitSurvey = store.members.filter((m) => !answered.has(m.id));
   const pending = stage < 3 ? waitSurvey : [];
-  const text = stage < 3 ? `Ski trip "${store.trip.name}": answer the 2-minute survey so we can pick a resort 🏂 ${inviteUrl}`
-    : `Ski trip "${store.trip.name}" is locked in! Check flights and lodging 🎿 ${inviteUrl}`;
+  const text = stage < 3 ? `Ski trip "${store.trip.name}": answer the 2-minute survey so we can pick a resort: ${inviteUrl}`
+    : `Ski trip "${store.trip.name}" is locked in! Check flights and lodging: ${inviteUrl}`;
 
   let say = "", act: [string, () => void] | null = null;
   if (!store.loaded) { say = "Loading the trip…"; }
@@ -48,7 +49,7 @@ export function Journey({ store, inviteUrl, go }: { store: TripStore; inviteUrl:
 
   return (
     <div className="journey">
-      <ol className="steps4" style={{ gridTemplateColumns: `repeat(${STEPS.length},1fr)` }}>{STEPS.map((s, i) => <li key={s} className={i < stage ? "done" : i === stage ? "now" : ""}><i>{i < stage ? "✓" : i + 1}</i>{s}</li>)}</ol>
+      <ol className="steps4" style={{ gridTemplateColumns: `repeat(${STEPS.length},1fr)` }}>{STEPS.map((s, i) => <li key={s} className={i < stage ? "done" : i === stage ? "now" : ""}><i>{i < stage ? <Icon name="check" size={12} /> : i + 1}</i>{s}</li>)}</ol>
       <div className="next">
         <div><b>{say}</b>{store.live && pending.length > 0 && stage > 0 && <div className="hint">Waiting on {pending.map((m) => m.name).join(", ")}</div>}{stage >= 3 && ts.stage !== "after" && open.length > 0 && <div className="hint">Still open: {open.join(" · ")}</div>}</div>
         <div className="row">
@@ -91,7 +92,7 @@ export default function TripMenu({ store, inline }: { store: TripStore; inline?:
                   {ren?.id === m.id ? <form className="row" onSubmit={(e) => { e.preventDefault(); act(() => store.renameMember(m.id, ren.v), "Renamed."); setRen(null); }}>
                       <input className="field" value={ren.v} maxLength={40} onChange={(e) => setRen({ id: m.id, v: e.target.value })} aria-label={`New name for ${m.name}`} autoFocus />
                       <button type="submit" disabled={!ren.v.trim()}>Save</button></form>
-                    : <span>{m.name}{m.role === "owner" ? <> <span className="cap-chip">🧢 C</span></> : ""}{m.id === store.meId ? " · you" : ""}</span>}
+                    : <span>{m.name}{m.role === "owner" ? <> <span className="cap-chip"><Icon name="crown" size={12} /> C</span></> : ""}{m.id === store.meId ? " · you" : ""}</span>}
                   <button type="button" aria-label={`Rename ${m.name}`} onClick={() => setRen({ id: m.id, v: m.name })}>Rename</button>
                   {m.id !== store.meId ? <button type="button" aria-label={`Make ${m.name} captain`} onClick={async () => { if (await ask({ title: `Make ${m.name} the captain?`, body: <p>They pick the resort and run the trip from now on, and you become a rider.</p>, yes: "Make captain" })) act(() => store.handCaptain(m.id), `${m.name} is the captain now.`); }}>Make captain</button> : null}
                   {m.id !== store.meId ? <button type="button" aria-label={`Remove ${m.name}`} onClick={async () => { if (await ask({ title: `Remove ${m.name} from the trip?`, body: <p>Their survey answers go too.</p>, yes: "Remove", danger: true })) act(() => store.removeMember(m.id), `${m.name} removed.`); }}>Remove</button> : null}
@@ -107,7 +108,7 @@ export default function TripMenu({ store, inline }: { store: TripStore; inline?:
   if (inline) return <div className="col tripset"><b>This trip</b>{body}</div>;
   return (
     <details className="menu" ref={ref}>
-      <summary aria-label="Trip settings">⚙︎<span className="mname">Trip</span></summary>
+      <summary aria-label="Trip settings"><Icon name="settings" /><span className="mname">Trip</span></summary>
       <div className="pop">{body}</div>
     </details>
   );

@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { CrewCarousel } from "./Crew";
 import { useEffect, useMemo, useState } from "react";
 import { byId, eur, groupParams, tripCost } from "@/lib/engine";
@@ -62,9 +63,9 @@ export default function TripSummary({ store, go, shareText, shareUrl }: { store:
 
   const Line = ({ icon, title, text, ok, act, onClick }: { icon: string; title: string; text: string; ok?: boolean; act?: string; onClick?: () => void }) => (
     <li className={`sumrow${ok ? " ok" : ""}`}>
-      <span className="sumi" aria-hidden="true">{icon}</span>
+      <span className="sumi" aria-hidden="true"><Icon name={icon} size={18} /></span>
       <div><b>{title}</b><span>{text}</span></div>
-      {ok ? <span className="sumok" aria-label="Done">✓</span> : act && onClick ? <button type="button" className="btn ghost small" onClick={onClick}>{act}</button> : null}
+      {ok ? <span className="sumok" aria-label="Done"><Icon name="check" size={14} /></span> : act && onClick ? <button type="button" className="btn ghost small" onClick={onClick}>{act}</button> : null}
     </li>
   );
 
@@ -74,8 +75,8 @@ export default function TripSummary({ store, go, shareText, shareUrl }: { store:
         onMakeCard={store.live && !store.responses.some((r) => r.userId === store.meId) ? () => go("survey") : undefined} /></div>
       <ul className="sumlist">
         {CHECKLIST.map((k) => { const x = row(k); return <Line key={k} icon={ICON[k]} title={k === "pass" ? "Ski passes" : k === "flight" ? "Flights" : LABEL[k]} text={x.text} ok={x.ok} act="Mark" onClick={() => go("book")} />; })}
-        <Line icon="💶" title="Money" text={moneyText} act="Costs" onClick={() => go("costs")} />
-        <Line icon="❄️" title="Snow" text={snowText} act="Snow" onClick={() => go("snow")} />
+        <Line icon="money" title="Money" text={moneyText} act="Costs" onClick={() => go("costs")} />
+        <Line icon="snow" title="Snow" text={snowText} act="Snow" onClick={() => go("snow")} />
       </ul>
       <button type="button" className="btn" onClick={share}>{copied ? "Invite link copied. Paste it in the group chat" : "Share the trip"}</button>
     </section>

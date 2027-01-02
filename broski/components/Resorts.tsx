@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { useMemo, useState } from "react";
 import { RESORTS, RESORT_DATA } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
@@ -49,7 +50,7 @@ export default function Resorts({ store }: { store: TripStore }) {
         <tbody>
           {list.slice(0, 120).map((r: any) => (
             <tr key={r.id} style={r.id === d.locked ? { background: "color-mix(in srgb,var(--accent) 8%,transparent)" } : undefined}>
-              <td><b>{r.id === d.locked ? "🔒 " : ""}{r.website ? <a href={r.website} target="_blank" rel="noopener noreferrer">{r.label}</a> : r.label}</b>
+              <td><b>{r.id === d.locked ? <><Icon name="lock" size={14} /> </> : ""}{r.website ? <a href={r.website} target="_blank" rel="noopener noreferrer">{r.label}</a> : r.label}</b>
                 <div className="src">{r.countryName}{r.region ? ` · ${r.region}` : ""}</div></td>
               <td className="n">{Math.round(r.km.total)}</td>
               <td className="n">{Math.round(r.km.easy + r.km.inter)}</td>

@@ -1,4 +1,5 @@
 "use client";
+import Icon from "./Icon";
 import { useEffect, useMemo, useState } from "react";
 import { byId, groupParams, rankResorts, RESORTS } from "@/lib/engine";
 import type { TripStore } from "@/lib/useTrip";
@@ -9,7 +10,8 @@ type Day = { t: string; snow: number; hi: number; lo: number; code: number | nul
 type Spot = { id: string; el: number; depth: number | null; temp: number | null; code?: number | null; today?: string | null; days: Day[] };
 
 // WMO weather codes to a small picture.
-const sky = (c: number | null | undefined) => c == null ? "" : c >= 71 && c <= 86 ? "❄️" : c >= 95 ? "⛈️" : c >= 51 ? "🌧️" : c >= 45 ? "🌫️" : c === 3 ? "☁️" : c >= 1 ? "⛅" : "☀️";
+const skyName = (c: number | null | undefined) => c == null ? "" : c >= 71 && c <= 86 ? "snow" : c >= 95 ? "storm" : c >= 51 ? "rain" : c >= 45 ? "fog" : c === 3 ? "cloud" : c >= 1 ? "partly" : "sun";
+const sky = (c: number | null | undefined) => { const n = skyName(c); return n ? <Icon name={n} size={18} /> : null; };
 const sum = (ds: Day[]) => Math.round(ds.reduce((a, d) => a + (d.snow || 0), 0));
 const MAX = 6, MAX_ADDED = 3;
 
@@ -75,7 +77,7 @@ export default function Snow({ store }: { store: TripStore }) {
             <div className={`srow${isOpen ? " open" : ""}`} key={sp.id}>
               <button type="button" className="srow-h" aria-expanded={isOpen} aria-controls={`sr-${sp.id}`} onClick={() => toggle(sp.id)}>
                 <span className="srow-top">
-                  <b>{sp.id === locked ? "🔒 " : ""}{label(sp.id)}</b>
+                  <b>{sp.id === locked ? <><Icon name="lock" size={14} /> </> : ""}{label(sp.id)}</b>
                   <span className={`cond ${c.tone}`}>{sky(sp.code)} {c.label}</span>
                 </span>
                 <span className="srow-mid">
