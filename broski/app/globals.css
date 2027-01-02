@@ -1712,7 +1712,7 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .tile.on i{animation:pick .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pick{0%{transform:scale(.8)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.ic,.tile,.opt4{animation:none!important;transition:none!important}.tile::after,.opt4::after{display:none}}
-.flightgrid{grid-template-columns:1fr 1fr!important}
+.flightgrid{grid-template-columns:1fr!important}
 .flightgrid .fld:first-child{grid-column:1/-1}
 .flightgrid input[type=datetime-local]{min-width:0;width:100%}
 .chip.pick{display:inline-flex;align-items:center;gap:4px}
