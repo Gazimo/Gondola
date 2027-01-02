@@ -3,10 +3,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import { Face } from "./Crew";
+import { CurrencyPicker } from "@/lib/currency";
+import { useConfirm } from "./Modal";
 
-const GOOGLE = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
-// Email sign-in links wait for a custom mail sender (the built-in one sends only a few an hour).
-const EMAIL = process.env.NEXT_PUBLIC_EMAIL_SIGNIN === "1" || !GOOGLE;
 
 export type U = { name: string; email?: string; anon: boolean };
 
@@ -17,6 +16,7 @@ export default function AccountMenu({ next, initial, children, face }: { next?: 
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
   const ref = useRef<HTMLDetailsElement>(null);
+  const [dialog, ask] = useConfirm();
   useEffect(() => {
     if (!sb) { setU(null); return; }
     sb.auth.getUser().then(({ data }) => {
@@ -38,16 +38,12 @@ export default function AccountMenu({ next, initial, children, face }: { next?: 
     const { error } = await sb.auth.updateUser({ email }, { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(location.pathname)}` });
     setMsg(error ? (/rate|limit/i.test(error.message) ? "Too many emails right now. Try again later." : error.message) : `Check ${email} and tap the link. Then sign in with it on any device.`);
   };
-  const linkGoogle = async () => {
-    const { error } = await sb.auth.linkIdentity({ provider: "google", options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(location.pathname)}` } });
-    if (error) setMsg(/already|exists|linked/i.test(error.message) ? "That Google account already has its own Gondola sign-in. Sign out and continue with Google instead." : error.message);
-  };
   const signOut = async () => {
-    if (u.anon && !confirm(`You joined with just a name, so signing out loses your trips on this device unless you ${EMAIL ? "add an email" : "keep them with Google"} first. Sign out anyway?`)) return;
+    if (u.anon && !(await ask({ title: "Sign out?", body: <p>You joined with just a name, so signing out loses your trips on this device unless you add an email first.</p>, yes: "Sign out anyway", danger: true }))) return;
     await sb.auth.signOut(); location.href = "/";
   };
 
-  return (
+  return (<>
     <details className="menu" ref={ref}>
       <summary aria-label={children ? "Your account and trip settings" : "Your account"}><Face src={face} name={u.name} /><span className="mname">{u.name}</span></summary>
       <div className="pop">
@@ -55,17 +51,18 @@ export default function AccountMenu({ next, initial, children, face }: { next?: 
         <Link className="mrow" href="/trips">Your trips</Link>
         <Link className="mrow" href="/new">New trip</Link>
         {children}
-        {u.anon && GOOGLE && <button className="btn small" type="button" onClick={linkGoogle}>Keep my trips with Google</button>}
-        {u.anon && EMAIL && (
-          <form className="col" onSubmit={addEmail}>
-            <label className="fld"><span>{GOOGLE ? "Or use your email" : "Use Gondola on your other devices"}</span>
+        <CurrencyPicker />
+        {u.anon && (
+          <form className="col anonkeep" onSubmit={addEmail}>
+            <label className="fld"><span>Your trips are saved on this device only. Add your email to keep them.</span>
               <input className="field" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-            <button className={GOOGLE ? "btn ghost small" : "btn small"} type="submit" disabled={!email}>Send me a sign-in link</button>
+            <button className="btn ghost small" type="submit" disabled={!email}>Send me a sign-in link</button>
           </form>
         )}
         <button className="mrow" type="button" onClick={signOut}>Sign out</button>
         {msg && <div className="hint" role="status">{msg}</div>}
       </div>
     </details>
-  );
+    {dialog}
+  </>);
 }

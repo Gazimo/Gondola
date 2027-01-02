@@ -9,8 +9,7 @@ import { track } from "@/lib/track";
 const started = (method: string) => { try { localStorage.setItem("gondola-signin", method); } catch {} track("sign_in_started", { method }); };
 
 const GOOGLE = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
-// Email sign-in links wait for a custom mail sender (the built-in one sends only a few an hour).
-const EMAIL = process.env.NEXT_PUBLIC_EMAIL_SIGNIN === "1" || !GOOGLE;
+// Sign in with Google or an email link. Name-only sign-in is gone (Jan 2): it kept trips on one device only.
 
 function Login() {
   const raw = useSearchParams().get("next") || "/";
@@ -24,22 +23,12 @@ function Login() {
   const redirectTo = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
   const meta = name.trim() ? { full_name: name.trim().slice(0, 40) } : undefined;
 
-  const quick = async () => {
-    if (!sb) return;
-    if (!name.trim()) return;
-    setState("busy"); setErr(""); started("name");
-    const { error } = await sb.auth.signInAnonymously({ options: { data: meta } });
-    if (error) { setState("idle"); setErr(EMAIL ? "Quick join is switched off on this deployment. Use the email link instead." : "Quick join is switched off right now. Try Continue with Google."); return; }
-    try { localStorage.removeItem("gondola-signin"); } catch {}
-    track("sign_in_completed", { method: "name" });
-    router.replace(next); router.refresh();
-  };
   const magic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sb || !/^\S+@\S+\.\S+$/.test(email)) return;
     setState("busy"); setErr(""); started("email");
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(), data: meta } });
-    if (error) { setState("idle"); setErr(/rate|limit/i.test(error.message) ? "Too many emails for now. Try again in a while, or use quick join." : "Couldn't send the link to that address. Try quick join instead."); return; }
+    if (error) { setState("idle"); setErr(/rate|limit/i.test(error.message) ? `Too many sign-in emails right now. Try again in a while${GOOGLE ? ", or continue with Google" : ""}.` : "Couldn't send the link to that address. Check it and try again."); return; }
     setState("sent");
   };
   const google = () => { started("google"); return sb?.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } }); };
@@ -55,24 +44,17 @@ function Login() {
             <>
               {GOOGLE && <>
                 <button className="btn gbtn" type="button" onClick={google}><span aria-hidden>G</span> Continue with Google</button>
-                <div className="or"><span>or just your name, on this device</span></div>
+                <div className="or"><span>or with your email</span></div>
               </>}
-              <form className="sec" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); quick(); }}>
+              <form className="sec" style={{ gap: 12 }} onSubmit={magic}>
                 <label className="fld"><span>What does your crew call you?</span>
-                  <input className="field" autoFocus autoComplete="nickname" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Max" /></label>
-                <button className="btn" type="submit" disabled={state === "busy" || !name.trim()}>{state === "busy" ? "One sec…" : next.startsWith("/join/") ? "Join the trip" : "Continue"}</button>
+                  <input className="field" autoComplete="nickname" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Max" /></label>
+                <label className="fld"><span>Email</span>
+                  <input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
+                <button className={GOOGLE ? "btn ghost" : "btn"} type="submit" disabled={state === "busy" || !email || !name.trim()}>{state === "busy" ? "Sending…" : "Email me a sign-in link"}</button>
                 {err && <p className="hint" role="alert" style={{ color: "var(--red)", margin: 0 }}>{err}</p>}
               </form>
               <p className="hint" style={{ margin: 0 }}>By continuing you agree that your trip data is shared with your crew. <Link href="/privacy">Privacy</Link></p>
-              {EMAIL && <details className="more">
-                <summary>Use Gondola on more than one device? Sign in with email</summary>
-                <form className="sec" style={{ gap: 10, marginTop: 10 }} onSubmit={magic}>
-                  <label className="fld"><span>Email</span>
-                    <input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-                  <button className="btn ghost" type="submit" disabled={state === "busy" || !email}>Email me a sign-in link</button>
-                  <p className="hint" style={{ margin: 0 }}>Open the link on this same device. The first email may be titled &quot;Confirm your signup&quot;.</p>
-                </form>
-              </details>}
             </>
           )}
       </div>

@@ -58,7 +58,7 @@ describe("screens", () => {
   });
   it("the captain sees the crew's likes and makes the call", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1") })));
-    expect(t).toMatch(/Liked by/);
+    expect(t).toMatch(/👍 Leo/);
     expect(t).toContain("Lock it");
   });
   it("the price shows once, not again as a chip", () => {
@@ -83,7 +83,7 @@ describe("screens", () => {
 import TripSummary from "../components/TripSummary";
 describe("last step summary", () => {
   it("shows the crew, each booking line, money, snow and the anthem", () => {
-    const t = text(renderToStaticMarkup(createElement(TripSummary, { store: store({ locked: "serfaus-fiss-ladis-at", week: DEMO_RESPONSES[0].avail.ranges[0][0] }), go: () => {}, shareText: "x" })));
+    const t = text(renderToStaticMarkup(createElement(TripSummary, { store: store({ locked: "serfaus-fiss-ladis-at", week: DEMO_RESPONSES[0].avail.ranges[0][0] }), go: () => {}, shareText: "x", shareUrl: "https://x/join/abc" })));
     expect(t).toContain("Flights"); expect(t).toContain("Lodging"); expect(t).toContain("Ski passes");
     expect(t).toContain("Money"); expect(t).toContain("Snow"); expect(t).not.toContain("Anthem");
     expect(t).toMatch(/1 of 3 booked|2 of 3 booked/);

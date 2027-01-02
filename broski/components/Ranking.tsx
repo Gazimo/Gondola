@@ -1,5 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useConfirm } from "./Modal";
+import { useFlights, addDays } from "@/lib/useFlights";
+import { tripNights } from "@/lib/stage";
+import { logEvent } from "@/lib/events";
 import { eur, groupParams, rankResorts, withMatch, standouts, riderTops, pickWeek, weekLabel, stretchLabel, clean, fareFor } from "@/lib/engine";
 import CrewAnswers, { Initial } from "./CrewAnswers";
 import type { TripStore } from "@/lib/useTrip";
@@ -56,12 +60,48 @@ function Row({ x, pos, tags, fans, cons, nameOf, children, dim, top, people }: {
   );
 }
 
+
+// One option in the decision: a resort and a week, with who can go, what it costs, the real fares for
+// those dates, whose limits it breaks, and the crew's likes and vetoes.
+function OptionCard({ x, wk, nights, stretch, n, home, label, cons, votes, nameOf, isOwner, canVote, onVote, onLock, lockWhy, picked }: {
+  x: any; wk: string | null; nights: number; stretch?: any; n: number; home: string; label: string; cons: string[];
+  votes: { likes: string[]; vetoes: string[] }; nameOf: (id: string) => string; isOwner: boolean; canVote: boolean;
+  onVote: (kind: "like" | "veto") => void; onLock: () => void; lockWhy: string; picked?: boolean;
+}) {
+  const gw = x.c.gateway?.code;
+  const fl = useFlights(home, gw, wk || undefined, wk ? addDays(wk, nights) : undefined);
+  const cheapest = fl.flights[0];
+  const meVoted = (k: "likes" | "vetoes") => votes[k].includes("you") ;
+  return (
+    <li className={`opt3${picked ? " picked" : ""}${votes.vetoes.length ? " vetoed" : ""}`}>
+      <span className="rec-k">{label}</span>
+      <h3 className="rec-t">{x.r.label}</h3>
+      <p className="rec-w">{wk ? weekLabel(wk, nights) : "Dates not set yet"}{stretch ? ` · ${stretch.count} of ${n} can go` : ""}</p>
+      <ul className="rec-f">
+        <li><b>{eur(x.c.total)}</b> per person, estimate · {x.match}% match</li>
+        {gw && wk && <li>{fl.loading ? `Checking flights to ${gw}…` : cheapest ? <>Flights to {gw} for these dates from <b>{eur(cheapest.price)}</b>{cheapest.stops === 0 ? ", direct" : ""}</> : fl.live ? `No fares seen yet to ${gw} for these dates` : `Fly to ${gw}, ${x.c.gateway.hours} h drive`}</li>}
+        <li className={cons.length ? "warn" : "good"}>{cons.length ? cons.join(" · ") : "Fits everyone's budget and level"}</li>
+        {(votes.likes.length > 0 || votes.vetoes.length > 0) && <li>{[votes.likes.length ? `👍 ${votes.likes.join(", ")}` : "", votes.vetoes.length ? `👎 Vetoed by ${votes.vetoes.join(", ")}` : ""].filter(Boolean).join(" · ")}</li>}
+      </ul>
+      <div className="opt3-a">
+        {canVote && <>
+          <button type="button" className={`vbtn${meVoted("likes") ? " on" : ""}`} aria-pressed={meVoted("likes")} onClick={() => onVote("like")}>👍 Like</button>
+          <button type="button" className={`vbtn veto${meVoted("vetoes") ? " on" : ""}`} aria-pressed={meVoted("vetoes")} onClick={() => onVote("veto")}>👎 Veto</button>
+        </>}
+        {isOwner && <button className="btn" type="button" disabled={!!lockWhy} onClick={onLock}>Lock it</button>}
+      </div>
+      {isOwner && lockWhy && <p className="hint warn-t">{lockWhy}</p>}
+    </li>
+  );
+}
+
 export default function Ranking({ store, bare }: { store: TripStore; bare?: boolean }) {
   const d = store.trip.details;
   const me = store.members.find((m) => m.id === store.meId);
   const isOwner = me?.role === "owner";
-  const owner = store.members.find((m) => m.role === "owner")?.name || "The captain";
+  const owner = (store.members.find((m) => m.role === "owner")?.name || "The captain").split(" ")[0];
   const nameOf = (id: string) => (id === store.meId ? "you" : store.members.find((m) => m.id === id)?.name || "Someone");
+  const [dialog, ask] = useConfirm();
   const [showAll, setShowAll] = useState(false);
   const [browse, setBrowse] = useState(false);
   const [selId, setSelId] = useState<string | null>(null);
@@ -80,36 +120,23 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
       else { if (likes.length >= 3) { setVoteMsg("You can like up to 3 resorts. Remove one first."); return; } likes.push(id); if (veto === id) veto = ""; }
     } else { veto = veto === id ? "" : id; likes = likes.filter((x) => x !== id); }
     setVoteMsg("");
-    try { await store.saveAnswers(clean({ ...mine, likes, veto })); track(kind === "like" ? "vote_up" : "veto_used"); }
-    catch { setVoteMsg("Couldn't save your vote. Try again."); }
+    try {
+      await store.saveAnswers(clean({ ...mine, likes, veto }));
+      track(kind === "like" ? "vote_up" : "veto_used");
+      if (kind === "veto" && veto) logEvent(store, "veto", { resort: id });
+    } catch { setVoteMsg("Couldn't save your vote. Try again."); }
   };
   const votes = (id: string) => ({
     likes: store.responses.filter((r) => (r.likes || []).includes(id)).map((r) => r.userId),
     vetoes: store.responses.filter((r) => r.veto === id).map((r) => r.userId),
   });
-  const Votes = ({ id }: { id: string }) => {
-    const v = votes(id), iLike = v.likes.includes(store.meId || ""), iVeto = v.vetoes.includes(store.meId || "");
-    const canVote = !isOwner && !!mine;
-    if (!canVote && !v.likes.length && !v.vetoes.length) return null;
-    return (
-      <div className="votes">
-        {canVote ? <>
-          <button type="button" className={`vbtn${iLike ? " on" : ""}`} aria-pressed={iLike} onClick={() => vote(id, "like")}>👍 {v.likes.length || ""}<span className="sr-only"> Like</span></button>
-          <button type="button" className={`vbtn veto${iVeto ? " on" : ""}`} aria-pressed={iVeto} onClick={() => vote(id, "veto")}>👎 {v.vetoes.length || ""}<span className="sr-only"> Veto</span></button>
-        </> : <>
-          {v.likes.length > 0 && <span className="vcount">👍 {v.likes.length}</span>}
-          {v.vetoes.length > 0 && <span className="vcount veto">👎 {v.vetoes.length}</span>}
-        </>}
-        {(v.likes.length > 0 || v.vetoes.length > 0) && <span className="hint vwho">{[v.likes.length ? `Liked by ${v.likes.map((x) => nameOf(x)).join(", ")}` : "", v.vetoes.length ? `Vetoed by ${v.vetoes.map((x) => nameOf(x)).join(", ")}` : ""].filter(Boolean).join(" · ")}</span>}
-      </div>
-    );
-  };
   const { g, rows, tags, fans } = useMemo(() => {
     const g = groupParams(store.responses, d);
     const rows = withMatch(rankResorts(g, d));
     return { g, rows, tags: standouts(rows), fans: store.responses.length > 1 ? riderTops(store.responses, d) : {} };
   }, [store.responses, d, fares.ver]); // eslint-disable-line
   const save = (patch: any) => store.updateDetails((x) => ({ ...x, ...patch }));
+  const nights = tripNights(store.responses, d);
   const week = d.week || pickWeek(g);
   const when = (g.when || []).slice(0, 3);
   const answered = new Set(store.responses.map((r) => r.userId));
@@ -118,82 +145,111 @@ export default function Ranking({ store, bare }: { store: TripStore; bare?: bool
   // Each rider's own limits, checked against a resort: over their budget, or few runs at their level.
   const cons = (x: any) => store.responses.flatMap((r) => {
     const out: string[] = [], n = nameOf(r.userId), t = x.r.km.total || 1;
-    if (r.budget && r.budget < x.c.total) out.push(`Over ${n}'s budget (${eur(r.budget)})`);
+    const whose = n === "you" ? "your" : `${n}'s`;
+    if (r.budget && r.budget < x.c.total) out.push(`Over ${whose} budget (${eur(r.budget)})`);
     if (+r.skill === 1 && x.r.km.easy / t < 0.2) out.push(`Few easy runs for ${n}`);
     if (+r.skill >= 4 && (x.r.km.adv + x.r.km.free) / t < 0.15) out.push(`Tame for ${n}`);
     return out;
   });
 
   const locked = d.locked ? rows.find((x: any) => x.r.id === d.locked) : null;
-  const list = rows.slice(0, showAll ? 40 : 12);
-  if (locked && !list.includes(locked)) list.unshift(locked);
-  const lock = (id: string) => { save({ stage: "locked", locked: id, week: d.week || week || undefined }); track("resort_locked", { crew: store.members.length, answered: g.n, rank: rows.findIndex((x: any) => x.r.id === id) + 1 }); };
+  const lockKey = `${d.locked}|${d.week || ""}`;
+  const cantGo = store.responses.filter((r) => r.cantGo && r.cantGo === lockKey).map((r) => r.userId);
+  const iCant = !!mine && mine.cantGo === lockKey;
+  const setCant = async (on: boolean) => {
+    if (!mine) return;
+    if (on && !(await ask({ title: `Can't make ${locked?.r.label || "the trip"}?`, body: <p>{owner} sees it right away and decides whether to reopen the decision. Nothing you booked is removed.</p>, yes: "I can't make it" }))) return;
+    const next: any = { ...mine }; if (on) next.cantGo = lockKey; else delete next.cantGo;
+    await store.saveAnswers(clean(next)); track(on ? "cant_make_it" : "can_make_it_again");
+    if (on) logEvent(store, "cantgo", { resort: d.locked });
+  };
+  const reopen = async () => {
+    if (!(await ask({ title: "Reopen the decision?", body: <p>The resort and dates unlock and everyone can vote again. What the crew already marked as booked stays.</p>, yes: "Reopen" }))) return;
+    await save({ stage: "survey", locked: undefined, week: undefined, nights: undefined }); setBrowse(false);
+    track("decision_reopened"); logEvent(store, "reopened", {});
+  };
 
-  // Once the resort is locked, this tab is a short summary; the ranking waits behind a button.
+  // Once the resort is locked, this step is a short summary; the ranking waits behind a button.
   if (locked && !browse) return (
     <section className="sec">
+      {dialog}
       {!bare && <h2>Locked in</h2>}
-      {!bare && <p className="lede">{d.week ? `${weekLabel(d.week, g.nights)} · ` : ""}{isOwner ? "You picked this from the crew's surveys." : `${owner} picked this from the crew's surveys.`} Next: mark what you book in Booked.</p>}
+      {cantGo.length > 0 && (
+        <div className="panel warnbox" role="status">
+          <b>{cantGo.map((id) => (id === store.meId ? "You" : people(id).split(" ")[0])).join(", ")} can&apos;t make it</b>
+          <p className="hint">{isOwner ? "You can reopen the decision and pick again, or keep the trip as it is." : `${owner} decides whether to reopen the decision.`}</p>
+          {isOwner && <div className="row"><button className="btn small" type="button" onClick={reopen}>Reopen the decision</button></div>}
+        </div>
+      )}
       <ol className="rank">
         <Row x={locked} pos="🔒" tags={tags[locked.r.id]} fans={fans[locked.r.id] || []} people={people} cons={g.n ? cons(locked) : undefined} nameOf={nameOf} top />
       </ol>
-      <CrewAnswers store={store} />
       <div className="row">
-        <button className="btn ghost small" type="button" onClick={() => setBrowse(true)}>{isOwner ? "Change the resort or week" : "See the other resorts"}</button>
+        {isOwner ? <>
+          <button className="btn ghost small" type="button" onClick={() => setBrowse(true)}>Change the resort or week</button>
+          <button className="btn ghost small" type="button" onClick={reopen}>Reopen the vote</button>
+        </> : mine && (iCant
+          ? <button className="btn ghost small" type="button" onClick={() => setCant(false)}>I can make it after all</button>
+          : <button className="btn ghost small" type="button" onClick={() => setCant(true)}>I can&apos;t make it</button>)}
       </div>
     </section>
   );
 
-  // Gondola's pick: one resort and one week, worked out from everyone's answers, with one Lock.
-  // Where recent fares are known, a resort with flights found that month comes first.
+  // The decision: Gondola's top 3 for the best week, the same for everyone. The crew likes or vetoes;
+  // the captain locks one. Dates that fewer than a majority can make can't be locked.
   const home = d.home || "TLV";
-  const hasFare = (x: any) => !!x.c.gateway && !x.c.gateway.flightEst;
-  const okRows = rows.filter((x: any) => !votes(x.r.id).vetoes.length);
-  const best = (fares.live && fares.n ? okRows.find(hasFare) : null) || okRows[0] || rows[0];
-  const sel = rows.find((x: any) => x.r.id === (selId || (browse && d.locked) || "")) || best;
+  const vetoed = (x: any) => votes(x.r.id).vetoes.length > 0;
+  const top3 = [...rows.filter((x: any) => !vetoed(x)), ...rows.filter(vetoed)].slice(0, 3);
+  const custom = selId ? rows.find((x: any) => x.r.id === selId) : null;
+  const options = custom && !top3.includes(custom) ? [custom, ...top3.slice(0, 2)] : top3;
   const wk = selWeek || (browse && d.week) || when[0]?.from || week || null;
   const stretch = when.find((s: any) => s.from === wk);
-  const fare = sel?.c.gateway ? fareFor(home, sel.c.gateway.code) : null;
-  const flightLine = !fares.live || !sel?.c.gateway ? "" : fare?.live
-    ? `${fare.direct ? "Direct flights" : fare.direct === false ? "Flights with a stop" : "Flights"} to ${sel.c.gateway.code} seen recently from ${eur(fare.amount)}`
-    : `No recent fares seen to ${sel.c.gateway.code} that month`;
-  const lockIt = () => { if (!sel) return; save({ stage: "locked", locked: sel.r.id, week: wk || undefined }); setBrowse(false); track("resort_locked", { crew: store.members.length, answered: g.n, rank: rows.indexOf(sel) + 1, rec: sel === best }); };
-  const c0 = sel ? cons(sel) : [];
-  const v0 = sel ? votes(sel.r.id) : { likes: [], vetoes: [] };
+  const lockWhy = !store.responses.length ? "Answer the survey first, so Gondola has something to rank."
+    : stretch && stretch.count * 2 <= g.n ? `Only ${stretch.count} of ${g.n} can go on these dates. Pick dates more of the crew can make.` : "";
+  const lockIt = async (x: any) => {
+    const v = votes(x.r.id);
+    if (v.vetoes.length && !(await ask({ title: `Lock ${x.r.label} anyway?`, body: <p>{v.vetoes.map(nameOf).join(", ")} vetoed it. Everyone sees the lock right away and can say if they can&apos;t make it.</p>, yes: "Lock it anyway" }))) return;
+    await save({ stage: "locked", locked: x.r.id, week: wk || undefined, nights });
+    setBrowse(false);
+    track("resort_locked", { crew: store.members.length, answered: g.n, rank: rows.indexOf(x) + 1, rec: x === rows[0], vetoed: v.vetoes.length > 0 });
+    logEvent(store, "locked", { resort: x.r.id, week: wk });
+    fetch("/api/notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ trip: store.trip.id, kind: "locked" }) }).catch(() => {});
+  };
   const alts = rows.slice(0, showAll ? 40 : 8);
+  const canVote = !isOwner && !!mine;
 
   return (
     <section className="sec">
-      {!sel ? <div className="panel"><p className="hint">No resorts to show yet.</p></div> : <div className="panel rec">
-        <span className="rec-k">{browse ? "Change the pick" : sel === best ? "Gondola's pick" : "Your choice"}</span>
-        <h3 className="rec-t">{sel.r.label}</h3>
-        <p className="rec-w">{wk ? weekLabel(wk, g.nights) : "Dates not set yet"}{stretch ? ` · ${stretch.count} of ${g.n} can go` : ""}</p>
-        <ul className="rec-f">
-          <li><b>{eur(sel.c.total)}</b> per person, estimate</li>
-          {flightLine && <li>{flightLine}</li>}
-          <li className={c0.length ? "warn" : "good"}>{c0.length ? c0.join(" · ") : "Fits everyone's budget and level"}</li>
-          {isOwner && (v0.likes.length > 0 || v0.vetoes.length > 0) && <li>{[v0.likes.length ? `Liked by ${v0.likes.map(nameOf).join(", ")}` : "", v0.vetoes.length ? `Vetoed by ${v0.vetoes.map(nameOf).join(", ")}` : ""].filter(Boolean).join(" · ")}</li>}
-        </ul>
-        {isOwner ? <button className="btn" type="button" onClick={lockIt}>{browse ? "Switch to this" : "Lock it"}</button>
-          : <><p className="hint">{owner} locks the trip.</p><Votes id={sel.r.id} /></>}
-        {browse && <button className="quiet" type="button" onClick={() => setBrowse(false)}>Keep {locked?.r.label}</button>}
-        {voteMsg && <p className="hint" role="alert">{voteMsg}</p>}
-      </div>}
+      {dialog}
+      {missing.length > 0 && store.responses.length > 0 && <p className="hint">Waiting on {missing.map((m) => m.name.split(" ")[0]).join(", ")} to answer. The options update as answers come in.</p>}
+      {!isOwner && !mine && <p className="hint">Answer the survey to vote on these.</p>}
+      {browse && locked && <div className="row"><span className="hint">Changing the pick. {locked.r.label} stays locked until you lock another.</span><button className="btn ghost small" type="button" onClick={() => setBrowse(false)}>Keep {locked.r.label}</button></div>}
+      {!options.length ? <div className="panel"><p className="hint">No resorts to show yet.</p></div> : (
+        <ol className="opts3">
+          {options.map((x: any, i: number) => (
+            <OptionCard key={x.r.id} x={x} wk={wk} nights={nights} stretch={stretch} n={g.n} home={home}
+              label={x === custom ? "Your choice" : i === 0 && x === rows[0] ? "Gondola's pick" : `Option ${i + 1}`}
+              cons={cons(x)} votes={{ likes: votes(x.r.id).likes.map(nameOf), vetoes: votes(x.r.id).vetoes.map(nameOf) }} nameOf={nameOf}
+              isOwner={isOwner} canVote={canVote} onVote={(k) => vote(x.r.id, k)} onLock={() => lockIt(x)} lockWhy={lockWhy} picked={locked === x} />
+          ))}
+        </ol>
+      )}
+      {voteMsg && <p className="hint" role="alert">{voteMsg}</p>}
 
-      {when.length > 1 && <details className="panel alt"><summary>Other dates</summary>
+      {when.length > 1 && <details className="panel alt" open={!!lockWhy && when.length > 1}><summary>Other dates</summary>
         <ul className="pick-l">{when.map((s: any) => (
           <li key={s.from}><button type="button" aria-pressed={wk === s.from} onClick={() => setSelWeek(s.from)}>
             <span className="grow"><b>{stretchLabel(s)}</b><span className="hint">{s.count} of {g.n} can go</span></span>{wk === s.from && <span className="pick-ok">✓</span>}</button></li>
         ))}</ul>
       </details>}
 
-      <details className="panel alt"><summary>Other resorts</summary>
+      {isOwner && <details className="panel alt"><summary>Pick another resort</summary>
         <ul className="pick-l">{alts.map((x: any, i: number) => (
-          <li key={x.r.id} className={votes(x.r.id).vetoes.length ? "vetoed" : ""}><button type="button" aria-pressed={sel === x} onClick={() => setSelId(x.r.id)}>
-            <span className="pick-n">{i + 1}</span><span className="grow"><b>{x.r.label}</b><span className="hint">{eur(x.c.total)} · {x.r.countryName}</span></span><span className="pick-m">{x.match}%</span>{sel === x && <span className="pick-ok">✓</span>}</button></li>
+          <li key={x.r.id} className={vetoed(x) ? "vetoed" : ""}><button type="button" aria-pressed={custom === x} onClick={() => setSelId(x.r.id)}>
+            <span className="pick-n">{i + 1}</span><span className="grow"><b>{x.r.label}</b><span className="hint">{eur(x.c.total)} · {x.r.countryName}</span></span><span className="pick-m">{x.match}%</span>{custom === x && <span className="pick-ok">✓</span>}</button></li>
         ))}</ul>
         <button className="quiet" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : "Show the top 40"}</button>
-      </details>
+      </details>}
 
       <CrewAnswers store={store} />
     </section>

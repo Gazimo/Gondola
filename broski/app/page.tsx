@@ -13,7 +13,7 @@ export default async function Home() {
   const user = sb ? (await sb.auth.getUser()).data.user : null;
   let trips: TripRow[] = [];
   if (sb && user) {
-    const full = await sb.from("trips").select("id,name,created_at,details,trip_members(display_name)").order("created_at", { ascending: false });
+    const full = await sb.from("trips").select("id,name,created_at,details,trip_members(user_id,display_name,role),responses(user_id,data)").order("created_at", { ascending: false });
     trips = (full.error ? (await sb.from("trips").select("id,name").order("created_at", { ascending: false })).data : full.data) as TripRow[] || [];
   }
   const start = hasSupabase ? (user ? "/new" : "/login?next=/new") : "/demo";
@@ -32,7 +32,7 @@ export default async function Home() {
           {hasSupabase && <AccountMenu initial={user ? { name: user.user_metadata?.full_name || user.email?.split("@")[0] || "You", email: user.email || undefined, anon: !!(user as any).is_anonymous } : null} />}
         </div>
         <div className="land-copy">
-          {trips.length > 0 && <NextTrip trips={trips} />}
+          {trips.length > 0 && <NextTrip trips={trips} meId={user?.id || null} />}
           <div className="eyebrow">The group ski-trip planner</div>
           <h1>Stop arguing.<br /><span>Start shredding.</span></h1>
           <p className="land-sub">Everyone answers. Gondola finds the resort that works for the whole crew.</p>

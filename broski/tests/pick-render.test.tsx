@@ -10,29 +10,36 @@ const store = (details: any, meId = "m1", responses = DEMO_RESPONSES) => ({
 }) as any;
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
-describe("captain picks the resort", () => {
-  it("the captain gets one pick, resort and week, with one Lock and the rest behind Other", () => {
+describe("the decision: three options for everyone", () => {
+  it("the captain sees three options with who can go, the estimate and a Lock on each", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1", DEMO_RESPONSES.slice(0, 2)) })));
     expect(t).toContain("Gondola's pick");
     expect(t).toMatch(/\d+ of \d+ can go/);
     expect(t).toContain("per person, estimate");
-    expect((t.match(/Lock it/g) || []).length).toBe(1);
-    expect(t).not.toContain("Lock this resort");
-    expect(t).toContain("Other resorts");
-    expect(t).toContain("No survey yet from Sam");
+    expect((t.match(/Lock it/g) || []).length).toBe(3);
+    expect(t).toContain("Pick another resort");
+    expect(t).toContain("Waiting on Sam");
   });
-  it("a rider sees the same pick without a Lock button, and can vote", () => {
+  it("a rider sees the same options without Lock, and can like or veto", () => {
     const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m2") })));
-    expect(t).toContain("Max locks the trip");
     expect(t).not.toContain("Lock it");
+    expect(t).toContain("Like"); expect(t).toContain("Veto");
     expect(t).toMatch(/Over Sam's budget|Fits everyone's budget and level/);
   });
-  it("after the lock the tab is a short summary, with the ranking behind a button", () => {
-    const html = renderToStaticMarkup(createElement(Ranking, { store: store({ locked: "serfaus-fiss-ladis-at", week: DEMO_RESPONSES[0].avail.ranges[0][0] }) }));
-    const t = text(html);
-    expect(t).toContain("Locked in");
-    expect(t).toContain("Next: mark what you book in Booked");
-    expect(t).toContain("Change the resort or week");
-    expect(t).not.toContain("Lock this resort");
+  it("dates that fewer than a majority can make can't be locked", () => {
+    const apart: any = { m2: [["2027-03-06", "2027-03-13"]], m3: [["2027-03-20", "2027-03-27"]] };
+    const solo = DEMO_RESPONSES.map((r) => (apart[r.userId] ? { ...r, avail: { ranges: apart[r.userId], months: [] } } : r)) as any;
+    const t = text(renderToStaticMarkup(createElement(Ranking, { store: store({}, "m1", solo) })));
+    expect(t).toMatch(/Only 1 of 3 can go on these dates/);
+  });
+  it("after the lock it's a short summary; the captain can change or reopen, a rider can say they can't make it", () => {
+    const lock = { locked: "serfaus-fiss-ladis-at", week: DEMO_RESPONSES[0].avail.ranges[0][0] };
+    const cap = text(renderToStaticMarkup(createElement(Ranking, { store: store(lock) })));
+    expect(cap).toContain("Change the resort or week"); expect(cap).toContain("Reopen the vote");
+    const rider = text(renderToStaticMarkup(createElement(Ranking, { store: store(lock, "m2") })));
+    expect(rider).toContain("I can't make it");
+    const key = `${lock.locked}|${lock.week}`;
+    const saidNo = DEMO_RESPONSES.map((r) => (r.userId === "m3" ? { ...r, cantGo: key } : r)) as any;
+    expect(text(renderToStaticMarkup(createElement(Ranking, { store: store(lock, "m1", saidNo) })))).toContain("Sam can't make it");
   });
 });

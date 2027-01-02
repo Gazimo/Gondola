@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AirportPicker } from "./AirportPicker";
 import { WindowPicker, AvailPicker } from "./DatePicker";
-import { RESORTS, PRIO, PRIO_FX, SKILL, RIDE, GEAR, LODGING, NOVELTY, HOME_AIRPORTS, homeAirport, clean, eur, groupParams, rankResorts, tripWeeks, weekLabel, weekStartLabel, hasWindow, windowLabel, windowDays, windowMonths, overlap, stretchLabel, hasAvail } from "@/lib/engine";
+import { RESORTS, PRIO, PRIO_FX, SKILL, RIDE, GEAR, LODGING, NOVELTY, clean, eur, toEur, fromEur, displayCurrency, CUR_SYMBOL, hasWindow, windowLabel, windowDays, windowMonths, overlap, stretchLabel, hasAvail } from "@/lib/engine";
+import { logEvent } from "@/lib/events";
 import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
-import { burst } from "@/lib/burst";
 import type { Answers } from "@/lib/types";
 
 function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onChange: (v: any) => void; multi?: boolean }) {
@@ -25,11 +25,6 @@ function Opts({ list, value, onChange, multi }: { list: any[]; value: any; onCha
   );
 }
 
-function PrioFace({ k, v }: { k: string; v: number }) {
-  const fx = PRIO_FX[k]; if (!fx) return null;
-  const e = fx.r[Math.min(v - 1, fx.r.length - 1)];
-  return <i className="pf" style={{ ["--s" as any]: 0.75 + v * 0.17 }} aria-hidden="true" key={e + v}>{e}</i>;
-}
 
 
 // Where the crew's free dates overlap, with this rider's unsaved answer in.
@@ -116,6 +111,26 @@ function Stepper({ value, onChange, min, max, step, fmt }: { value: number; onCh
     </div>
   );
 }
+// The budget is typed in the rider's own currency (with + and − for quick changes) and kept in euros.
+function Budget({ eurValue, onChange, id }: { eurValue: number; onChange: (eurs: number) => void; id?: string }) {
+  const { cur } = displayCurrency();
+  const sym = (CUR_SYMBOL as Record<string, string>)[cur] || "€";
+  const stepBy = cur === "ILS" ? 500 : 100;
+  const shown = Math.round(fromEur(eurValue) / 10) * 10;
+  const [txt, setTxt] = useState(String(shown));
+  useEffect(() => { setTxt(String(Math.round(fromEur(eurValue) / 10) * 10)); }, [eurValue, cur]);
+  const commit = (v: number) => { const e = Math.min(10000, Math.max(300, Math.round(toEur(v)))); onChange(e); };
+  return (
+    <div className="budget">
+      <button type="button" aria-label="Less" onClick={() => commit(shown - stepBy)}>−</button>
+      <label className="bud-in"><span aria-hidden>{sym.trim()}</span>
+        <input id={id} className="field" type="number" inputMode="numeric" min={0} step={stepBy} value={txt} aria-label={`Budget in ${cur}`}
+          onChange={(e) => setTxt(e.target.value)} onBlur={() => { const v = parseFloat(txt); if (v > 0) commit(v); else setTxt(String(shown)); }}
+          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} /></label>
+      <button type="button" aria-label="More" onClick={() => commit(shown + stepBy)}>+</button>
+    </div>
+  );
+}
 function Tiles({ list, value, onChange, multi, max }: { list: any[]; value: any; onChange: (v: any) => void; multi?: boolean; max?: number }) {
   return (
     <div className="tiles">
@@ -150,7 +165,7 @@ function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }
     ...(!me?.name ? [{ t: "What's your name?", ok: !!a.name.trim(), body: <input className="field big" autoFocus value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="Your name" /> }] : []),
     ...(hasDates ? [{ t: "When are you free?", ok: hasAvail(a.avail), body: <><AvailPicker months={wmonths} allowed={(day) => wdays.has(day)} value={a.avail} onChange={(v) => set("avail", v)} /><Overlap store={store} a={a} /></> }] : []),
     { t: "How many nights?", ok: true, body: <Stepper value={a.nights} min={2} max={10} step={1} fmt={(v) => `${v} nights`} onChange={(v) => set("nights", v)} /> },
-    { t: "Your budget, all in", ok: true, body: <><Stepper value={a.budget} min={1000} max={5000} step={100} fmt={eur} onChange={(v) => set("budget", v)} /><p className="flow-sub">Flights, lodging, pass and food</p></> },
+    { t: "Your budget, all in", ok: true, body: <><Budget eurValue={a.budget} onChange={(v) => set("budget", v)} /><p className="flow-sub">Per person: flights, lodging, pass and food</p></> },
     { t: "Your level", ok: true, body: <Tiles list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /> },
     { t: "Ski or board?", ok: true, body: <><Tiles list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /><div className="flow-gap" /><Tiles list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></> },
     { t: "What matters most?", ok: topPrio.length > 0, body: <><Tiles multi max={3} list={PRIO.map((p: any) => ({ v: p.k, l: p.l, e: PRIO_FX[p.k]?.r.slice(-1)[0] }))} value={topPrio} onChange={setTop} /><p className="flow-sub">Pick up to 3</p></> },
@@ -162,7 +177,7 @@ function SurveyFlow({ store, onBack }: { store: TripStore; onBack?: () => void }
   const s = steps[Math.min(i, steps.length - 1)];
   const finish = async () => {
     setBusy(true); setErr("");
-    try { await store.saveAnswers(clean({ ...a, weeks: [] })); track("survey_saved", { first: true, crew: store.members.length }); }
+    try { await store.saveAnswers(clean({ ...a, weeks: [] })); track("survey_saved", { first: true, crew: store.members.length }); logEvent(store, "answered", {}); }
     catch { setErr("Couldn't save. Try again."); setBusy(false); }
   };
   return (
@@ -194,6 +209,9 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
   useEffect(() => { if (!mine && me?.name) setA((x) => (x.name ? x : { ...x, name: me.name })); }, [mine, me?.name]);
   const [status, setStatus] = useState("");
   const set = (k: keyof Answers, v: any) => setA((x) => ({ ...x, [k]: v }));
+  // The same "pick up to 3" as the first survey: a pick counts 5, the rest 2, so it moves the ranking the same way.
+  const topPrio = PRIO.filter((p: any) => a.prio[p.k] >= 5).map((p: any) => p.k);
+  const setTop = (keys: string[]) => set("prio", Object.fromEntries(PRIO.map((p: any) => [p.k, keys.includes(p.k) ? 5 : 2])));
 
   const dirty = useMemo(() => {
     if (!mine) return true;
@@ -201,20 +219,11 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
     return JSON.stringify(x) !== JSON.stringify(y);
   }, [a, mine]);
 
-  const preview = useMemo(() => {
-    const others = store.responses.filter((r) => r.userId !== store.meId);
-    const base = rankResorts(groupParams(store.responses, details), details);
-    const next = rankResorts(groupParams([...others, clean(a)], details), details);
-    const pos: Record<string, { i: number; score: number }> = {};
-    base.forEach((x: any, i: number) => (pos[x.r.id] = { i, score: x.score }));
-    return next.slice(0, 5).map((x: any, i: number) => ({ ...x, mv: pos[x.r.id] ? pos[x.r.id].i - i : 0, ds: pos[x.r.id] ? x.score - pos[x.r.id].score : 0 }));
-  }, [a, store.responses, store.meId, details]);
-
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!a.name.trim()) { setStatus("Add your name first."); return; }
     setStatus("Saving…");
-    try { await store.saveAnswers(clean({ ...a, weeks: [], likes: mine?.likes ?? a.likes, veto: mine?.veto ?? a.veto })); setStatus("Saved. The group ranking is updated."); track("survey_saved", { first: !mine, crew: store.members.length }); }
+    try { await store.saveAnswers(clean({ ...a, weeks: [], likes: mine?.likes ?? a.likes, veto: mine?.veto ?? a.veto, ...(mine?.cantGo ? { cantGo: mine.cantGo } : {}) })); setStatus("Saved. The group ranking is updated."); track("survey_saved", { first: !mine, crew: store.members.length }); }
     catch { setStatus("Couldn't save. Try again."); }
   };
 
@@ -226,28 +235,14 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
           <div className="q"><label htmlFor="f-name">Your name</label>
             <input id="f-name" className="field" value={a.name} maxLength={40} onChange={(e) => set("name", e.target.value)} placeholder="How the crew knows you" /></div>
           <div className="q"><label htmlFor="f-budget">All-in budget per person</label>
-            <input id="f-budget" type="range" min={1000} max={5000} step={50} value={a.budget} onChange={(e) => set("budget", +e.target.value)} />
-            <div className="hint"><b className="money">{eur(a.budget)}</b></div></div>
+            <Budget id="f-budget" eurValue={a.budget} onChange={(v) => set("budget", v)} /></div>
           <div className="q"><div className="lbl">Your level</div><Opts list={SKILL} value={a.skill} onChange={(v) => set("skill", v)} /></div>
           <div className="q"><div className="lbl">Ski or snowboard?</div><Opts list={RIDE} value={a.ride} onChange={(v) => set("ride", v)} /></div>
           <div className="q"><div className="lbl">Gear</div><Opts list={GEAR} value={a.gear} onChange={(v) => set("gear", v)} /></div>
         </div>
         <div className="panel">
-          <div className="q"><div className="lbl">How much does each matter?</div></div>
-          <div className="prio">
-            {PRIO.map((p: any) => (
-              <div key={p.k} style={{ display: "contents" }}>
-                <label htmlFor={"pr-" + p.k} title={p.h}><PrioFace k={p.k} v={a.prio[p.k]} />{p.l}</label>
-                <div className="sl"><input id={"pr-" + p.k} type="range" min={1} max={5} step={1} value={a.prio[p.k]}
-                  onChange={(e) => {
-                    const v = +e.target.value;
-                    if (v > a.prio[p.k]) { const r = e.target.getBoundingClientRect(); burst(r.left + ((v - 1) / 4) * r.width, r.top, PRIO_FX[p.k]?.p || [], 2 + v); }
-                    set("prio", { ...a.prio, [p.k]: v });
-                  }} /></div>
-                <span className="v">{a.prio[p.k]}</span>
-              </div>
-            ))}
-          </div>
+          <div className="q"><div className="lbl">What matters most? <span className="hint">Pick up to 3</span></div>
+            <Tiles multi max={3} list={PRIO.map((p: any) => ({ v: p.k, l: p.l, e: PRIO_FX[p.k]?.r.slice(-1)[0] }))} value={topPrio} onChange={setTop} /></div>
         </div>
         <div className="panel">
           <div className="q"><div className="lbl">When can you go?</div>
@@ -264,17 +259,6 @@ function SurveyForm({ store, noSetup, mine }: { store: TripStore; noSetup?: bool
           <div className="q"><div className="lbl">New place or an old favourite?</div><Opts list={NOVELTY} value={a.novelty} onChange={(v) => set("novelty", v)} /></div>
         </div>
 
-        <aside className={"impact" + (dirty ? " dirty" : "")} aria-live="polite">
-          <div className="imp-h"><span className="imp-t">📊 Your impact on the ranking</span>
-            <span className="imp-s">{!store.responses.length ? "First answer sets the ranking" : mine ? (dirty ? "Preview · not saved yet" : "Matches your saved answers") : "Preview · save to add your vote"}</span></div>
-          <ol className="imp-list">
-            {preview.map((x: any, i: number) => (
-              <li key={x.r.id}><span className="hint">#{i + 1}</span>{" "}
-                {x.mv > 0 ? <span className="up">▲{x.mv}</span> : x.mv < 0 ? <span className="dn">▼{-x.mv}</span> : <span className="eq">–</span>}
-                <b>{x.r.label}</b>{x.score} pts{x.ds ? <span className={x.ds > 0 ? "up" : "dn"}> {x.ds > 0 ? "+" : ""}{x.ds}</span> : null}</li>
-            ))}
-          </ol>
-        </aside>
         <div className="row">
           <button className="btn" type="submit" disabled={!!mine && !dirty}>{mine ? (dirty ? "Update my answers" : "Saved ✓") : "Save my answers"}</button>
           <span className="hint">{status}</span>

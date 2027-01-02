@@ -10,7 +10,7 @@ export default async function Trips() {
   const sb = await serverClient();
   const user = sb ? (await sb.auth.getUser()).data.user : null;
   if (!sb || !user) redirect("/login?next=/trips");
-  const full = await sb.from("trips").select("id,name,created_at,details,trip_members(display_name)").order("created_at", { ascending: false });
+  const full = await sb.from("trips").select("id,name,created_at,details,trip_members(user_id,display_name,role),responses(user_id,data)").order("created_at", { ascending: false });
   const trips = ((full.error ? (await sb.from("trips").select("id,name").order("created_at", { ascending: false })).data : full.data) as TripRow[]) || [];
   return (
     <>

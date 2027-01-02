@@ -1,9 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { byId, weekLabel } from "@/lib/engine";
+import { useEffect, useState } from "react";
+import { byId, weekLabel, clean } from "@/lib/engine";
+import { summarize } from "@/lib/summary";
+import { seenKey } from "@/lib/events";
+import { browserClient } from "@/lib/supabase/client";
+import { useCurrency } from "@/lib/currency";
+import TripCard from "./TripCard";
 
-export type TripRow = { id: string; name: string; created_at?: string; details?: any; trip_members?: { display_name: string }[] };
+export type TripRow = { id: string; name: string; created_at?: string; details?: any; trip_members?: { user_id?: string; display_name: string; role?: string }[]; responses?: { user_id: string; data: any }[] };
 
 // Your trips, the way travel apps show them: the next trip as a big card, the rest as compact rows.
 const today = () => new Date().toISOString().slice(0, 10);
@@ -21,7 +26,7 @@ function Thumb({ id }: { id: string }) {
 }
 function when(d: any) {
   const r: any = d?.locked ? byId(d.locked) : null;
-  if (r && d.week) return { where: r.label, sub: weekLabel(d.week, 4), soon: d.week >= today() };
+  if (r && d.week) return { where: r.label, sub: weekLabel(d.week, d.nights || 4), soon: d.week >= today() };
   if (r) return { where: r.label, sub: "Dates to pick", soon: true };
   return { where: "", sub: "Planning", soon: true };
 }
@@ -30,16 +35,31 @@ function Crew({ t }: { t: TripRow }) {
   return <span className="tavs">{ms.slice(0, 3).map((m, i) => <i key={i}>{(m.display_name || "?")[0]}</i>)}{ms.length > 3 && <i className="plus">+{ms.length - 3}</i>}</span>;
 }
 
-// The one upcoming trip, as a slim "View trip details" banner on the home page. The full list lives under Trips.
-export function NextTrip({ trips }: { trips: TripRow[] }) {
-  if (!trips.length) return null;
+// The one upcoming trip on the home page, as the same summary card the trip itself shows, with my next step.
+export function NextTrip({ trips, meId }: { trips: TripRow[]; meId: string | null }) {
+  useCurrency();
+  const [dot, setDot] = useState(false);
   const rows = trips.map((t) => ({ t, w: when(t.details) }));
   const next = rows.filter((x) => x.w.soon && x.t.details?.week).sort((a, b) => a.t.details.week.localeCompare(b.t.details.week))[0] || rows[0];
-  const days = next.t.details?.week ? Math.ceil((Date.parse(next.t.details.week + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 864e5) : null;
+  const id = next?.t.id;
+  // A dot when something happened on the trip since I last opened its activity.
+  useEffect(() => {
+    const sb = browserClient(); if (!sb || !id) return;
+    sb.from("trip_events").select("at").eq("trip_id", id).order("at", { ascending: false }).limit(1).then(({ data, error }) => {
+      if (error || !data?.[0]) return;
+      let seen = ""; try { seen = localStorage.getItem(seenKey(id)) || ""; } catch {}
+      setDot(!seen || data[0].at > seen);
+    });
+  }, [id]);
+  if (!next) return null;
+  const t = next.t;
+  const members = (t.trip_members || []).map((m, i) => ({ id: m.user_id || `m${i}`, name: m.display_name, role: m.role || "member", card: {} }));
+  const responses = (t.responses || []).map((r) => ({ ...clean(r.data), userId: r.user_id }));
+  const s = summarize({ name: t.name, d: t.details || {}, members, responses, meId });
   return (
-    <Link className="nextbar" href={`/trip/${next.t.id}`}>
-      <span className="nb-b"><b>View trip details</b><span className="ts">{[next.t.name, next.w.where, next.w.sub].filter(Boolean).join(" · ")} ›</span></span>
-      {days != null && days > 0 ? <span className="nb-d"><small>Starts in</small><b>{days}</b><small>{days === 1 ? "day" : "days"}</small></span> : <Thumb id={next.t.id} />}
+    <Link className="nextcard" href={`/trip/${t.id}`}>
+      <TripCard s={s} compact dot={dot} />
+      <span className={`nc-next${s.next.done ? " done" : ""}`}><small>Your next step</small><b>{s.next.text} ›</b></span>
     </Link>
   );
 }

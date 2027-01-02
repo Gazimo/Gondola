@@ -6,8 +6,8 @@ import Costs from "../components/Costs";
 import { bookingExpenses, stillOpen, coverage } from "../lib/booked";
 import { DEMO_TRIP, DEMO_MEMBERS, DEMO_RESPONSES, DEMO_EXPENSES } from "../lib/demo";
 
-const store = (bookings = DEMO_TRIP.details.bookings, expenses: any[] = DEMO_EXPENSES) => ({
-  live: false, loaded: true, trip: { ...DEMO_TRIP, details: { ...DEMO_TRIP.details, bookings } }, members: DEMO_MEMBERS, responses: DEMO_RESPONSES,
+const store = (bookings = DEMO_TRIP.details.bookings, expenses: any[] = DEMO_EXPENSES, extra: any = {}) => ({
+  live: false, loaded: true, trip: { ...DEMO_TRIP, details: { ...DEMO_TRIP.details, bookings, ...extra } }, members: DEMO_MEMBERS, responses: DEMO_RESPONSES,
   expenses, meId: "m3", peers: [], saveAnswers: async () => {}, addExpense: async () => {}, deleteExpense: async () => {}, updateDetails: async () => {}, updateCard: async () => {},
 }) as any;
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
@@ -31,11 +31,14 @@ describe("what we booked", () => {
     expect(bookingExpenses([{ id: "z", kind: "car", title: "x", status: "booked", price: 10, removed: true, by: "m1" }], ids)).toEqual([]);
   });
   it("renders the checklist and the open items", () => {
-    const t = text(renderToStaticMarkup(createElement(Bookings, { store: store() })));
-    expect(t).toContain("Flight 2 of 3 booked");
-    expect(t).toContain("Lodging Not booked yet");
-    expect(t).toContain("Car Booked by Max · EUR 390");
-    expect(t).toContain("Ski pass Not booked yet");
+    const t = text(renderToStaticMarkup(createElement(Bookings, { store: store(undefined, undefined, { locked: "serfaus-fiss-ladis-at", week: "2027-02-20" }) })));
+    expect(t).toContain("Your share");
+    expect(t).toContain("Your flight"); expect(t).toContain("I booked my flight");
+    expect(t).toContain("Who flies when"); expect(t).toMatch(/Sam \(you\) Not yet/);
+    expect(t).toContain("We booked a place");
+    expect(t).toContain("Ski passes Not bought yet");
+    const locked = text(renderToStaticMarkup(createElement(Bookings, { store: store() })));
+    expect(locked).toContain("Booking opens once the captain locks");
   });
   it("costs include booked items once, marked as coming from bookings", () => {
     const t = text(renderToStaticMarkup(createElement(Costs, { store: store() })));

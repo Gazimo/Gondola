@@ -77,7 +77,7 @@ export function Face({ src, name }: { src?: string; name: string }) {
   return url ? <img className="av face" src={url} alt="" /> : <i className="av">{(name || "?")[0]?.toUpperCase()}</i>;
 }
 
-export function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit: () => void; mine?: boolean }) {
+export function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit?: () => void; mine?: boolean }) {
   const r = m.card.r || {};
   const avatar = useImage(m.card.avatar);
   const o = ovrOf(r); const [tc, tl] = tierOf(o);
@@ -96,7 +96,7 @@ export function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit: () => void;
           <div className="ph">
             <Snow layer="back" seed={m.name} />
             <div className="pimg">
-              {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : mine ? <button type="button" className="av-fallback av-add" onClick={onEdit}><span>{m.name[0]}</span><small>📸 Add your photo</small></button> : <div className="av-fallback">{m.name[0]}</div>}
+              {avatar ? <img src={avatar} alt={`${m.name}'s card photo`} /> : mine && onEdit ? <button type="button" className="av-fallback av-add" onClick={onEdit}><span>{m.name[0]}</span><small>📸 Add your photo</small></button> : <div className="av-fallback">{m.name[0]}</div>}
             </div>
             <i className="sweep" />
             <i className="glare" style={{ left: "72%", top: "18%" }} />
@@ -115,11 +115,11 @@ export function PlayerCard({ m, onEdit, mine }: { m: Member; onEdit: () => void;
           ))}
         </div>
         <div className="badges">{(m.card.badges || []).map((b) => <span className="badge" key={b}>{b}</span>)}</div>
-        <div className="row" style={{ marginTop: 8 }}>
+        {onEdit && <div className="row" style={{ marginTop: 8 }}>
           {mine && !m.card.avatar
             ? <button className="btn small" type="button" onClick={onEdit}>📸 Add your photo</button>
             : <button className="btn ghost small" type="button" onClick={onEdit}>{mine ? "Edit my card" : "Edit card"}</button>}
-        </div>
+        </div>}
       </div>
     </article>
   );
@@ -231,7 +231,9 @@ function Editor({ m, onSave, onClose, tripId, canMake, kit, canRename }: { m: Me
   );
 }
 
-export default function Crew({ store }: { store: TripStore }) {
+export default function Crew({ store, onInvite }: { store: TripStore; onInvite?: () => void }) {
+  // Each rider edits only their own card (the database enforces it too). In the demo, any card.
+  const canEdit = (id: string) => !store.live || id === store.meId;
   const members = store.members;
   const N = Math.max(members.length, 1);
   const [cur, setCur] = useState(0);
@@ -265,6 +267,7 @@ export default function Crew({ store }: { store: TripStore }) {
 
   return (
     <section className="sec">
+      {onInvite && <div className="panel invrow"><span className="grow"><b>{members.length} {members.length === 1 ? "rider" : "riders"}</b><span className="hint"> · anyone with the link can join</span></span><button className="btn small" type="button" onClick={onInvite}>Invite</button></div>}
       <Restyle store={store} />
       {editing ? (
         <Editor m={editing} kit={store.trip.details.crewKit || DEFAULTS.kit} tripId={store.trip.id} canMake={store.live && editing.id === store.meId} onClose={() => setEdit(null)} canRename={editing.id === store.meId || !store.live} onSave={async (c, name) => { await store.updateCard(editing.id, c); if (name.trim() && name.trim() !== editing.name) { try { await store.renameMember(editing.id, name); } catch {} } setEdit(null); }} />
@@ -282,11 +285,11 @@ export default function Crew({ store }: { store: TripStore }) {
                 <div className="prism" style={{ height: h, transform: `translateZ(-${radius}px) rotateY(${angle}deg)` }}>
                   {members.map((m, i) => (
                     <div className="face" key={m.id} style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}>
-                      <PlayerCard m={m} mine={m.id === store.meId} onEdit={() => setEdit(m.id)} />
+                      <PlayerCard m={m} mine={m.id === store.meId} onEdit={canEdit(m.id) ? () => setEdit(m.id) : undefined} />
                     </div>
                   ))}
                 </div>
-              ) : members[cur] ? <PlayerCard m={members[cur]} mine={members[cur].id === store.meId} onEdit={() => setEdit(members[cur].id)} /> : null}
+              ) : members[cur] ? <PlayerCard m={members[cur]} mine={members[cur].id === store.meId} onEdit={canEdit(members[cur].id) ? () => setEdit(members[cur].id) : undefined} /> : null}
             </div>
             <button type="button" className="side" style={{ right: "calc(50% - 230px)" }} aria-label="Next player" onClick={() => go(cur + 1)}>›</button>
           </div>

@@ -1,6 +1,7 @@
 // Affiliate IDs. Both are public IDs, not secrets; they come from Vercel's environment settings.
 // NEXT_PUBLIC_TP_MARKER: the Travelpayouts partner marker. NEXT_PUBLIC_STAY22_AID: the Stay22 affiliate ID.
-import { byId, groupParams } from "./engine";
+import { byId } from "./engine";
+import { tripNights } from "./stage";
 import type { TripDetails, Response } from "./types";
 
 // Defaults are Gondola's own public IDs (Stay22 aid from Omri, Jan 1; Travelpayouts marker from the account). An env setting overrides them.
@@ -19,10 +20,10 @@ export function aviasalesLink(from: string, to: string, out: string, back: strin
 
 const addDays = (iso: string, n: number) => new Date(new Date(iso + "T00:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10);
 /** The Stay22 map of places free for the locked resort and week. */
-export function stay22Map(d: TripDetails, responses: Response[]) {
+export function stay22Map(d: TripDetails, responses: Response[], currency?: string) {
   const r: any = d.locked ? byId(d.locked) : null;
   if (!STAY22_AID || !r || !d.week || r.lat == null) return "";
-  const back = addDays(d.week, groupParams(responses, d).nights || 4);
-  const q = new URLSearchParams({ aid: STAY22_AID, lat: String(r.lat), lng: String(r.lon), checkin: d.week, checkout: back, title: r.label, hidebrandlogo: "true" });
+  const back = addDays(d.week, tripNights(responses, d));
+  const q = new URLSearchParams({ aid: STAY22_AID, lat: String(r.lat), lng: String(r.lon), checkin: d.week, checkout: back, title: r.label, hidebrandlogo: "true", ...(currency ? { currency } : {}) });
   return `https://www.stay22.com/embed/gm?${q}`;
 }

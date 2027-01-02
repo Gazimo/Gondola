@@ -5,6 +5,10 @@ import { AIRPORTS } from "@/lib/geo.mjs";
 // last few days from the home airport to each Alpine gateway, from Travelpayouts (Aviasales data).
 // Needs TRAVELPAYOUTS_TOKEN; without it the page keeps its distance estimates.
 const GATEWAYS: string[] = (AIRPORTS as any[]).map((a) => a.code);
+const MARKER = (process.env.NEXT_PUBLIC_TP_MARKER || "828345").trim();
+const P = (process.env.NEXT_PUBLIC_TP_AVIASALES_P || "4114").trim();
+// Fare pages go through the Travelpayouts link wrapper, so a booking made from them is credited.
+const wrap = (page: string) => (MARKER ? `https://tp.media/r?marker=${encodeURIComponent(MARKER)}&p=${P}&u=${encodeURIComponent(page)}` : page);
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -22,7 +26,7 @@ export async function GET(req: Request) {
       if (!r.ok) return null;
       const j = await r.json(); const x = j?.data?.[0];
       if (!x?.price) return null;
-      return [dest, { price: x.price, at: x.departure_at, back: x.return_at, airline: x.airline, transfers: typeof x.transfers === "number" ? x.transfers : undefined, link: x.link ? `https://www.aviasales.com${x.link}` : undefined }] as const;
+      return [dest, { price: x.price, at: x.departure_at, back: x.return_at, airline: x.airline, transfers: typeof x.transfers === "number" ? x.transfers : undefined, link: x.link ? wrap(`https://www.aviasales.com${x.link}`) : undefined }] as const;
     } catch { return null; }
   };
   const rows = (await Promise.all(GATEWAYS.map(one))).filter(Boolean) as [string, any][];

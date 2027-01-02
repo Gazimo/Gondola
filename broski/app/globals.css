@@ -11,11 +11,8 @@
   --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root{
-  --bg:#111214; --surface:#1B1D20; --ink:#ECEDEE; --muted:#A0A7AE; --line:#2A2D31;
-  --accent:#F07A3E; --accent-ink:#1A0B03; --blue:#6FA8F0; --red:#F06262;
-  --good:#5BCF72; --warn:#F0B44C; --chip:#24272B; --gem:#A98BFF;
-  --edge:#ECEDEE; --sky:#22384A; --sh:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark}}
+/* Light theme only (Jan 2): no dark mode. */
+html{color-scheme:light}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
 .wrap{max-width:880px;margin:0 auto;padding-inline:16px;padding-block:24px 64px;display:flex;flex-direction:column;gap:20px}
@@ -691,7 +688,7 @@ html{-webkit-tap-highlight-color:transparent}
    Secondary: white, thin grey outline, 44px.  Text link: no box.
    Icon: round, no box, 44px tap area.  Chips: 44px pills, thin outline. */
 :root{--line2:#CFCFC8}
-@media (prefers-color-scheme:dark){:root{--line2:#3E4248}}
+
 .btn,a.btn{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:600 16px var(--f-body);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22);transform:none;filter:none}
 .btn:hover:not(:disabled){filter:brightness(1.05)}
 .btn:active:not(:disabled){transform:translateY(1px);box-shadow:none}
@@ -1467,3 +1464,77 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .tripspage{gap:18px}
 .tp-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tp-h h1{margin:0;font-size:30px}
+
+/* ===== Jan 2: the new flow ===== */
+/* In-app dialog in place of the browser's confirm */
+.modal-bg{position:fixed;inset:0;z-index:80;background:rgba(16,24,40,.42);display:grid;place-items:center;padding:20px}
+.modal{background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 20px 50px rgba(16,24,40,.25);width:min(440px,100%);padding:20px;display:flex;flex-direction:column;gap:12px;max-height:90vh;overflow:auto}
+.modal h3{margin:0;font-size:19px;line-height:1.25}
+.modal-b p{margin:0;color:var(--muted)}
+.modal-a{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.btn.danger-solid{background:var(--red);color:#fff}
+/* Trip summary card */
+.tcard .ovw-f>div:last-child{grid-column:auto}
+.tcard .ovw-f dd small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:1px}
+.tcard .ovw-h{display:flex;align-items:center;gap:8px}
+.ovw-n.done .linklike{color:var(--good)}
+.evdot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
+.tcard.compact{box-shadow:none}
+.nextcard{display:flex;flex-direction:column;gap:0;text-decoration:none;color:inherit;max-width:520px;margin:0 0 18px;border-radius:18px;box-shadow:var(--sh);background:var(--surface);overflow:hidden}
+.nextcard .tcard{border:0;border-radius:0}
+.nc-next{display:flex;flex-direction:column;padding:10px 16px 14px;border-top:1px solid var(--line)}
+.nc-next small{font:600 11px var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.nc-next b{font-size:15px}
+.nc-next.done small{color:var(--good)}
+/* Activity */
+.activity{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.activity .k{font:600 11px var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.activity ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.activity li{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.activity li small{color:var(--muted);white-space:nowrap}
+/* Invite button in the top bar, invite row on Crew */
+.topbar .invbtn{min-height:36px;padding:0 14px;font-size:14px;margin-left:auto}
+.topbar .invbtn+.menu{margin-left:8px}
+.invrow{flex-direction:row;align-items:center;gap:12px}
+/* Pick: three options side by side on a computer */
+.opts3{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.opt3{background:var(--surface);border-radius:18px;box-shadow:var(--sh);padding:18px;display:flex;flex-direction:column;gap:6px}
+.opt3.vetoed{opacity:.75}
+.opt3.picked{outline:2px solid var(--accent)}
+.opt3 .rec-t{font-size:24px}
+.opt3-a{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto}
+.opt3-a .btn{margin-left:auto}
+.warn-t{color:var(--warn);margin:0}
+.warnbox{border-left:4px solid var(--warn)}
+.warnbox p{margin:0}
+/* Booking */
+.pkg-total{flex-direction:row;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.pkg-total .k{display:block;font:600 11px var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.pkg-total b{font-size:28px;line-height:1.1;display:block}
+.pkg-total .hint{display:block}
+.flist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.flist li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.flist li.src{border:0;padding:0}
+.flist .grow{flex:1;min-width:160px;display:flex;flex-direction:column}
+.xrow2{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.xrow2:first-of-type{border-top:0}
+.xrow2 .grow{flex:1;display:flex;flex-direction:column}
+.book2 .wholist small{font-weight:400}
+/* Budget: type it, or nudge it */
+.budget{display:flex;align-items:center;gap:10px;max-width:360px}
+.budget>button{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line2,var(--line));background:var(--surface);font-size:22px;cursor:pointer;color:var(--ink);flex:none}
+.bud-in{flex:1;display:flex;align-items:center;gap:6px;border:1.5px solid var(--line2,var(--line));border-radius:12px;padding:0 12px;background:var(--surface)}
+.bud-in span{font-weight:700;font-size:20px;color:var(--muted)}
+.bud-in .field{border:0;padding:10px 0;font-size:22px;font-weight:700;width:100%;background:none;box-shadow:none}
+.bud-in:focus-within{border-color:var(--accent)}
+/* Account menu: currency and keeping a name-only account */
+.curpick{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.curpick .field{width:auto;min-height:36px;padding:4px 8px}
+.anonkeep{padding:8px 10px;border-top:1px solid var(--line);margin-top:4px}
+.anonkeep .fld span{font-size:13px;color:var(--muted)}
+.menu .pop a.mrow,.menu .pop a.mrow:visited{color:var(--ink);background:none}
+.menu .pop a.mrow:hover{background:var(--chip)}
+.quiet{border:0;background:none;color:var(--muted);font:600 14px var(--f-body);padding:8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+.quiet:hover{color:var(--ink)}
+.sheet-item .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.sheet-item .money{white-space:nowrap}

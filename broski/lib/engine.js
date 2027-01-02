@@ -247,7 +247,17 @@ export function tripCost(r, g) {
 }
 
 /* ---------- Helpers ---------- */
-export const eur = (n) => "€" + Math.round(n).toLocaleString("en-US");
+// Money is kept in euros everywhere (budgets, estimates, the cost split). Each rider sees it in their own
+// currency: the app sets the display currency and the euro rate once it knows them (see lib/currency.tsx).
+export const CUR_SYMBOL = { EUR: "€", USD: "$", GBP: "£", ILS: "₪", CHF: "CHF " };
+let DISPLAY = { cur: "EUR", rate: 1 };
+export function setDisplayCurrency(cur, rate) { DISPLAY = { cur: CUR_SYMBOL[cur] ? cur : "EUR", rate: rate > 0 ? rate : 1 }; }
+export const displayCurrency = () => DISPLAY;
+/** A euro amount in the rider's own currency, e.g. "₪9,800" or "€2,300". */
+export const eur = (n) => CUR_SYMBOL[DISPLAY.cur] + Math.round((+n || 0) * DISPLAY.rate).toLocaleString("en-US");
+/** From the rider's currency back to euros, for what they type in (a budget). */
+export const toEur = (n) => (+n || 0) / DISPLAY.rate;
+export const fromEur = (n) => (+n || 0) * DISPLAY.rate;
 export const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 export const share = (arr, f) => (arr.length ? arr.filter(f).length / arr.length : 0);
 
@@ -277,13 +287,13 @@ export function groupParams(resps, details = {}) {
   resps.forEach((r) => { const l = (Array.isArray(r.lodging) ? r.lodging : [r.lodging || "both"]).filter((x) => x in lc); const k = l.length ? l : ["both"]; k.forEach((x) => (lc[x] += 1 / k.length)); });
   const top = Object.entries(lc).sort((a, b) => b[1] - a[1])[0];
   return {
-    n: resps.length, weights: w, nights: Math.round(median(resps.map((r) => +r.nights || 4))),
+    n: resps.length, weights: w, nights: details.nights > 0 ? details.nights : Math.round(median(resps.map((r) => +r.nights || 4))),
     style: top[1] / resps.length > 0.5 ? top[0] : "both",
     budgets: resps.map((r) => +r.budget || 2200), skills: resps.map((r) => +r.skill || 2), weekVotes,
     late: share(resps, (r) => (r.weeks || []).some(isLate) || (r.avail?.ranges || []).some(([a]) => isLate(a)) || (r.avail?.months || []).some((m) => m.endsWith("-04"))),
     novelty: resps.reduce((s, r) => s + (r.novelty === "new" ? 1 : r.novelty === "fav" ? -1 : 0), 0) / resps.length,
     rentShare: share(resps, (r) => r.gear !== "own"), home: details.home || "TLV", weeks,
-    when: overlap(resps, details, Math.round(median(resps.map((r) => +r.nights || 4)))),
+    when: overlap(resps, details, details.nights > 0 ? details.nights : Math.round(median(resps.map((r) => +r.nights || 4)))),
   };
 }
 
@@ -408,5 +418,6 @@ export function clean(d) {
     avail: cleanAvail(d?.avail, d?.weeks, d?.nights),
     likes: (Array.isArray(d?.likes) ? d.likes : []).filter((x) => typeof x === "string" && x.length < 80).slice(0, 3),
     veto: typeof d?.veto === "string" && d.veto.length < 80 ? d.veto : "",
+    ...(typeof d?.cantGo === "string" && d.cantGo && d.cantGo.length < 120 ? { cantGo: d.cantGo } : {}),
   };
 }

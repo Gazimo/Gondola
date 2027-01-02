@@ -41,3 +41,9 @@ export function hasAvail(a: any): boolean;
 export type Stretch = { from: string; to: string; who: string[]; count: number; nights: number };
 export function overlap(resps: any[], details?: TripDetails, nights?: number, now?: Date): Stretch[];
 export function stretchLabel(s?: Stretch): string;
+
+export declare const CUR_SYMBOL: Record<string, string>;
+export declare function setDisplayCurrency(cur: string, rate: number): void;
+export declare function displayCurrency(): { cur: string; rate: number };
+export declare function toEur(n: number): number;
+export declare function fromEur(n: number): number;

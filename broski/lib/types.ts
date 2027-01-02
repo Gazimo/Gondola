@@ -28,6 +28,8 @@ export type Answers = {
   /** Resorts this rider would happily go to (up to 3), and the one they won't. Advice for the captain. */
   likes: string[];
   veto: string;
+  /** Set after the lock: this rider can't make it. Holds the lock it's about ("resort|week"), so a new lock starts clean. */
+  cantGo?: string;
 };
 
 export type Response = Answers & { userId: string };
@@ -61,6 +63,10 @@ export type Booking = {
   for?: string[];
   /** Confirmation number from the booking site. */
   ref?: string;
+  /** Flights: arrival airport and times, so the flight is logged once and feeds both the arrivals and the costs. */
+  airport?: string;
+  land?: string;
+  takeoff?: string;
 };
 
 export type TripDetails = {
@@ -73,6 +79,8 @@ export type TripDetails = {
   vetoes?: Record<string, string>;
   locked?: string;
   week?: string;
+  /** Trip length in nights, fixed when the captain locks, so every screen shows the same dates. */
+  nights?: number;
   history?: Record<string, string[]>;
   bookings?: Booking[];
   anthem?: string;

@@ -4,6 +4,7 @@ import type { TripStore } from "@/lib/useTrip";
 import { track } from "@/lib/track";
 import { tripStage } from "@/lib/stage";
 import { stillOpen } from "@/lib/booked";
+import { useConfirm } from "./Modal";
 
 // Which of the five steps the trip has reached: 0 set up, 1 survey, 2 captain picks, 3 book, 4 ski.
 export function wizardIndex(store: TripStore): number {
@@ -64,6 +65,8 @@ export default function TripMenu({ store, inline }: { store: TripStore; inline?:
   const isOwner = store.members.find((m) => m.id === store.meId)?.role === "owner";
   const [name, setName] = useState(store.trip.name);
   const [msg, setMsg] = useState("");
+  const [dialog, ask] = useConfirm();
+  const [ren, setRen] = useState<{ id: string; v: string } | null>(null);
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => { setName(store.trip.name); }, [store.trip.name]);
   useEffect(() => {
@@ -71,7 +74,7 @@ export default function TripMenu({ store, inline }: { store: TripStore; inline?:
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, []);
-  if (!store.live) return null;
+  if (!store.live || !isOwner) return null;
   const act = async (fn: () => Promise<void>, ok: string) => { setMsg(""); try { await fn(); setMsg(ok); } catch (e: any) { setMsg(e?.message || "That didn't work. Try again."); } };
 
   const body = (
@@ -84,18 +87,21 @@ export default function TripMenu({ store, inline }: { store: TripStore; inline?:
             </form>
             <div className="fld"><span>Riders</span>
               {store.members.map((m) => (
-                <div className="xrow" key={m.id}><span>{m.name}{m.role === "owner" ? <> <span className="cap-chip">🧢 C</span></> : ""}{m.id === store.meId ? " · you" : ""}</span>
-                  {m.id !== store.meId ? <button type="button" aria-label={`Make ${m.name} captain`} onClick={() => confirm(`Make ${m.name} the captain? They pick the resort and run the trip from now on, and you become a rider.`) && act(() => store.handCaptain(m.id).catch((e: any) => { throw /hand_captain|function/i.test(String(e?.message)) ? new Error("Handing over needs a one-time database update. Try again soon.") : e; }), `${m.name} is the captain now.`)}>Make captain</button> : <span />}
-                  {m.id !== store.meId ? <button type="button" aria-label={`Remove ${m.name}`} onClick={() => confirm(`Remove ${m.name} from the trip? Their survey answers go too.`) && act(() => store.removeMember(m.id), `${m.name} removed.`)}>Remove</button> : <span />}
+                <div className="xrow" key={m.id}>
+                  {ren?.id === m.id ? <form className="row" onSubmit={(e) => { e.preventDefault(); act(() => store.renameMember(m.id, ren.v), "Renamed."); setRen(null); }}>
+                      <input className="field" value={ren.v} maxLength={40} onChange={(e) => setRen({ id: m.id, v: e.target.value })} aria-label={`New name for ${m.name}`} autoFocus />
+                      <button type="submit" disabled={!ren.v.trim()}>Save</button></form>
+                    : <span>{m.name}{m.role === "owner" ? <> <span className="cap-chip">🧢 C</span></> : ""}{m.id === store.meId ? " · you" : ""}</span>}
+                  <button type="button" aria-label={`Rename ${m.name}`} onClick={() => setRen({ id: m.id, v: m.name })}>Rename</button>
+                  {m.id !== store.meId ? <button type="button" aria-label={`Make ${m.name} captain`} onClick={async () => { if (await ask({ title: `Make ${m.name} the captain?`, body: <p>They pick the resort and run the trip from now on, and you become a rider.</p>, yes: "Make captain" })) act(() => store.handCaptain(m.id), `${m.name} is the captain now.`); }}>Make captain</button> : null}
+                  {m.id !== store.meId ? <button type="button" aria-label={`Remove ${m.name}`} onClick={async () => { if (await ask({ title: `Remove ${m.name} from the trip?`, body: <p>Their survey answers go too.</p>, yes: "Remove", danger: true })) act(() => store.removeMember(m.id), `${m.name} removed.`); }}>Remove</button> : null}
                 </div>
               ))}
             </div>
-            <button className="btn ghost small danger" type="button" onClick={() => confirm(`Delete "${store.trip.name}" for everyone? This can't be undone.`) && act(async () => { await store.deleteTrip(); location.href = "/"; }, "Deleted.")}>Delete trip</button>
           </>
-        ) : (
-          <button className="btn ghost small danger" type="button" onClick={() => confirm("Leave this trip? Your survey answers go too.") && act(async () => { await store.leaveTrip(); location.href = "/"; }, "Left.")}>Leave trip</button>
-        )}
+        ) : null}
         {msg && <div className="hint" role="status">{msg}</div>}
+        {dialog}
       </>
   );
   if (inline) return <div className="col tripset"><b>This trip</b>{body}</div>;
