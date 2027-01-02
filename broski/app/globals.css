@@ -1726,7 +1726,7 @@ body:has(.apptabs) .land-body,body:has(.apptabs) .tripspage{padding-bottom:calc(
 .sel-b:focus-visible,.sel.open .sel-b{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 .sel-b:disabled{opacity:.5;cursor:default}
 .sel-v{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sel-v.ph{color:var(--muted)}
+.sel-v.sel-ph{color:var(--muted)}
 .sel-c{flex:none;color:var(--muted);transition:transform .2s ease}
 .sel.open .sel-c{transform:rotate(180deg)}
 .sel-l{position:absolute;z-index:60;left:0;right:0;top:calc(100% + 6px);min-width:180px;max-height:280px;overflow:auto;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -18px rgba(31,35,40,.45);animation:selIn .16s cubic-bezier(.2,.8,.3,1)}

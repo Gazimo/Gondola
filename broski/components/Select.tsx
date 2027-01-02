@@ -40,7 +40,7 @@ export default function Select({ value, onChange, options, label, placeholder, c
       <button type="button" id={id} className="sel-b" aria-haspopup="listbox" aria-expanded={open} aria-controls={lid} aria-label={`${label}: ${cur?.label || placeholder || ""}`}
         disabled={disabled} onClick={() => setOpen(!open)} onKeyDown={key}>
         {icon && <Icon name={icon} size={14} />}
-        <span className={`sel-v${cur ? "" : " ph"}`}>{cur?.label || placeholder || "Choose"}</span>
+        <span className={`sel-v${cur ? "" : " sel-ph"}`}>{cur?.label || placeholder || "Choose"}</span>
         <Icon name="chevron" size={16} className="sel-c" />
       </button>
       {open && (
@@ -88,7 +88,7 @@ export function DatePicker({ value, onChange, label, mark = [], placeholder = "P
   return (
     <div className={`sel dp${open ? " open" : ""}`} ref={box}>
       <button type="button" className="sel-b" aria-haspopup="dialog" aria-expanded={open} aria-label={`${label}: ${value ? fmt(value) : placeholder}`} onClick={() => setOpen(!open)}>
-        <Icon name="dates" size={15} /><span className={`sel-v${value ? "" : " ph"}`}>{value ? fmt(value) : placeholder}</span><Icon name="chevron" size={16} className="sel-c" />
+        <Icon name="dates" size={15} /><span className={`sel-v${value ? "" : " sel-ph"}`}>{value ? fmt(value) : placeholder}</span><Icon name="chevron" size={16} className="sel-c" />
       </button>
       {open && (
         <div className="dp-pop" role="dialog" aria-label={label}>
